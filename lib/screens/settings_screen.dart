@@ -124,7 +124,7 @@ class SettingsScreen extends StatelessWidget {
                       context,
                       isDark: isDark,
                       icon: Icons.info_outline,
-                      title: 'ProPlayer v1.0.0',
+                      title: 'SoftPlayer v1.0.0',
                       subtitle: 'Developed for the ultimate experience',
                     ),
                     _buildSettingTile(
