@@ -17,9 +17,9 @@ void main() async {
   await storageService.init();
   
   audioHandler = await AudioService.init(
-    builder: () => ProAudioHandler(),
+    builder: () => SoftAudioHandler(),
     config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.proplayer.audio',
+      androidNotificationChannelId: 'com.softplayer.audio',
       androidNotificationChannelName: 'Audio Playback',
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,
@@ -43,20 +43,20 @@ void main() async {
         ChangeNotifierProvider.value(value: playlistProvider),
         ChangeNotifierProvider.value(value: playerProvider),
       ],
-      child: const ProPlayerApp(),
+      child: const SoftPlayerApp(),
     ),
   );
 }
 
-class ProPlayerApp extends StatelessWidget {
-  const ProPlayerApp({super.key});
+class SoftPlayerApp extends StatelessWidget {
+  const SoftPlayerApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) {
         return MaterialApp(
-          title: 'ProPlayer',
+          title: 'SoftPlayer',
           debugShowCheckedModeBanner: false,
           theme: themeProvider.currentTheme,
           home: const HomeScreen(),
