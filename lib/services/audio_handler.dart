@@ -2,11 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
-class ProAudioHandler extends BaseAudioHandler with SeekHandler {
+class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   final AudioPlayer _player = AudioPlayer();
   final _playlist = ConcatenatingAudioSource(children: []);
 
-  ProAudioHandler() {
+  SoftAudioHandler() {
     _init();
   }
 
