@@ -46,6 +46,8 @@ dependencies:
   shimmer: ^3.0.0
   google_fonts: ^6.1.0
   on_audio_query: ^2.9.0
+  photo_manager: ^3.8.3
+  get_thumbnail_video: ^0.7.3
 
 dev_dependencies:
   flutter_test:
