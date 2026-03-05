@@ -49,10 +49,10 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> updateQueue(List<MediaItem> newQueue) async {
     try {
+      queue.add(newQueue);
       await _playlist.clear();
       final audioSources = newQueue.map(_createAudioSource).toList();
       await _playlist.addAll(audioSources);
-      queue.add(newQueue);
     } catch (e) {
       debugPrint("Error updating queue: $e");
     }
@@ -89,6 +89,9 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
     if (index < 0 || index >= queue.value.length) return;
     try {
       await _player.seek(Duration.zero, index: index);
+      if (_player.currentIndex == index) {
+        mediaItem.add(queue.value[index]);
+      }
       if (!_player.playing) {
         await _player.play();
       }
