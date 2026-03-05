@@ -12,24 +12,24 @@ class PlaylistLibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final playlistProvider = context.watch<PlaylistProvider>();
-    final theme = context.watch<ThemeProvider>();
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textColor = colorScheme.onSurface;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(24.0),
           child: GestureDetector(
-            onTap: () => _showCreatePlaylistDialog(context, isDark),
+            onTap: () => _showCreatePlaylistDialog(context),
             child: GlassContainer(
               height: 60,
               padding: const EdgeInsets.symmetric(horizontal: 24),
               borderRadius: 15,
               child: Row(
                 children: [
-                  Icon(Icons.add_circle_outline, color: theme.currentTheme.primaryColor),
+                  Icon(Icons.add_circle_outline, color: theme.primaryColor),
                   const SizedBox(width: 16),
                   Text(
                     'Create New Playlist',
@@ -55,10 +55,10 @@ class PlaylistLibraryScreen extends StatelessWidget {
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: theme.currentTheme.primaryColor.withValues(alpha: 0.2),
+                    color: theme.primaryColor.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(Icons.playlist_play, color: theme.currentTheme.primaryColor),
+                  child: Icon(Icons.playlist_play, color: theme.primaryColor),
                 ),
                 title: Text(
                   playlistName,
@@ -78,13 +78,15 @@ class PlaylistLibraryScreen extends StatelessWidget {
     );
   }
 
-  void _showCreatePlaylistDialog(BuildContext context, bool isDark) {
+  void _showCreatePlaylistDialog(BuildContext context) {
     final controller = TextEditingController();
-    final textColor = isDark ? Colors.white : Colors.black;
+    final colorScheme = Theme.of(context).colorScheme;
+    final textColor = colorScheme.onSurface;
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E26) : Colors.white,
+        backgroundColor: colorScheme.surface,
         title: Text('New Playlist', style: TextStyle(color: textColor)),
         content: TextField(
           controller: controller,
@@ -129,13 +131,13 @@ class PlaylistDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final playlist = context.watch<PlaylistProvider>().getPlaylistMedia(playlistName);
-    final theme = context.watch<ThemeProvider>();
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textColor = colorScheme.onSurface;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
     
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F0F14) : Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
