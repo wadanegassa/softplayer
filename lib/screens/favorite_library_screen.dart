@@ -9,10 +9,10 @@ class FavoriteLibraryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>();
-    final isDark = theme.brightness == Brightness.dark;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
-    final iconColor = isDark ? Colors.white24 : Colors.black26;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
+    final iconColor = colorScheme.onSurface.withValues(alpha: 0.26);
 
     return Consumer<PlaylistProvider>(
       builder: (context, playlist, child) {
