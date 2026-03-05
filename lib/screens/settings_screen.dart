@@ -9,20 +9,21 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final playlist = context.watch<PlaylistProvider>();
     final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final textColor = colorScheme.onSurface;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F0F14) : Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
           // Background Gradient
           Container(
             decoration: BoxDecoration(
-              gradient: theme.backgroundGradient,
+              gradient: context.watch<ThemeProvider>().backgroundGradient,
             ),
           ),
           
@@ -65,13 +66,13 @@ class SettingsScreen extends StatelessWidget {
                         ];
                         final currentIndex = colors.indexWhere((c) => c.value == theme.primaryColor.value);
                         final nextIndex = (currentIndex + 1) % colors.length;
-                        theme.setPrimaryColor(colors[nextIndex]);
+                        context.read<ThemeProvider>().setPrimaryColor(colors[nextIndex]);
                       },
                       trailing: Container(
                         width: 24,
                         height: 24,
                         decoration: BoxDecoration(
-                          color: theme.primaryColor,
+                        color: theme.colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -82,11 +83,11 @@ class SettingsScreen extends StatelessWidget {
                       icon: Icons.dark_mode_outlined,
                       title: 'Dark Mode',
                       subtitle: isDark ? 'Enabled' : 'Disabled',
-                      onTap: () => theme.toggleBrightness(),
+                      onTap: () => context.read<ThemeProvider>().toggleBrightness(),
                       trailing: Switch(
                         value: isDark,
-                        onChanged: (val) => theme.toggleBrightness(),
-                        activeColor: theme.primaryColor,
+                        onChanged: (val) => context.read<ThemeProvider>().toggleBrightness(),
+                        activeColor: theme.colorScheme.primary,
                       ),
                     ),
                     
@@ -108,7 +109,7 @@ class SettingsScreen extends StatelessWidget {
                               valueColor: AlwaysStoppedAnimation<Color>(theme.primaryColor),
                             )
                           )
-                        : Icon(Icons.refresh, color: theme.primaryColor.withValues(alpha: 0.5)),
+                        : Icon(Icons.refresh, color: theme.colorScheme.primary.withValues(alpha: 0.5)),
                     ),
                     _buildSettingTile(
                       context,
@@ -181,8 +182,10 @@ class SettingsScreen extends StatelessWidget {
     VoidCallback? onTap,
     Widget? trailing,
   }) {
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textColor = colorScheme.onSurface;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
