@@ -6,6 +6,7 @@ import 'services/audio_handler.dart';
 import 'providers/player_provider.dart';
 import 'providers/playlist_provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/video_player_provider.dart';
 import 'screens/home_screen.dart';
 
 late AudioHandler audioHandler;
@@ -13,9 +14,9 @@ final storageService = StorageService();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   await storageService.init();
-  
+
   audioHandler = await AudioService.init(
     builder: () => SoftAudioHandler(),
     config: const AudioServiceConfig(
@@ -26,10 +27,13 @@ void main() async {
       androidShowNotificationBadge: true,
     ),
   );
-  
+
   final themeProvider = ThemeProvider();
   final playlistProvider = PlaylistProvider(storageService: storageService);
-  final playerProvider = PlayerProvider(audioHandler: audioHandler, storageService: storageService);
+  final playerProvider = PlayerProvider(
+    audioHandler: audioHandler,
+    storageService: storageService,
+  );
 
   playerProvider.addListener(() {
     final media = playerProvider.currentMedia;
@@ -42,6 +46,7 @@ void main() async {
         ChangeNotifierProvider.value(value: themeProvider),
         ChangeNotifierProvider.value(value: playlistProvider),
         ChangeNotifierProvider.value(value: playerProvider),
+        ChangeNotifierProvider(create: (_) => VideoPlayerProvider()),
       ],
       child: const SoftPlayerApp(),
     ),

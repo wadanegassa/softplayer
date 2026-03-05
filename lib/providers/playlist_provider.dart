@@ -1,5 +1,11 @@
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:on_audio_query/on_audio_query.dart';
+import 'package:photo_manager/photo_manager.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:get_thumbnail_video/index.dart';
+import 'package:get_thumbnail_video/video_thumbnail.dart';
 import '../models/media_model.dart';
 import '../services/storage_service.dart';
 
@@ -12,9 +18,11 @@ class PlaylistProvider with ChangeNotifier {
   bool _isScanning = false;
 
   List<MediaModel> get allMedia => _allMedia;
-  List<MediaModel> get audioMedia => _allMedia.where((m) => !m.isVideo).toList();
+  List<MediaModel> get audioMedia =>
+      _allMedia.where((m) => !m.isVideo).toList();
   List<MediaModel> get videoMedia => _allMedia.where((m) => m.isVideo).toList();
-  List<MediaModel> get favorites => _allMedia.where((m) => m.isFavorite).toList();
+  List<MediaModel> get favorites =>
+      _allMedia.where((m) => m.isFavorite).toList();
   Map<String, List<String>> get playlists => _playlists;
   bool get isScanning => _isScanning;
 
@@ -51,8 +59,12 @@ class PlaylistProvider with ChangeNotifier {
         return MediaModel(
           id: song.id.toString(),
           title: song.title,
-          artist: song.artist == '<unknown>' ? 'Unknown Artist' : (song.artist ?? 'Unknown Artist'),
-          album: song.album == '<unknown>' ? 'Unknown Album' : (song.album ?? 'Unknown Album'),
+          artist: song.artist == '<unknown>'
+              ? 'Unknown Artist'
+              : (song.artist ?? 'Unknown Artist'),
+          album: song.album == '<unknown>'
+              ? 'Unknown Album'
+              : (song.album ?? 'Unknown Album'),
           path: song.data,
           durationMs: song.duration ?? 0,
           isVideo: false,
@@ -63,6 +75,87 @@ class PlaylistProvider with ChangeNotifier {
       }).toList();
 
       _allMedia = songModels;
+
+      // Query Videos
+      final PermissionState ps = await PhotoManager.requestPermissionExtend();
+      if (ps.isAuth) {
+        final Directory appDocDir = await getApplicationDocumentsDirectory();
+        final String thumbsPath = '${appDocDir.path}/video_thumbs';
+        final Directory thumbsDir = Directory(thumbsPath);
+        if (!await thumbsDir.exists()) {
+          await thumbsDir.create(recursive: true);
+        }
+
+        final List<AssetPathEntity> videoPaths =
+            await PhotoManager.getAssetPathList(type: RequestType.video);
+        List<MediaModel> videoModels = [];
+        for (final path in videoPaths) {
+          if (path.isAll) {
+            final int assetCount = await path.assetCountAsync;
+            final List<AssetEntity> videos = await path.getAssetListRange(
+              start: 0,
+              end: assetCount,
+            );
+
+            for (final video in videos) {
+              final existing = storageService.getMedia(video.id);
+              final file = await video.file;
+              if (file != null) {
+                String? artPath;
+                final thumbFile = File('$thumbsPath/${video.id}.jpg');
+                if (await thumbFile.exists()) {
+                  artPath = thumbFile.path;
+                } else {
+                  Uint8List? thumbData;
+                  try {
+                    thumbData = await video.thumbnailDataWithSize(
+                      const ThumbnailSize(200, 200),
+                    );
+                  } catch (e) {
+                    debugPrint('PhotoManager thumbnail error: $e');
+                  }
+
+                  if (thumbData == null) {
+                    try {
+                      thumbData = await VideoThumbnail.thumbnailData(
+                        video: file.path,
+                        imageFormat: ImageFormat.JPEG,
+                        maxHeight: 200,
+                        quality: 75,
+                      );
+                    } catch (e) {
+                      debugPrint('VideoThumbnail fallback error: $e');
+                    }
+                  }
+
+                  if (thumbData != null) {
+                    await thumbFile.writeAsBytes(thumbData);
+                    artPath = thumbFile.path;
+                  }
+                }
+
+                videoModels.add(
+                  MediaModel(
+                    id: video.id,
+                    title: video.title ?? 'Video ${video.id}',
+                    artist: 'Local Video',
+                    album: 'Videos',
+                    path: file.path,
+                    artPath: artPath,
+                    durationMs: video.duration * 1000,
+                    isVideo: true,
+                    isFavorite: existing?.isFavorite ?? false,
+                    playCount: existing?.playCount ?? 0,
+                    lastPlayed: existing?.lastPlayed,
+                  ),
+                );
+              }
+            }
+          }
+        }
+        _allMedia.addAll(videoModels);
+      }
+
       await storageService.saveAllMedia(_allMedia);
     } catch (e) {
       debugPrint("Error scanning media: $e");
@@ -97,16 +190,21 @@ class PlaylistProvider with ChangeNotifier {
     _loadFromStorage();
   }
 
-  List<MediaModel> getPlaylistMedia(String name) => storageService.getPlaylistMedia(name);
+  List<MediaModel> getPlaylistMedia(String name) =>
+      storageService.getPlaylistMedia(name);
 
   void filterMedia(String query) {
     if (query.isEmpty) {
       _loadFromStorage();
     } else {
-      _allMedia = storageService.getAllMedia().where((m) => 
-        m.title.toLowerCase().contains(query.toLowerCase()) || 
-        m.artist.toLowerCase().contains(query.toLowerCase())
-      ).toList();
+      _allMedia = storageService
+          .getAllMedia()
+          .where(
+            (m) =>
+                m.title.toLowerCase().contains(query.toLowerCase()) ||
+                m.artist.toLowerCase().contains(query.toLowerCase()),
+          )
+          .toList();
       notifyListeners();
     }
   }

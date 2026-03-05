@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import '../models/media_model.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
-import 'dart:io';
 import '../providers/theme_provider.dart';
+import '../providers/video_player_provider.dart';
+import '../screens/video_player_screen.dart';
+import 'dart:io';
 
 class MediaTile extends StatelessWidget {
   final MediaModel media;
@@ -26,21 +28,61 @@ class MediaTile extends StatelessWidget {
         tag: 'art-${media.id}',
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: media.artPath != null 
-            ? Image.file(
-                File(media.artPath!), 
-                width: 50, 
-                height: 50, 
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => _buildPlaceholder(isDark),
-              )
-            : _buildPlaceholder(isDark),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              media.artPath != null
+                  ? Image.file(
+                      File(media.artPath!),
+                      width: 50,
+                      height: 50,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _buildPlaceholder(isDark),
+                    )
+                  : _buildPlaceholder(isDark),
+              if (media.isVideo) ...[
+                Container(
+                  width: 50,
+                  height: 50,
+                  color: Colors.black.withValues(alpha: 0.2),
+                ),
+                Icon(
+                  Icons.play_circle_fill,
+                  color: Colors.white.withValues(alpha: 0.8),
+                  size: 24,
+                ),
+                Positioned(
+                  bottom: 2,
+                  right: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                    child: const Text(
+                      'Softplayer',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 6,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
       title: Text(
         media.title,
         style: TextStyle(
-          color: isPlaying ? theme.currentTheme.primaryColor : textColor, 
+          color: isPlaying ? theme.currentTheme.primaryColor : textColor,
           fontWeight: FontWeight.w600,
         ),
         maxLines: 1,
@@ -62,11 +104,16 @@ class MediaTile extends StatelessWidget {
               margin: const EdgeInsets.only(right: 12),
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(theme.currentTheme.primaryColor),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  theme.currentTheme.primaryColor,
+                ),
               ),
             )
           else
-            Icon(Icons.play_circle_outline, color: subColor.withValues(alpha: 0.3)),
+            Icon(
+              Icons.play_circle_outline,
+              color: subColor.withValues(alpha: 0.3),
+            ),
           IconButton(
             icon: Icon(Icons.more_vert, color: subColor),
             onPressed: () => _showMediaOptions(context),
@@ -74,10 +121,22 @@ class MediaTile extends StatelessWidget {
         ],
       ),
       onTap: () {
-        context.read<PlayerProvider>().playMedia(
-          media, 
-          context.read<PlaylistProvider>().allMedia
-        );
+        if (media.isVideo) {
+          context.read<VideoPlayerProvider>().playMedia(
+            media,
+            context.read<PlayerProvider>(),
+          );
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
+          );
+        } else {
+          context.read<VideoPlayerProvider>().stop();
+          context.read<PlayerProvider>().playMedia(
+            media,
+            context.read<PlaylistProvider>().audioMedia,
+          );
+        }
       },
     );
   }
@@ -102,8 +161,16 @@ class MediaTile extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: Icon(Icons.favorite, color: media.isFavorite ? Colors.red : subColor),
-                title: Text(media.isFavorite ? 'Remove from Favorites' : 'Add to Favorites', style: TextStyle(color: textColor)),
+                leading: Icon(
+                  Icons.favorite,
+                  color: media.isFavorite ? Colors.red : subColor,
+                ),
+                title: Text(
+                  media.isFavorite
+                      ? 'Remove from Favorites'
+                      : 'Add to Favorites',
+                  style: TextStyle(color: textColor),
+                ),
                 onTap: () {
                   context.read<PlaylistProvider>().toggleFavorite(media);
                   Navigator.pop(context);
@@ -111,22 +178,40 @@ class MediaTile extends StatelessWidget {
               ),
               Divider(color: textColor.withValues(alpha: 0.1)),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Text('Add to Playlist', style: TextStyle(color: subColor, fontSize: 12, fontWeight: FontWeight.bold)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Text(
+                  'Add to Playlist',
+                  style: TextStyle(
+                    color: subColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
               if (playlists.isEmpty)
                 ListTile(
-                  title: Text('No playlists yet', style: TextStyle(color: subColor.withValues(alpha: 0.5))),
+                  title: Text(
+                    'No playlists yet',
+                    style: TextStyle(color: subColor.withValues(alpha: 0.5)),
+                  ),
                 )
               else
-                ...playlists.map((name) => ListTile(
-                  leading: Icon(Icons.playlist_add, color: subColor),
-                  title: Text(name, style: TextStyle(color: textColor)),
-                  onTap: () {
-                    context.read<PlaylistProvider>().addToPlaylist(name, media);
-                    Navigator.pop(context);
-                  },
-                )),
+                ...playlists.map(
+                  (name) => ListTile(
+                    leading: Icon(Icons.playlist_add, color: subColor),
+                    title: Text(name, style: TextStyle(color: textColor)),
+                    onTap: () {
+                      context.read<PlaylistProvider>().addToPlaylist(
+                        name,
+                        media,
+                      );
+                      Navigator.pop(context);
+                    },
+                  ),
+                ),
             ],
           ),
         );
@@ -138,9 +223,13 @@ class MediaTile extends StatelessWidget {
     return Container(
       width: 50,
       height: 50,
-      color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05),
-      child: Icon(Icons.music_note, color: isDark ? Colors.white24 : Colors.black26),
+      color: isDark
+          ? Colors.white.withValues(alpha: 0.05)
+          : Colors.black.withValues(alpha: 0.05),
+      child: Icon(
+        media.isVideo ? Icons.movie_outlined : Icons.music_note,
+        color: isDark ? Colors.white24 : Colors.black26,
+      ),
     );
   }
 }
-

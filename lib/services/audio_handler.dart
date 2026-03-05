@@ -11,6 +11,7 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   void _init() {
+    initPlayer();
     // Broadcast playback state
     _player.playbackEventStream.map(_transformEvent).pipe(playbackState);
 
@@ -54,10 +55,7 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   AudioSource _createAudioSource(MediaItem item) {
-    return AudioSource.uri(
-      Uri.parse(item.id),
-      tag: item,
-    );
+    return AudioSource.uri(Uri.parse(item.id), tag: item);
   }
 
   @override
@@ -147,7 +145,9 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
       queueIndex: event.currentIndex,
-      shuffleMode: _player.shuffleModeEnabled ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
+      shuffleMode: _player.shuffleModeEnabled
+          ? AudioServiceShuffleMode.all
+          : AudioServiceShuffleMode.none,
       repeatMode: const {
         LoopMode.off: AudioServiceRepeatMode.none,
         LoopMode.one: AudioServiceRepeatMode.one,
