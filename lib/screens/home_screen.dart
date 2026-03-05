@@ -40,19 +40,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: themeProvider.brightness == Brightness.dark
-          ? const Color(0xFF0F0F14)
-          : Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Stack(
           children: [
             // Background Gradient
             Container(
               decoration: BoxDecoration(
-                gradient: themeProvider.backgroundGradient,
+                gradient: context.watch<ThemeProvider>().backgroundGradient,
               ),
             ),
 
@@ -74,10 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             return IconButton(
                               icon: Icon(
                                 Icons.sort,
-                                color:
-                                    themeProvider.brightness == Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black,
+                                color: colorScheme.onSurface,
                                 size: 28,
                               ),
                               onPressed: () {
@@ -87,25 +83,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
 
-                        Text(
-                          _titles[_selectedIndex],
-                          style: TextStyle(
-                            color: themeProvider.brightness == Brightness.dark
-                                ? Colors.white
-                                : Colors.black,
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
+                          Text(
+                            _titles[_selectedIndex],
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
                         Row(
                           children: [
                             IconButton(
                               icon: Icon(
                                 Icons.search_outlined,
-                                color:
-                                    themeProvider.brightness == Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black,
+                                color: colorScheme.onSurface,
                                 size: 28,
                               ),
                               onPressed: () {
@@ -121,10 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             PopupMenuButton<int>(
                               icon: Icon(
                                 Icons.more_vert,
-                                color:
-                                    themeProvider.brightness == Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black,
+                                color: colorScheme.onSurface,
                                 size: 28,
                               ),
                               // Optional: tooltip when long-pressed
@@ -141,18 +129,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              color: themeProvider.brightness == Brightness.dark
-                                  ? Colors.grey[900]
-                                  : Colors.white,
+                              color: colorScheme.surface,
                               elevation: 4,
-                              iconColor:
-                                  themeProvider.brightness == Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black,
-                              surfaceTintColor:
-                                  themeProvider.brightness == Brightness.dark
-                                  ? Colors.grey[900]
-                                  : Colors.white,
+                              iconColor: colorScheme.onSurface,
+                              surfaceTintColor: colorScheme.surface,
                               // The menu items
                               itemBuilder: (BuildContext context) =>
                                   <PopupMenuEntry<int>>[
@@ -161,11 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: ListTile(
                                         leading: Icon(
                                           Icons.settings_outlined,
-                                          color:
-                                              themeProvider.brightness ==
-                                                  Brightness.dark
-                                              ? Colors.white
-                                              : Colors.black,
+                                          color: colorScheme.onSurface,
                                           size: 20,
                                         ),
                                         title: Text('Settings'),
@@ -176,11 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: ListTile(
                                         leading: Icon(
                                           Icons.person,
-                                          color:
-                                              themeProvider.brightness ==
-                                                  Brightness.dark
-                                              ? Colors.white
-                                              : Colors.black,
+                                          color: colorScheme.onSurface,
                                           size: 20,
                                         ),
                                         title: Text('Profile'),
@@ -191,11 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: ListTile(
                                         leading: Icon(
                                           Icons.notifications,
-                                          color:
-                                              themeProvider.brightness ==
-                                                  Brightness.dark
-                                              ? Colors.white
-                                              : Colors.black,
+                                          color: colorScheme.onSurface,
                                           size: 20,
                                         ),
                                         title: Text('Notifications'),
@@ -206,11 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: ListTile(
                                         leading: Icon(
                                           Icons.help_outline,
-                                          color:
-                                              themeProvider.brightness ==
-                                                  Brightness.dark
-                                              ? Colors.white
-                                              : Colors.black,
+                                          color: colorScheme.onSurface,
                                           size: 20,
                                         ),
                                         title: Text('Help & Feedback'),
@@ -276,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // Mini Player
             const Positioned(
-              bottom: 80,
+              bottom: 15,
               left: 20,
               right: 20,
               child: MiniPlayer(),
@@ -296,13 +260,9 @@ class _HomeScreenState extends State<HomeScreen> {
             setState(() => _selectedIndex = index);
           },
           type: BottomNavigationBarType.fixed,
-          backgroundColor: themeProvider.brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.03)
-              : Colors.black.withValues(alpha: 0.03),
-          selectedItemColor: themeProvider.currentTheme.primaryColor,
-          unselectedItemColor: themeProvider.brightness == Brightness.dark
-              ? Colors.white54
-              : Colors.black54,
+          backgroundColor: colorScheme.onSurface.withValues(alpha: 0.03),
+          selectedItemColor: theme.primaryColor,
+          unselectedItemColor: colorScheme.onSurface.withValues(alpha: 0.54),
           showSelectedLabels: true,
           showUnselectedLabels: true,
           selectedLabelStyle: const TextStyle(
@@ -352,10 +312,8 @@ class HomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>();
-    final textColor = theme.brightness == Brightness.dark
-        ? Colors.white
-        : Colors.black;
+    final theme = Theme.of(context);
+    final textColor = theme.colorScheme.onSurface;
 
     return Consumer<PlaylistProvider>(
       builder: (context, playlist, child) {
