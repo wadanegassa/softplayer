@@ -47,11 +47,11 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> updateQueue(List<MediaItem> newQueue) async {
+  Future<void> updateQueue(List<MediaItem> queue) async {
     try {
-      queue.add(newQueue);
+      this.queue.add(queue);
       await _playlist.clear();
-      final audioSources = newQueue.map(_createAudioSource).toList();
+      final audioSources = queue.map(_createAudioSource).toList();
       await _playlist.addAll(audioSources);
     } catch (e) {
       debugPrint("Error updating queue: $e");
