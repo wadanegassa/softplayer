@@ -140,8 +140,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                       VideoProgressIndicator(
                         controller,
                         allowScrubbing: true,
-                        colors: const VideoProgressColors(
-                          playedColor: Color(0xffccff00),
+                        colors: VideoProgressColors(
+                          playedColor: Theme.of(context).primaryColor,
                           bufferedColor: Colors.white24,
                           backgroundColor: Colors.white10,
                         ),
