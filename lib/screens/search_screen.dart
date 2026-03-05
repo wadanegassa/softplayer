@@ -26,7 +26,6 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = themeProvider.brightness == Brightness.dark;
-    final primaryColor = themeProvider.currentTheme.primaryColor;
     final textColor = isDark ? Colors.white : Colors.black;
 
     return Scaffold(

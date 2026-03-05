@@ -12,32 +12,40 @@ class ThemeProvider with ChangeNotifier {
   Brightness get brightness => _brightness;
   Color get dominantColor => _dominantColor;
 
-  ThemeData get currentTheme => ThemeData(
-    useMaterial3: true,
-    brightness: _brightness,
-    scaffoldBackgroundColor: _brightness == Brightness.dark ? const Color(0xFF0F0F14) : Colors.white,
-    primaryColor: _primaryColor,
-    textTheme: _brightness == Brightness.dark 
-      ? GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme)
-      : GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: _dominantColor,
+  ThemeData get currentTheme {
+    final bool isDark = _brightness == Brightness.dark;
+    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9); // Slate 100
+    final surfaceColor = isDark ? const Color(0xFF15151A) : Colors.white;
+
+    return ThemeData(
+      useMaterial3: true,
       brightness: _brightness,
-      primary: _primaryColor,
-      surface: _brightness == Brightness.dark ? const Color(0xFF0F0F14) : Colors.white,
-    ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-    ),
-  );
+      scaffoldBackgroundColor: scaffoldColor,
+      primaryColor: _primaryColor,
+      textTheme: isDark 
+        ? GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme)
+        : GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: _primaryColor,
+        brightness: _brightness,
+        primary: _primaryColor,
+        surface: surfaceColor,
+        onSurface: isDark ? Colors.white : const Color(0xFF1E293B), // Slate 800
+        secondary: isDark ? _primaryColor.withValues(alpha: 0.7) : _primaryColor.withValues(alpha: 0.8),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
+    );
+  }
 
   LinearGradient get backgroundGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      _dominantColor.withValues(alpha: 0.4),
-      _brightness == Brightness.dark ? const Color(0xFF0F0F14) : Colors.white,
+      _dominantColor.withValues(alpha: 0.1),
+      _brightness == Brightness.dark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9),
     ],
   );
 

@@ -15,6 +15,11 @@ class VideoMiniPlayer extends StatelessWidget {
 
     if (media == null) return const SizedBox.shrink();
 
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final textColor = colorScheme.onSurface;
+
     return GestureDetector(
       onTap: () {
         Navigator.of(context).push(
@@ -40,36 +45,36 @@ class VideoMiniPlayer extends StatelessWidget {
       },
       child: GlassContainer(
         padding: const EdgeInsets.all(8),
-        borderRadius: 15,
-        opacity: 0.15,
+        borderRadius: 20,
+        opacity: isDark ? 0.15 : 0.6,
         child: Row(
           children: [
             Hero(
               tag: 'art-video-${media.id}',
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     media.artPath != null
                         ? Image.file(
                             File(media.artPath!),
-                            width: 45,
-                            height: 45,
+                            width: 48,
+                            height: 48,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
-                                _buildPlaceholder(),
+                                _buildPlaceholder(context),
                           )
-                        : _buildPlaceholder(),
+                        : _buildPlaceholder(context),
                     Container(
-                      width: 45,
-                      height: 45,
+                      width: 48,
+                      height: 48,
                       color: Colors.black.withValues(alpha: 0.2),
                     ),
                     const Icon(
                       Icons.play_circle_fill,
                       color: Colors.white,
-                      size: 20,
+                      size: 24,
                     ),
                   ],
                 ),
@@ -83,10 +88,10 @@ class VideoMiniPlayer extends StatelessWidget {
                 children: [
                   Text(
                     media.title,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: textColor,
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontSize: 14,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -94,8 +99,8 @@ class VideoMiniPlayer extends StatelessWidget {
                   Text(
                     media.artist,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.5),
-                      fontSize: 11,
+                      color: textColor.withValues(alpha: 0.6),
+                      fontSize: 12,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -108,8 +113,8 @@ class VideoMiniPlayer extends StatelessWidget {
                 videoProvider.isPlaying
                     ? Icons.pause_rounded
                     : Icons.play_arrow_rounded,
-                color: Colors.white,
-                size: 30,
+                color: textColor,
+                size: 32,
               ),
               onPressed: () {
                 videoProvider.isPlaying
@@ -118,9 +123,9 @@ class VideoMiniPlayer extends StatelessWidget {
               },
             ),
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.close_rounded,
-                color: Colors.white,
+                color: textColor,
                 size: 28,
               ),
               onPressed: () => videoProvider.stop(),
@@ -131,12 +136,17 @@ class VideoMiniPlayer extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      width: 45,
-      height: 45,
-      color: Colors.white.withValues(alpha: 0.05),
-      child: const Icon(Icons.movie_outlined, color: Colors.white24, size: 20),
+      width: 48,
+      height: 48,
+      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+      child: Icon(
+        Icons.movie_outlined, 
+        color: theme.colorScheme.primary.withValues(alpha: 0.4), 
+        size: 24,
+      ),
     );
   }
 }

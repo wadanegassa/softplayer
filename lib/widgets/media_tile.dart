@@ -6,6 +6,7 @@ import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:io';
 
 class MediaTile extends StatelessWidget {
@@ -17,10 +18,10 @@ class MediaTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final playerProvider = context.watch<PlayerProvider>();
     final isPlaying = playerProvider.currentMedia?.id == media.id;
-    final theme = context.watch<ThemeProvider>();
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textColor = colorScheme.onSurface;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
@@ -38,9 +39,9 @@ class MediaTile extends StatelessWidget {
                       height: 50,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) =>
-                          _buildPlaceholder(isDark),
+                          _buildPlaceholder(context),
                     )
-                  : _buildPlaceholder(isDark),
+                  : _buildPlaceholder(context),
               if (media.isVideo) ...[
                 Container(
                   width: 50,
@@ -82,7 +83,7 @@ class MediaTile extends StatelessWidget {
       title: Text(
         media.title,
         style: TextStyle(
-          color: isPlaying ? theme.currentTheme.primaryColor : textColor,
+          color: isPlaying ? theme.primaryColor : textColor,
           fontWeight: FontWeight.w600,
         ),
         maxLines: 1,
@@ -99,14 +100,29 @@ class MediaTile extends StatelessWidget {
         children: [
           if (isPlaying && playerProvider.isPlaying)
             Container(
-              width: 20,
               height: 20,
               margin: const EdgeInsets.only(right: 12),
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  theme.currentTheme.primaryColor,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (int i = 0; i < 3; i++)
+                    Container(
+                      width: 4,
+                      height: 8.0 + (i * 4), // Staggered initial heights
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      decoration: BoxDecoration(
+                        color: theme.primaryColor,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ).animate(onPlay: (controller) => controller.repeat(reverse: true))
+                     .scaleY(
+                       begin: 0.5, 
+                       end: 1.5, 
+                       duration: Duration(milliseconds: 300 + (i * 100)),
+                       curve: Curves.easeInOut,
+                     ),
+                ],
               ),
             )
           else
@@ -149,7 +165,7 @@ class MediaTile extends StatelessWidget {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E26) : Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -219,16 +235,15 @@ class MediaTile extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholder(bool isDark) {
+  Widget _buildPlaceholder(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       width: 50,
       height: 50,
-      color: isDark
-          ? Colors.white.withValues(alpha: 0.05)
-          : Colors.black.withValues(alpha: 0.05),
+      color: theme.colorScheme.primary.withValues(alpha: 0.1),
       child: Icon(
         media.isVideo ? Icons.movie_outlined : Icons.music_note,
-        color: isDark ? Colors.white24 : Colors.black26,
+        color: theme.colorScheme.primary.withValues(alpha: 0.4),
       ),
     );
   }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
-import '../providers/theme_provider.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
 
@@ -17,13 +16,10 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>();
-    final subColor = theme.brightness == Brightness.dark
-        ? Colors.white54
-        : Colors.black54;
-    final iconColor = theme.brightness == Brightness.dark
-        ? Colors.white
-        : Colors.black;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
+    final iconColor = colorScheme.onSurface;
 
     return Consumer<PlaylistProvider>(
       builder: (context, playlist, child) {

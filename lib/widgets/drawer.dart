@@ -8,20 +8,19 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
-    final isDark = themeProvider.brightness == Brightness.dark;
-    final primaryColor = themeProvider.currentTheme.primaryColor;
-    final textColor = isDark ? Colors.white : Colors.black;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = colorScheme.primary;
+    final textColor = colorScheme.onSurface;
 
     return Drawer(
-      backgroundColor: isDark
-          ? const Color(0xFF0F0F14).withValues(alpha: 0.95)
-          : Colors.white.withValues(alpha: 0.95),
+      backgroundColor: theme.scaffoldBackgroundColor.withValues(alpha: 0.95),
       child: Container(
         decoration: BoxDecoration(
           border: Border(
             right: BorderSide(
-              color: isDark ? Colors.white10 : Colors.black12,
+              color: colorScheme.onSurface.withValues(alpha: 0.1),
               width: 1,
             ),
           ),
@@ -38,7 +37,7 @@ class AppDrawer extends StatelessWidget {
                 right: 30,
               ),
               decoration: BoxDecoration(
-                gradient: themeProvider.backgroundGradient,
+                gradient: context.watch<ThemeProvider>().backgroundGradient,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,7 +142,7 @@ class AppDrawer extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Divider(
-                      color: isDark ? Colors.white10 : Colors.black12,
+                      color: colorScheme.onSurface.withValues(alpha: 0.1),
                       indent: 10,
                       endIndent: 10,
                     ),
@@ -184,7 +183,7 @@ class AppDrawer extends StatelessWidget {
               child: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: isDark ? Colors.white10 : Colors.black12,
+                    backgroundColor: colorScheme.onSurface.withValues(alpha: 0.1),
                     child: Icon(Icons.person, color: textColor),
                   ),
                   const SizedBox(width: 12),
@@ -215,7 +214,7 @@ class AppDrawer extends StatelessWidget {
                           : Icons.dark_mode_outlined,
                       color: textColor.withValues(alpha: 0.7),
                     ),
-                    onPressed: () => themeProvider.toggleBrightness(),
+                    onPressed: () => context.read<ThemeProvider>().toggleBrightness(),
                   ),
                 ],
               ),

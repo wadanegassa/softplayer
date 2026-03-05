@@ -35,10 +35,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final player = context.watch<PlayerProvider>();
-    final theme = context.watch<ThemeProvider>();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final themeProvider = context.watch<ThemeProvider>();
     final media = player.currentMedia;
+    final isDark = theme.brightness == Brightness.dark;
+    final textColor = colorScheme.onSurface;
+    final inverseTextColor = isDark ? Colors.black : Colors.white;
 
-    if (media == null) return const Scaffold(backgroundColor: Color(0xFF0F0F14));
+    if (media == null) return Scaffold(backgroundColor: theme.scaffoldBackgroundColor);
 
     if (player.isPlaying) {
       _rotationController.repeat();
@@ -47,6 +52,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
     }
 
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
           // Dynamic Gradient Background
@@ -57,8 +63,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  theme.dominantColor.withValues(alpha: 0.6),
-                  const Color(0xFF0F0F14),
+                  themeProvider.dominantColor.withValues(alpha: isDark ? 0.6 : 0.3),
+                  theme.scaffoldBackgroundColor,
                 ],
               ),
             ),
@@ -74,17 +80,19 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 30),
+                        icon: Icon(Icons.keyboard_arrow_down, color: textColor, size: 30),
                         onPressed: () => Navigator.pop(context),
                       ),
-                      const Text(
+                      Text(
                         'Now Playing',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                        style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                       IconButton(
                         icon: Icon(
                           media.isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: media.isFavorite ? theme.currentTheme.primaryColor : Colors.white,
+                          color: media.isFavorite 
+                            ? colorScheme.primary 
+                            : textColor,
                         ),
                         onPressed: () {},
                       ),
@@ -112,7 +120,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: theme.dominantColor.withValues(alpha: 0.3),
+                                color: themeProvider.dominantColor.withValues(alpha: 0.3),
                                 blurRadius: 40,
                                 spreadRadius: 10,
                               ),
@@ -124,9 +132,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                               ? Image.file(
                                   File(media.artPath!), 
                                   fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+                                  errorBuilder: (context, error, stackTrace) => _buildPlaceholder(context),
                                 )
-                              : _buildPlaceholder(),
+                              : _buildPlaceholder(context),
                           ),
                         ),
                       ),
@@ -140,7 +148,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                     children: [
                       Text(
                         media.title,
-                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: textColor, fontSize: 24, fontWeight: FontWeight.bold),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -148,7 +156,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                       const SizedBox(height: 8),
                       Text(
                         media.artist,
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 16),
+                        style: TextStyle(color: textColor.withValues(alpha: 0.6), fontSize: 16),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -166,9 +174,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                           trackHeight: 4,
                           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                           overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                          activeTrackColor: theme.currentTheme.primaryColor,
-                          inactiveTrackColor: Colors.white10,
-                          thumbColor: Colors.white,
+                          activeTrackColor: colorScheme.primary,
+                          inactiveTrackColor: textColor.withValues(alpha: 0.1),
+                          thumbColor: colorScheme.primary,
                         ),
                         child: Slider(
                           value: player.position.inSeconds.toDouble(),
@@ -185,11 +193,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                           children: [
                             Text(
                               _formatDuration(player.position),
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12),
+                              style: TextStyle(color: textColor.withValues(alpha: 0.5), fontSize: 12),
                             ),
                             Text(
                               _formatDuration(player.duration),
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12),
+                              style: TextStyle(color: textColor.withValues(alpha: 0.5), fontSize: 12),
                             ),
                           ],
                         ),
@@ -206,12 +214,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                       IconButton(
                         icon: Icon(
                           Icons.shuffle,
-                          color: player.shuffleMode ? theme.currentTheme.primaryColor : Colors.white54,
+                          color: player.shuffleMode 
+                            ? colorScheme.primary 
+                            : textColor.withValues(alpha: 0.5),
                         ),
                         onPressed: () => player.toggleShuffle(),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 40),
+                        icon: Icon(Icons.skip_previous_rounded, color: textColor, size: 40),
                         onPressed: () => player.skipToPrevious(),
                       ),
                       GestureDetector(
@@ -221,32 +231,35 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
                           height: 80,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: theme.currentTheme.primaryColor,
+                            color: colorScheme.primary,
                             boxShadow: [
                               BoxShadow(
-                                color: theme.currentTheme.primaryColor.withValues(alpha: 0.3),
+                                color: colorScheme.primary.withValues(alpha: 0.3),
                                 blurRadius: 20,
                                 spreadRadius: 5,
                               ),
                             ],
                           ),
                           child: Icon(
-                            player.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                            player.isPlaying
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
                             size: 50,
-                            color: Colors.black,
+                            color: inverseTextColor,
                           ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 40),
+                        icon: Icon(Icons.skip_next_rounded, color: textColor, size: 40),
                         onPressed: () => player.skipToNext(),
                       ),
                       IconButton(
                         icon: Icon(
                           _getRepeatIcon(player.repeatMode),
-                          color: player.repeatMode != AudioServiceRepeatMode.none 
-                            ? theme.currentTheme.primaryColor 
-                            : Colors.white54,
+                          color:
+                              player.repeatMode != AudioServiceRepeatMode.none
+                                  ? colorScheme.primary
+                                  : textColor.withValues(alpha: 0.5),
                         ),
                         onPressed: () => player.toggleRepeat(),
                       ),
@@ -263,10 +276,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      color: Colors.white.withValues(alpha: 0.05),
-      child: const Icon(Icons.music_note, size: 100, color: Colors.white24),
+      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+      child: Icon(
+        Icons.music_note, 
+        size: 100, 
+        color: theme.colorScheme.primary.withValues(alpha: 0.3),
+      ),
     );
   }
 

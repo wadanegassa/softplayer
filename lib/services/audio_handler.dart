@@ -48,14 +48,25 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> updateQueue(List<MediaItem> queue) async {
-    await _playlist.clear();
-    final audioSources = queue.map(_createAudioSource).toList();
-    await _playlist.addAll(audioSources);
-    this.queue.add(queue);
+    try {
+      this.queue.add(queue);
+      await _playlist.clear();
+      final audioSources = queue.map(_createAudioSource).toList();
+      await _playlist.addAll(audioSources);
+    } catch (e) {
+      debugPrint("Error updating queue: $e");
+    }
   }
 
   AudioSource _createAudioSource(MediaItem item) {
-    return AudioSource.uri(Uri.parse(item.id), tag: item);
+    if (item.id.startsWith('http')) {
+      return AudioSource.uri(Uri.parse(item.id), tag: item);
+    }
+    String path = item.id;
+    if (path.startsWith('file://')) {
+      path = path.replaceFirst('file://', '');
+    }
+    return AudioSource.uri(Uri.file(path), tag: item);
   }
 
   @override
@@ -76,7 +87,17 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> skipToQueueItem(int index) async {
     if (index < 0 || index >= queue.value.length) return;
-    await _player.seek(Duration.zero, index: index);
+    try {
+      await _player.seek(Duration.zero, index: index);
+      if (_player.currentIndex == index) {
+        mediaItem.add(queue.value[index]);
+      }
+      if (!_player.playing) {
+        await _player.play();
+      }
+    } catch (e) {
+      debugPrint("Error skipping to queue item: $e");
+    }
   }
 
   @override

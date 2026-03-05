@@ -56,6 +56,13 @@ class PlayerProvider with ChangeNotifier {
   Future<void> skipToNext() => audioHandler.skipToNext();
   Future<void> skipToPrevious() => audioHandler.skipToPrevious();
 
+  Future<void> stop() async {
+    await audioHandler.stop();
+    _currentMedia = null;
+    _isPlaying = false;
+    notifyListeners();
+  }
+
   Future<void> toggleRepeat() async {
     final newMode = _repeatMode == AudioServiceRepeatMode.none 
         ? AudioServiceRepeatMode.all 
@@ -79,10 +86,12 @@ class PlayerProvider with ChangeNotifier {
     )).toList();
 
     await audioHandler.updateQueue(mediaItems);
-    final index = playlist.indexOf(media);
+    
+    // Find the index by ID (path) instead of object reference
+    final index = playlist.indexWhere((m) => m.id == media.id);
     if (index != -1) {
       await audioHandler.skipToQueueItem(index);
-      await audioHandler.play();
+
       
       await storageService.setLastMediaId(media.id);
       await storageService.addRecent(media.id);

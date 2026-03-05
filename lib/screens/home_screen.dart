@@ -4,7 +4,7 @@ import 'package:softplayer/screens/search_screen.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/mini_player.dart';
-import '../widgets/media_tile.dart';
+import '../widgets/home_media_card.dart';
 import 'audio_library_screen.dart';
 import 'video_library_screen.dart';
 import 'favorite_library_screen.dart';
@@ -22,8 +22,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  final List<Widget> _screens = [
-    const HomeView(),
+  late final List<Widget> _screens = [
+    HomeView(onNavigate: (index) {
+      setState(() => _selectedIndex = index);
+    }),
     const AudioLibraryScreen(),
     const VideoLibraryScreen(),
     const PlaylistLibraryScreen(),
@@ -40,19 +42,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: themeProvider.brightness == Brightness.dark
-          ? const Color(0xFF0F0F14)
-          : Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Stack(
           children: [
             // Background Gradient
             Container(
               decoration: BoxDecoration(
-                gradient: themeProvider.backgroundGradient,
+                gradient: context.watch<ThemeProvider>().backgroundGradient,
               ),
             ),
 
@@ -74,10 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             return IconButton(
                               icon: Icon(
                                 Icons.sort,
-                                color:
-                                    themeProvider.brightness == Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black,
+                                color: colorScheme.onSurface,
                                 size: 28,
                               ),
                               onPressed: () {
@@ -87,25 +85,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
 
-                        Text(
-                          _titles[_selectedIndex],
-                          style: TextStyle(
-                            color: themeProvider.brightness == Brightness.dark
-                                ? Colors.white
-                                : Colors.black,
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
+                          Text(
+                            _titles[_selectedIndex],
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
                         Row(
                           children: [
                             IconButton(
                               icon: Icon(
                                 Icons.search_outlined,
-                                color:
-                                    themeProvider.brightness == Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black,
+                                color: colorScheme.onSurface,
                                 size: 28,
                               ),
                               onPressed: () {
@@ -121,10 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             PopupMenuButton<int>(
                               icon: Icon(
                                 Icons.more_vert,
-                                color:
-                                    themeProvider.brightness == Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black,
+                                color: colorScheme.onSurface,
                                 size: 28,
                               ),
                               // Optional: tooltip when long-pressed
@@ -141,18 +131,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              color: themeProvider.brightness == Brightness.dark
-                                  ? Colors.grey[900]
-                                  : Colors.white,
+                              color: colorScheme.surface,
                               elevation: 4,
-                              iconColor:
-                                  themeProvider.brightness == Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black,
-                              surfaceTintColor:
-                                  themeProvider.brightness == Brightness.dark
-                                  ? Colors.grey[900]
-                                  : Colors.white,
+                              iconColor: colorScheme.onSurface,
+                              surfaceTintColor: colorScheme.surface,
                               // The menu items
                               itemBuilder: (BuildContext context) =>
                                   <PopupMenuEntry<int>>[
@@ -161,11 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: ListTile(
                                         leading: Icon(
                                           Icons.settings_outlined,
-                                          color:
-                                              themeProvider.brightness ==
-                                                  Brightness.dark
-                                              ? Colors.white
-                                              : Colors.black,
+                                          color: colorScheme.onSurface,
                                           size: 20,
                                         ),
                                         title: Text('Settings'),
@@ -176,11 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: ListTile(
                                         leading: Icon(
                                           Icons.person,
-                                          color:
-                                              themeProvider.brightness ==
-                                                  Brightness.dark
-                                              ? Colors.white
-                                              : Colors.black,
+                                          color: colorScheme.onSurface,
                                           size: 20,
                                         ),
                                         title: Text('Profile'),
@@ -191,11 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: ListTile(
                                         leading: Icon(
                                           Icons.notifications,
-                                          color:
-                                              themeProvider.brightness ==
-                                                  Brightness.dark
-                                              ? Colors.white
-                                              : Colors.black,
+                                          color: colorScheme.onSurface,
                                           size: 20,
                                         ),
                                         title: Text('Notifications'),
@@ -206,11 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: ListTile(
                                         leading: Icon(
                                           Icons.help_outline,
-                                          color:
-                                              themeProvider.brightness ==
-                                                  Brightness.dark
-                                              ? Colors.white
-                                              : Colors.black,
+                                          color: colorScheme.onSurface,
                                           size: 20,
                                         ),
                                         title: Text('Help & Feedback'),
@@ -276,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // Mini Player
             const Positioned(
-              bottom: 80,
+              bottom: 15,
               left: 20,
               right: 20,
               child: MiniPlayer(),
@@ -296,13 +262,9 @@ class _HomeScreenState extends State<HomeScreen> {
             setState(() => _selectedIndex = index);
           },
           type: BottomNavigationBarType.fixed,
-          backgroundColor: themeProvider.brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.03)
-              : Colors.black.withValues(alpha: 0.03),
-          selectedItemColor: themeProvider.currentTheme.primaryColor,
-          unselectedItemColor: themeProvider.brightness == Brightness.dark
-              ? Colors.white54
-              : Colors.black54,
+          backgroundColor: colorScheme.onSurface.withValues(alpha: 0.03),
+          selectedItemColor: theme.primaryColor,
+          unselectedItemColor: colorScheme.onSurface.withValues(alpha: 0.54),
           showSelectedLabels: true,
           showUnselectedLabels: true,
           selectedLabelStyle: const TextStyle(
@@ -348,68 +310,111 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class HomeView extends StatelessWidget {
-  const HomeView({super.key});
+  final Function(int) onNavigate;
+  const HomeView({super.key, required this.onNavigate});
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>();
-    final textColor = theme.brightness == Brightness.dark
-        ? Colors.white
-        : Colors.black;
+    final theme = Theme.of(context);
+    final textColor = theme.colorScheme.onSurface;
 
     return Consumer<PlaylistProvider>(
       builder: (context, playlist, child) {
-        final favorites = playlist.favorites;
-
         return CustomScrollView(
+          physics: const BouncingScrollPhysics(),
           slivers: [
-            // Favorites Section
-            if (favorites.isNotEmpty) ...[
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Text(
-                    'Favorites',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => MediaTile(media: favorites[index]),
-                  childCount: favorites.length > 5 ? 5 : favorites.length,
-                ),
-              ),
-            ],
-
-            // All Media Section (Brief)
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              sliver: SliverToBoxAdapter(
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
                 child: Text(
-                  'Recently Added',
+                  'Featured Playlists',
                   style: TextStyle(
                     color: textColor,
-                    fontSize: 18,
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
             ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 160,
+                child: playlist.playlists.isEmpty
+                    ? _buildEmptyState(context, 'No playlists yet', Icons.queue_music_rounded, () => onNavigate(3))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: playlist.playlists.length,
+                        itemBuilder: (context, index) {
+                          final name = playlist.playlists.keys.elementAt(index);
+                          final count = playlist.playlists[name]?.length ?? 0;
+                          return HomePlaylistCard(
+                            playlistName: name,
+                            trackCount: count,
+                          );
+                        },
+                      ),
+              ),
+            ),
 
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) => MediaTile(media: playlist.allMedia[index]),
-                childCount: playlist.allMedia.length > 10
-                    ? 10
-                    : playlist.allMedia.length,
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+
+            _buildSectionHeader('Your Audio', textColor, () => onNavigate(1)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 200,
+                child: playlist.audioMedia.isEmpty
+                    ? _buildEmptyState(context, 'No audio found', Icons.music_note_rounded, () => onNavigate(1))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: playlist.audioMedia.length > 15 ? 15 : playlist.audioMedia.length,
+                        itemBuilder: (context, index) {
+                          return HomeMediaCard(media: playlist.audioMedia[index]);
+                        },
+                      ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+
+            _buildSectionHeader('Your Videos', textColor, () => onNavigate(2)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 200,
+                child: playlist.videoMedia.isEmpty
+                    ? _buildEmptyState(context, 'No videos found', Icons.videocam_rounded, () => onNavigate(2))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: playlist.videoMedia.length > 15 ? 15 : playlist.videoMedia.length,
+                        itemBuilder: (context, index) {
+                          return HomeMediaCard(media: playlist.videoMedia[index]);
+                        },
+                      ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+
+            _buildSectionHeader('Your Favorites', textColor, () => onNavigate(4)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 200,
+                child: playlist.favorites.isEmpty
+                    ? _buildEmptyState(context, 'No favorites yet', Icons.favorite_rounded, () => onNavigate(4))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: playlist.favorites.length,
+                        itemBuilder: (context, index) {
+                          return HomeMediaCard(media: playlist.favorites[index]);
+                        },
+                      ),
               ),
             ),
 
@@ -417,6 +422,84 @@ class HomeView extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildSectionHeader(String title, Color textColor, VoidCallback onSeeAll) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 16, 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: textColor,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            TextButton(
+              onPressed: onSeeAll,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'Show all',
+                style: TextStyle(
+                  color: textColor.withValues(alpha: 0.6),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, String message, IconData icon, VoidCallback onTap) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.3 : 0.5),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: colorScheme.outline.withValues(alpha: 0.1),
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: colorScheme.onSurface.withValues(alpha: 0.3),
+                size: 32,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                style: TextStyle(
+                  color: colorScheme.onSurface.withValues(alpha: 0.5),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
