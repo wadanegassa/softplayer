@@ -6,6 +6,7 @@ import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:io';
 
 class MediaTile extends StatelessWidget {
@@ -100,14 +101,29 @@ class MediaTile extends StatelessWidget {
         children: [
           if (isPlaying && playerProvider.isPlaying)
             Container(
-              width: 20,
               height: 20,
               margin: const EdgeInsets.only(right: 12),
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  theme.primaryColor,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (int i = 0; i < 3; i++)
+                    Container(
+                      width: 4,
+                      height: 8.0 + (i * 4), // Staggered initial heights
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      decoration: BoxDecoration(
+                        color: theme.primaryColor,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ).animate(onPlay: (controller) => controller.repeat(reverse: true))
+                     .scaleY(
+                       begin: 0.5, 
+                       end: 1.5, 
+                       duration: Duration(milliseconds: 300 + (i * 100)),
+                       curve: Curves.easeInOut,
+                     ),
+                ],
               ),
             )
           else

@@ -124,11 +124,11 @@ class MiniPlayer extends StatelessWidget {
             ),
             IconButton(
               icon: Icon(
-                Icons.skip_next_rounded,
+                Icons.close_rounded,
                 color: colorScheme.onSurface,
-                size: 30,
+                size: 28,
               ),
-              onPressed: () => player.skipToNext(),
+              onPressed: () => player.stop(),
             ),
           ],
         ),
