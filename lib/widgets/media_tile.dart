@@ -20,7 +20,6 @@ class MediaTile extends StatelessWidget {
     final isPlaying = playerProvider.currentMedia?.id == media.id;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
@@ -47,7 +46,7 @@ class MediaTile extends StatelessWidget {
                 Container(
                   width: 50,
                   height: 50,
-                  color: Colors.black.withOpacity(0.2),
+                  color: Colors.black.withValues(alpha: 0.2),
                 ),
                 Icon(
                   Icons.play_circle_fill,
@@ -238,7 +237,6 @@ class MediaTile extends StatelessWidget {
 
   Widget _buildPlaceholder(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     return Container(
       width: 50,
       height: 50,
