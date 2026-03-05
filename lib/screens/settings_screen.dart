@@ -64,7 +64,7 @@ class SettingsScreen extends StatelessWidget {
                           Colors.orangeAccent,
                           Colors.pinkAccent,
                         ];
-                        final currentIndex = colors.indexWhere((c) => c.value == theme.primaryColor.value);
+                        final currentIndex = colors.indexWhere((c) => c.toARGB32() == theme.primaryColor.toARGB32());
                         final nextIndex = (currentIndex + 1) % colors.length;
                         context.read<ThemeProvider>().setPrimaryColor(colors[nextIndex]);
                       },
@@ -87,7 +87,7 @@ class SettingsScreen extends StatelessWidget {
                       trailing: Switch(
                         value: isDark,
                         onChanged: (val) => context.read<ThemeProvider>().toggleBrightness(),
-                        activeColor: theme.colorScheme.primary,
+                        activeThumbColor: theme.colorScheme.primary,
                       ),
                     ),
                     
