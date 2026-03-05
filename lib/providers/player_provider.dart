@@ -56,6 +56,13 @@ class PlayerProvider with ChangeNotifier {
   Future<void> skipToNext() => audioHandler.skipToNext();
   Future<void> skipToPrevious() => audioHandler.skipToPrevious();
 
+  Future<void> stop() async {
+    await audioHandler.stop();
+    _currentMedia = null;
+    _isPlaying = false;
+    notifyListeners();
+  }
+
   Future<void> toggleRepeat() async {
     final newMode = _repeatMode == AudioServiceRepeatMode.none 
         ? AudioServiceRepeatMode.all 
