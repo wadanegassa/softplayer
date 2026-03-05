@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
-import '../providers/theme_provider.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/media_tile.dart';
-import '../models/media_model.dart';
 
 class PlaylistLibraryScreen extends StatelessWidget {
   const PlaylistLibraryScreen({super.key});
