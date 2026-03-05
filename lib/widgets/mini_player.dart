@@ -22,6 +22,10 @@ class MiniPlayer extends StatelessWidget {
 
     if (media == null) return const SizedBox.shrink();
 
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: () {
         Navigator.of(context).push(
@@ -30,44 +34,54 @@ class MiniPlayer extends StatelessWidget {
                 const NowPlayingScreen(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
-                  const begin = Offset(0.0, 1.0);
-                  const end = Offset.zero;
-                  const curve = Curves.easeInOutCubic;
-                  var tween = Tween(
-                    begin: begin,
-                    end: end,
-                  ).chain(CurveTween(curve: curve));
-                  return SlideTransition(
-                    position: animation.drive(tween),
-                    child: child,
-                  );
-                },
+              const begin = Offset(0.0, 1.0);
+              const end = Offset.zero;
+              const curve = Curves.easeInOutCubic;
+              var tween =
+                  Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+              return SlideTransition(
+                position: animation.drive(tween),
+                child: child,
+              );
+            },
           ),
         );
       },
       child: GlassContainer(
-        padding: const EdgeInsets.all(8),
-        borderRadius: 15,
-        opacity: 0.15,
+        padding: const EdgeInsets.all(12), // Increased padding
+        borderRadius: 20, // More rounded
+        opacity: isDark ? 0.15 : 0.6, // Higher opacity in light mode for "cool" look
         child: Row(
           children: [
             Hero(
               tag: 'art-${media.id}',
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: media.artPath != null
-                    ? Image.file(
-                        File(media.artPath!),
-                        width: 45,
-                        height: 45,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            _buildPlaceholder(),
-                      )
-                    : _buildPlaceholder(),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: media.artPath != null
+                      ? Image.file(
+                          File(media.artPath!),
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _buildPlaceholder(context),
+                        )
+                      : _buildPlaceholder(context),
+                ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -75,19 +89,20 @@ class MiniPlayer extends StatelessWidget {
                 children: [
                   Text(
                     media.title,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontSize: 14,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     media.artist,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.5),
-                      fontSize: 11,
+                      color: colorScheme.onSurface.withValues(alpha: 0.6),
+                      fontSize: 12,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -100,18 +115,18 @@ class MiniPlayer extends StatelessWidget {
                 player.isPlaying
                     ? Icons.pause_rounded
                     : Icons.play_arrow_rounded,
-                color: Colors.white,
-                size: 30,
+                color: colorScheme.onSurface,
+                size: 32,
               ),
               onPressed: () {
                 player.isPlaying ? player.pause() : player.play();
               },
             ),
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.skip_next_rounded,
-                color: Colors.white,
-                size: 28,
+                color: colorScheme.onSurface,
+                size: 30,
               ),
               onPressed: () => player.skipToNext(),
             ),
@@ -121,12 +136,16 @@ class MiniPlayer extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
     return Container(
-      width: 45,
-      height: 45,
-      color: Colors.white.withValues(alpha: 0.05),
-      child: const Icon(Icons.music_note, color: Colors.white24, size: 20),
+      width: 48,
+      height: 48,
+      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+      child: Icon(
+        Icons.music_note,
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
+        size: 24,
+      ),
     );
   }
 }
