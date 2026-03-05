@@ -17,10 +17,11 @@ class MediaGridTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final playerProvider = context.watch<PlayerProvider>();
     final isPlaying = playerProvider.currentMedia?.id == media.id;
-    final theme = context.watch<ThemeProvider>();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final textColor = colorScheme.onSurface;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
     return GestureDetector(
       onTap: () {
@@ -43,10 +44,15 @@ class MediaGridTile extends StatelessWidget {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.05)
-              : Colors.black.withValues(alpha: 0.05),
+          color: colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,9 +72,9 @@ class MediaGridTile extends StatelessWidget {
                               File(media.artPath!),
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>
-                                  _buildPlaceholder(isDark),
+                                  _buildPlaceholder(context),
                             )
-                          : _buildPlaceholder(isDark),
+                          : _buildPlaceholder(context),
                       if (media.isVideo) ...[
                         Container(color: Colors.black.withValues(alpha: 0.2)),
                         Center(
@@ -119,7 +125,7 @@ class MediaGridTile extends StatelessWidget {
                           media.title,
                           style: TextStyle(
                             color: isPlaying
-                                ? theme.currentTheme.primaryColor
+                                ? theme.primaryColor
                                 : textColor,
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
@@ -151,14 +157,14 @@ class MediaGridTile extends StatelessWidget {
   }
 
   void _showMediaOptions(BuildContext context) {
-    final theme = context.read<ThemeProvider>();
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textColor = colorScheme.onSurface;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E26) : Colors.white,
+      backgroundColor: colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -228,15 +234,14 @@ class MediaGridTile extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholder(bool isDark) {
+  Widget _buildPlaceholder(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      color: isDark
-          ? Colors.white.withValues(alpha: 0.05)
-          : Colors.black.withValues(alpha: 0.05),
+      color: theme.colorScheme.primary.withValues(alpha: 0.1),
       child: Center(
         child: Icon(
           media.isVideo ? Icons.movie_outlined : Icons.music_note,
-          color: isDark ? Colors.white24 : Colors.black26,
+          color: theme.colorScheme.primary.withValues(alpha: 0.4),
           size: 40,
         ),
       ),
