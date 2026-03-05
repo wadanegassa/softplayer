@@ -4,7 +4,7 @@ import 'package:softplayer/screens/search_screen.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/mini_player.dart';
-import '../widgets/media_tile.dart';
+import '../widgets/home_media_card.dart';
 import 'audio_library_screen.dart';
 import 'video_library_screen.dart';
 import 'favorite_library_screen.dart';
@@ -22,8 +22,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  final List<Widget> _screens = [
-    const HomeView(),
+  late final List<Widget> _screens = [
+    HomeView(onNavigate: (index) {
+      setState(() => _selectedIndex = index);
+    }),
     const AudioLibraryScreen(),
     const VideoLibraryScreen(),
     const PlaylistLibraryScreen(),
@@ -319,110 +321,100 @@ class HomeView extends StatelessWidget {
     return Consumer<PlaylistProvider>(
       builder: (context, playlist, child) {
         return CustomScrollView(
+          physics: const BouncingScrollPhysics(),
           slivers: [
-            // Welcome & Categories
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Your Library',
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildCategoryCard(
-                            context,
-                            title: 'Audio',
-                            icon: Icons.music_note_rounded,
-                            color: Colors.blueAccent,
-                            onTap: () => onNavigate(1),
-                            count: '${playlist.audioMedia.length} tracks',
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _buildCategoryCard(
-                            context,
-                            title: 'Video',
-                            icon: Icons.videocam_rounded,
-                            color: Colors.deepPurpleAccent,
-                            onTap: () => onNavigate(2),
-                            count: '${playlist.videoMedia.length} clips',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildCategoryCard(
-                            context,
-                            title: 'Playlists',
-                            icon: Icons.my_library_music_rounded,
-                            color: Colors.teal,
-                            onTap: () => onNavigate(3),
-                            count: '${playlist.playlists.length} lists',
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _buildCategoryCard(
-                            context,
-                            title: 'Favorites',
-                            icon: Icons.favorite_rounded,
-                            color: Colors.pinkAccent,
-                            onTap: () => onNavigate(4),
-                            count: '${playlist.favorites.length} saved',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                child: Text(
+                  'Featured Playlists',
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
-
-            // All Media Section
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Recently Added',
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 160,
+                child: playlist.playlists.isEmpty
+                    ? _buildEmptyState(context, 'No playlists yet', Icons.queue_music_rounded, () => onNavigate(3))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: playlist.playlists.length,
+                        itemBuilder: (context, index) {
+                          final name = playlist.playlists.keys.elementAt(index);
+                          final count = playlist.playlists[name]?.length ?? 0;
+                          return HomePlaylistCard(
+                            playlistName: name,
+                            trackCount: count,
+                          );
+                        },
                       ),
-                    ),
-                    Icon(
-                      Icons.history_rounded,
-                      color: textColor.withValues(alpha: 0.5),
-                      size: 20,
-                    ),
-                  ],
-                ),
               ),
             ),
 
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) => MediaTile(media: playlist.allMedia[index]),
-                childCount: playlist.allMedia.length > 20
-                    ? 20
-                    : playlist.allMedia.length,
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+
+            _buildSectionHeader('Your Audio', textColor, () => onNavigate(1)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 200,
+                child: playlist.audioMedia.isEmpty
+                    ? _buildEmptyState(context, 'No audio found', Icons.music_note_rounded, () => onNavigate(1))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: playlist.audioMedia.length > 15 ? 15 : playlist.audioMedia.length,
+                        itemBuilder: (context, index) {
+                          return HomeMediaCard(media: playlist.audioMedia[index]);
+                        },
+                      ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+
+            _buildSectionHeader('Your Videos', textColor, () => onNavigate(2)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 200,
+                child: playlist.videoMedia.isEmpty
+                    ? _buildEmptyState(context, 'No videos found', Icons.videocam_rounded, () => onNavigate(2))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: playlist.videoMedia.length > 15 ? 15 : playlist.videoMedia.length,
+                        itemBuilder: (context, index) {
+                          return HomeMediaCard(media: playlist.videoMedia[index]);
+                        },
+                      ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+
+            _buildSectionHeader('Your Favorites', textColor, () => onNavigate(4)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 200,
+                child: playlist.favorites.isEmpty
+                    ? _buildEmptyState(context, 'No favorites yet', Icons.favorite_rounded, () => onNavigate(4))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: playlist.favorites.length,
+                        itemBuilder: (context, index) {
+                          return HomeMediaCard(media: playlist.favorites[index]);
+                        },
+                      ),
               ),
             ),
 
@@ -433,92 +425,79 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoryCard(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-    required String count,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+  Widget _buildSectionHeader(String title, Color textColor, VoidCallback onSeeAll) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 16, 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: textColor,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            TextButton(
+              onPressed: onSeeAll,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'Show all',
+                style: TextStyle(
+                  color: textColor.withValues(alpha: 0.6),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, String message, IconData icon, VoidCallback onTap) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 110,
+        margin: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              color.withValues(alpha: isDark ? 0.3 : 0.8),
-              color.withValues(alpha: isDark ? 0.1 : 0.5),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: isDark ? 0.1 : 0.3),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.3 : 0.5),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: color.withValues(alpha: isDark ? 0.3 : 0.2),
-            width: 1,
+            color: colorScheme.outline.withValues(alpha: 0.1),
           ),
         ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(
-                  icon,
-                  color: isDark ? color.withValues(alpha: 0.8) : Colors.white,
-                  size: 28,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: colorScheme.onSurface.withValues(alpha: 0.3),
+                size: 32,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                style: TextStyle(
+                  color: colorScheme.onSurface.withValues(alpha: 0.5),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
                 ),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: isDark ? 0.1 : 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    color: isDark ? color.withValues(alpha: 0.8) : Colors.white,
-                    size: 10,
-                  ),
-                ),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  count,
-                  style: TextStyle(
-                    color: isDark ? Colors.white70 : Colors.white.withValues(alpha: 0.8),
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
