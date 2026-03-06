@@ -48,6 +48,7 @@ dependencies:
   on_audio_query: ^2.9.0
   photo_manager: ^3.8.3
   get_thumbnail_video: ^0.7.3
+  screen_brightness: ^2.1.7
 
 dev_dependencies:
   flutter_test:
