@@ -22,9 +22,41 @@ class PlaylistProvider with ChangeNotifier {
   List<MediaModel> get audioMedia =>
       _allMedia.where((m) => !m.isVideo).toList();
   List<MediaModel> get videoMedia => _allMedia.where((m) => m.isVideo).toList();
+
   List<MediaModel> get favorites =>
       _allMedia.where((m) => m.isFavorite).toList();
+  List<MediaModel> get audioFavorites =>
+      _allMedia.where((m) => m.isFavorite && !m.isVideo).toList();
+  List<MediaModel> get videoFavorites =>
+      _allMedia.where((m) => m.isFavorite && m.isVideo).toList();
+
   Map<String, List<String>> get playlists => _playlists;
+
+  // Getters for playlists filtered by content type
+  Map<String, List<String>> get audioPlaylists {
+    final Map<String, List<String>> result = {};
+    _playlists.forEach((name, ids) {
+      final audioCount = ids.where((id) {
+        final media = storageService.getMedia(id);
+        return media != null && !media.isVideo;
+      }).length;
+      if (audioCount > 0) result[name] = ids;
+    });
+    return result;
+  }
+
+  Map<String, List<String>> get videoPlaylists {
+    final Map<String, List<String>> result = {};
+    _playlists.forEach((name, ids) {
+      final videoCount = ids.where((id) {
+        final media = storageService.getMedia(id);
+        return media != null && media.isVideo;
+      }).length;
+      if (videoCount > 0) result[name] = ids;
+    });
+    return result;
+  }
+
   bool get isScanning => _isScanning;
 
   PlaylistProvider({required this.storageService}) {
@@ -47,7 +79,7 @@ class PlaylistProvider with ChangeNotifier {
     try {
       // 1. Permission Handling using permission_handler
       debugPrint("Checking and requesting permissions...");
-      
+
       Map<Permission, PermissionStatus> statuses = await [
         Permission.storage,
         Permission.audio,
@@ -92,36 +124,40 @@ class PlaylistProvider with ChangeNotifier {
       debugPrint("Requesting photo_manager permission extension...");
       final PermissionState ps = await PhotoManager.requestPermissionExtend();
       debugPrint("PhotoManager permission state: $ps");
-      
+
       if (ps.isAuth || ps == PermissionState.limited) {
         debugPrint("Querying video paths...");
         // Ensure photo_manager is initialized if needed, though it usually is auto-initialized.
-        final List<AssetPathEntity> videoPaths = await PhotoManager.getAssetPathList(
-          type: RequestType.video,
-          filterOption: FilterOptionGroup(
-            videoOption: const FilterOption(
-              durationConstraint: DurationConstraint(min: Duration(seconds: 1)),
-            ),
-          ),
-        );
-        
+        final List<AssetPathEntity> videoPaths =
+            await PhotoManager.getAssetPathList(
+              type: RequestType.video,
+              filterOption: FilterOptionGroup(
+                videoOption: const FilterOption(
+                  durationConstraint: DurationConstraint(
+                    min: Duration(seconds: 1),
+                  ),
+                ),
+              ),
+            );
+
         debugPrint("Found ${videoPaths.length} video paths.");
-        
+
         List<MediaModel> videoModels = [];
         for (final path in videoPaths) {
-          // Process both "All" and specific albums if needed, 
+          // Process both "All" and specific albums if needed,
           // but typically 'Recent' or 'All' is enough.
           if (path.isAll) {
             final int assetCount = await path.assetCountAsync;
             debugPrint("Processing 'All' video path with $assetCount assets.");
-            
+
             // Fetch in batches if necessary, but here we fetch all for debugging.
             final List<AssetEntity> videos = await path.getAssetListRange(
               start: 0,
               end: assetCount,
             );
 
-            final Directory appDocDir = await getApplicationDocumentsDirectory();
+            final Directory appDocDir =
+                await getApplicationDocumentsDirectory();
             final String thumbsPath = '${appDocDir.path}/video_thumbs';
             final Directory thumbsDir = Directory(thumbsPath);
             if (!await thumbsDir.exists()) {
@@ -136,7 +172,7 @@ class PlaylistProvider with ChangeNotifier {
                   debugPrint("Found video file: ${file.path}");
                   String? artPath;
                   final thumbFile = File('$thumbsPath/${video.id}.jpg');
-                  
+
                   if (await thumbFile.exists()) {
                     artPath = thumbFile.path;
                   } else {
@@ -146,7 +182,9 @@ class PlaylistProvider with ChangeNotifier {
                         const ThumbnailSize(400, 400),
                       );
                     } catch (e) {
-                      debugPrint('PhotoManager thumbnail error for ${video.id}: $e');
+                      debugPrint(
+                        'PhotoManager thumbnail error for ${video.id}: $e',
+                      );
                     }
 
                     if (thumbData == null) {
@@ -158,7 +196,9 @@ class PlaylistProvider with ChangeNotifier {
                           quality: 75,
                         );
                       } catch (e) {
-                        debugPrint('VideoThumbnail fallback error for ${video.id}: $e');
+                        debugPrint(
+                          'VideoThumbnail fallback error for ${video.id}: $e',
+                        );
                       }
                     }
 

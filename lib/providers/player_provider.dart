@@ -28,14 +28,17 @@ class PlayerProvider with ChangeNotifier {
   void _init() {
     audioHandler.mediaItem.listen((item) {
       if (item != null) {
-        _currentMedia = storageService.getAllMedia().firstWhere((m) => m.path == item.id, orElse: () => MediaModel(
-          id: item.id,
-          title: item.title,
-          artist: item.artist ?? 'Unknown',
-          album: item.album ?? 'Unknown',
-          path: item.id,
-          durationMs: item.duration?.inMilliseconds ?? 0,
-        ));
+        _currentMedia = storageService.getAllMedia().firstWhere(
+          (m) => m.path == item.id,
+          orElse: () => MediaModel(
+            id: item.id,
+            title: item.title,
+            artist: item.artist ?? 'Unknown',
+            album: item.album ?? 'Unknown',
+            path: item.id,
+            durationMs: item.duration?.inMilliseconds ?? 0,
+          ),
+        );
         _duration = item.duration ?? Duration.zero;
         notifyListeners();
       }
@@ -57,42 +60,49 @@ class PlayerProvider with ChangeNotifier {
   Future<void> skipToPrevious() => audioHandler.skipToPrevious();
 
   Future<void> stop() async {
-    await audioHandler.stop();
     _currentMedia = null;
     _isPlaying = false;
     notifyListeners();
+    await audioHandler.stop();
   }
 
   Future<void> toggleRepeat() async {
-    final newMode = _repeatMode == AudioServiceRepeatMode.none 
-        ? AudioServiceRepeatMode.all 
-        : (_repeatMode == AudioServiceRepeatMode.all ? AudioServiceRepeatMode.one : AudioServiceRepeatMode.none);
+    final newMode = _repeatMode == AudioServiceRepeatMode.none
+        ? AudioServiceRepeatMode.all
+        : (_repeatMode == AudioServiceRepeatMode.all
+              ? AudioServiceRepeatMode.one
+              : AudioServiceRepeatMode.none);
     await audioHandler.setRepeatMode(newMode);
   }
 
   Future<void> toggleShuffle() async {
-    final newMode = _shuffleMode ? AudioServiceShuffleMode.none : AudioServiceShuffleMode.all;
+    final newMode = _shuffleMode
+        ? AudioServiceShuffleMode.none
+        : AudioServiceShuffleMode.all;
     await audioHandler.setShuffleMode(newMode);
   }
 
   Future<void> playMedia(MediaModel media, List<MediaModel> playlist) async {
-    final mediaItems = playlist.map((m) => MediaItem(
-      id: m.path,
-      album: m.album,
-      title: m.title,
-      artist: m.artist,
-      duration: m.duration,
-      artUri: m.artPath != null ? Uri.file(m.artPath!) : null,
-    )).toList();
+    final mediaItems = playlist
+        .map(
+          (m) => MediaItem(
+            id: m.path,
+            album: m.album,
+            title: m.title,
+            artist: m.artist,
+            duration: m.duration,
+            artUri: m.artPath != null ? Uri.file(m.artPath!) : null,
+          ),
+        )
+        .toList();
 
     await audioHandler.updateQueue(mediaItems);
-    
+
     // Find the index by ID (path) instead of object reference
     final index = playlist.indexWhere((m) => m.id == media.id);
     if (index != -1) {
       await audioHandler.skipToQueueItem(index);
 
-      
       await storageService.setLastMediaId(media.id);
       await storageService.addRecent(media.id);
     }
