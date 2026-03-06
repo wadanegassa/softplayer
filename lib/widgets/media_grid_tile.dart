@@ -75,37 +75,16 @@ class MediaGridTile extends StatelessWidget {
                             )
                           : _buildPlaceholder(context),
                       if (media.isVideo) ...[
-                        Container(color: Colors.black.withValues(alpha: 0.2)),
-                        Center(
-                          child: Icon(
-                            Icons.play_circle_fill,
-                            color: Colors.white.withValues(alpha: 0.8),
-                            size: 48,
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 8,
-                          right: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.6),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Text(
-                              'Softplayer',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
+                        // don not uncomment this cuz the overlay icon is not necessary
+                        // Container(color: Colors.black.withValues(alpha: 0.2)),
+                        // Center(
+                        //   child: Icon(
+                        //     Icons.play_circle_fill,
+                        //     color: Colors.white.withValues(alpha: 0.8),
+                        //     size: 48,
+                        //   ),
+                        // ),
+                       
                       ],
                     ],
                   ),
