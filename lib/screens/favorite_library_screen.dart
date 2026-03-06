@@ -2,9 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
 import '../widgets/media_tile.dart';
+import '../widgets/pill_toggle.dart';
 
-class FavoriteLibraryScreen extends StatelessWidget {
+class FavoriteLibraryScreen extends StatefulWidget {
   const FavoriteLibraryScreen({super.key});
+
+  @override
+  State<FavoriteLibraryScreen> createState() => _FavoriteLibraryScreenState();
+}
+
+class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen> {
+  bool _isAudio = true;
 
   @override
   Widget build(BuildContext context) {
@@ -13,29 +21,56 @@ class FavoriteLibraryScreen extends StatelessWidget {
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
     final iconColor = colorScheme.onSurface.withValues(alpha: 0.26);
 
-    return Consumer<PlaylistProvider>(
-      builder: (context, playlist, child) {
-        final favorites = playlist.favorites;
-        
-        if (favorites.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.favorite_border, size: 64, color: iconColor),
-                const SizedBox(height: 16),
-                Text('No favorites yet', style: TextStyle(color: subColor)),
-              ],
-            ),
-          );
-        }
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16.0),
+          child: PillToggle(
+            leftText: 'Audio',
+            rightText: 'Video',
+            isLeftSelected: _isAudio,
+            onChanged: (val) => setState(() => _isAudio = val),
+          ),
+        ),
+        Expanded(
+          child: Consumer<PlaylistProvider>(
+            builder: (context, playlist, child) {
+              final favorites = _isAudio
+                  ? playlist.audioFavorites
+                  : playlist.videoFavorites;
 
-        return ListView.builder(
-          padding: const EdgeInsets.only(bottom: 100),
-          itemCount: favorites.length,
-          itemBuilder: (context, index) => MediaTile(media: favorites[index]),
-        );
-      },
+              if (favorites.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        _isAudio
+                            ? Icons.music_note_outlined
+                            : Icons.videocam_outlined,
+                        size: 64,
+                        color: iconColor,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No ${_isAudio ? 'audio' : 'video'} favorites yet',
+                        style: TextStyle(color: subColor),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding: const EdgeInsets.only(bottom: 100),
+                itemCount: favorites.length,
+                itemBuilder: (context, index) =>
+                    MediaTile(media: favorites[index]),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
