@@ -35,46 +35,24 @@ class MediaTile extends StatelessWidget {
               media.artPath != null
                   ? Image.file(
                       File(media.artPath!),
-                      width: 50,
-                      height: 50,
+                      width: 80,
+                      height: 100,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) =>
                           _buildPlaceholder(context),
                     )
                   : _buildPlaceholder(context),
               if (media.isVideo) ...[
-                Container(
-                  width: 50,
-                  height: 50,
-                  color: Colors.black.withValues(alpha: 0.2),
-                ),
-                Icon(
-                  Icons.play_circle_fill,
-                  color: Colors.white.withValues(alpha: 0.8),
-                  size: 24,
-                ),
-                Positioned(
-                  bottom: 2,
-                  right: 2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 3,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: const Text(
-                      'Softplayer',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 6,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
+                // Container(
+                //   width: 50,
+                //   height: 50,
+                //   color: Colors.black.withValues(alpha: 0.2),
+                // ),
+                // Icon(
+                //   Icons.play_circle_fill,
+                //   color: Colors.white.withValues(alpha: 0.8),
+                //   size: 24,
+                // ),
               ],
             ],
           ),
@@ -108,27 +86,51 @@ class MediaTile extends StatelessWidget {
                 children: [
                   for (int i = 0; i < 3; i++)
                     Container(
-                      width: 4,
-                      height: 8.0 + (i * 4), // Staggered initial heights
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      decoration: BoxDecoration(
-                        color: theme.primaryColor,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ).animate(onPlay: (controller) => controller.repeat(reverse: true))
-                     .scaleY(
-                       begin: 0.5, 
-                       end: 1.5, 
-                       duration: Duration(milliseconds: 300 + (i * 100)),
-                       curve: Curves.easeInOut,
-                     ),
+                          width: 4,
+                          height: 8.0 + (i * 4), // Staggered initial heights
+                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                          decoration: BoxDecoration(
+                            color: theme.primaryColor,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        )
+                        .animate(
+                          onPlay: (controller) =>
+                              controller.repeat(reverse: true),
+                        )
+                        .scaleY(
+                          begin: 0.5,
+                          end: 1.5,
+                          duration: Duration(milliseconds: 300 + (i * 100)),
+                          curve: Curves.easeInOut,
+                        ),
                 ],
               ),
             )
           else
-            Icon(
-              Icons.play_circle_outline,
-              color: subColor.withValues(alpha: 0.3),
+            IconButton(
+              icon: Icon(Icons.play_arrow_rounded),
+              color: subColor.withValues(alpha: 0.7),
+              onPressed: () {
+                if (media.isVideo) {
+                  context.read<VideoPlayerProvider>().playMedia(
+                    media,
+                    context.read<PlayerProvider>(),
+                  );
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const VideoPlayerScreen(),
+                    ),
+                  );
+                } else {
+                  context.read<VideoPlayerProvider>().stop();
+                  context.read<PlayerProvider>().playMedia(
+                    media,
+                    context.read<PlaylistProvider>().audioMedia,
+                  );
+                }
+              },
             ),
           IconButton(
             icon: Icon(Icons.more_vert, color: subColor),

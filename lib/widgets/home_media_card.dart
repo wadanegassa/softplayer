@@ -55,7 +55,9 @@ class HomeMediaCard extends StatelessWidget {
                 height: 140,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.1),
@@ -78,14 +80,14 @@ class HomeMediaCard extends StatelessWidget {
                             )
                           : _buildPlaceholder(context),
                       if (media.isVideo) ...[
-                        Container(color: Colors.black.withValues(alpha: 0.2)),
-                        Center(
-                          child: Icon(
-                            Icons.play_circle_fill,
-                            color: Colors.white.withValues(alpha: 0.8),
-                            size: 40,
-                          ),
-                        ),
+                        // Container(color: Colors.black.withValues(alpha: 0.2)),
+                        // Center(
+                        //   child: Icon(
+                        //     Icons.play_circle_fill,
+                        //     color: Colors.white.withValues(alpha: 0.8),
+                        //     size: 40,
+                        //   ),
+                        // ),
                       ],
                     ],
                   ),
@@ -109,10 +111,7 @@ class HomeMediaCard extends StatelessWidget {
             // Artist
             Text(
               media.artist,
-              style: TextStyle(
-                color: subColor,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: subColor, fontSize: 12),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -140,11 +139,13 @@ class HomeMediaCard extends StatelessWidget {
 class HomePlaylistCard extends StatelessWidget {
   final String playlistName;
   final int trackCount;
+  final bool isAudio;
 
   const HomePlaylistCard({
     super.key,
     required this.playlistName,
     required this.trackCount,
+    required this.isAudio,
   });
 
   @override
@@ -156,7 +157,10 @@ class HomePlaylistCard extends StatelessWidget {
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (context) => PlaylistDetailScreen(playlistName: playlistName),
+            builder: (context) => PlaylistDetailScreen(
+              playlistName: playlistName,
+              isAudio: isAudio,
+            ),
           ),
         );
       },

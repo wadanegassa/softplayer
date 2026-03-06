@@ -5,6 +5,7 @@ import '../providers/video_player_provider.dart';
 import '../screens/now_playing_screen.dart';
 import 'glass_container.dart';
 import 'video_mini_player.dart';
+import 'audio_beat_animation.dart';
 import 'dart:io';
 
 class MiniPlayer extends StatelessWidget {
@@ -34,23 +35,27 @@ class MiniPlayer extends StatelessWidget {
                 const NowPlayingScreen(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
-              const begin = Offset(0.0, 1.0);
-              const end = Offset.zero;
-              const curve = Curves.easeInOutCubic;
-              var tween =
-                  Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-              return SlideTransition(
-                position: animation.drive(tween),
-                child: child,
-              );
-            },
+                  const begin = Offset(0.0, 1.0);
+                  const end = Offset.zero;
+                  const curve = Curves.easeInOutCubic;
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+                  return SlideTransition(
+                    position: animation.drive(tween),
+                    child: child,
+                  );
+                },
           ),
         );
       },
       child: GlassContainer(
         padding: const EdgeInsets.all(12), // Increased padding
         borderRadius: 20, // More rounded
-        opacity: isDark ? 0.15 : 0.6, // Higher opacity in light mode for "cool" look
+        opacity: isDark
+            ? 0.15
+            : 0.6, // Higher opacity in light mode for "cool" look
         child: Row(
           children: [
             Hero(
@@ -137,15 +142,7 @@ class MiniPlayer extends StatelessWidget {
   }
 
   Widget _buildPlaceholder(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 48,
-      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-      child: Icon(
-        Icons.music_note,
-        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
-        size: 24,
-      ),
-    );
+    final player = context.read<PlayerProvider>();
+    return AudioBeatAnimation(size: 48, isPlaying: player.isPlaying);
   }
 }
