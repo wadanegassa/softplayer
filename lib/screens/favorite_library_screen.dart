@@ -39,33 +39,41 @@ class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen> {
                   ? playlist.audioFavorites
                   : playlist.videoFavorites;
 
-              if (favorites.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _isAudio
-                            ? Icons.music_note_outlined
-                            : Icons.videocam_outlined,
-                        size: 64,
-                        color: iconColor,
+              return RefreshIndicator(
+                onRefresh: () => playlist.scanMedia(),
+                child: favorites.isEmpty
+                    ? SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: SizedBox(
+                          height: MediaQuery.of(context).size.height - 300,
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _isAudio
+                                      ? Icons.music_note_outlined
+                                      : Icons.videocam_outlined,
+                                  size: 64,
+                                  color: iconColor,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'No ${_isAudio ? 'audio' : 'video'} favorites yet',
+                                  style: TextStyle(color: subColor),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 100),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: favorites.length,
+                        itemBuilder: (context, index) =>
+                            MediaTile(media: favorites[index]),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No ${_isAudio ? 'audio' : 'video'} favorites yet',
-                        style: TextStyle(color: subColor),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 100),
-                itemCount: favorites.length,
-                itemBuilder: (context, index) =>
-                    MediaTile(media: favorites[index]),
               );
             },
           ),

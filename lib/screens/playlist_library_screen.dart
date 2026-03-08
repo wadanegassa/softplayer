@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
-import '../widgets/glass_container.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/pill_toggle.dart';
 
@@ -40,147 +39,93 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen> {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
-          child: GestureDetector(
-            onTap: () => _showCreatePlaylistDialog(context),
-            child: GlassContainer(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              borderRadius: 12,
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.add_circle_outline,
-                    color: theme.primaryColor,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Create New Playlist',
-                    style: TextStyle(
-                      color: textColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
 
+        // Deleting the old 'Create New Playlist' button as requested.
         Expanded(
-          child: filteredPlaylists.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _isAudio
-                            ? Icons.music_note_outlined
-                            : Icons.videocam_outlined,
-                        size: 48,
-                        color: colorScheme.onSurface.withValues(alpha: 0.1),
+          child: RefreshIndicator(
+            onRefresh: () => playlistProvider.scanMedia(),
+            child: filteredPlaylists.isEmpty
+                ? SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height - 300,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _isAudio
+                                  ? Icons.music_note_outlined
+                                  : Icons.videocam_outlined,
+                              size: 48,
+                              color: colorScheme.onSurface.withValues(
+                                alpha: 0.1,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'No ${_isAudio ? 'audio' : 'video'} playlists found',
+                              style: TextStyle(color: subColor),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No ${_isAudio ? 'audio' : 'video'} playlists found',
-                        style: TextStyle(color: subColor),
-                      ),
-                    ],
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 100),
-                  itemCount: filteredPlaylists.keys.length,
-                  itemBuilder: (context, index) {
-                    final playlistName = filteredPlaylists.keys.elementAt(
-                      index,
-                    );
-                    final items = filteredPlaylists[playlistName] ?? [];
-                    final itemsCount = items.length;
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 100),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: filteredPlaylists.keys.length,
+                    itemBuilder: (context, index) {
+                      final playlistName = filteredPlaylists.keys.elementAt(
+                        index,
+                      );
+                      final items = filteredPlaylists[playlistName] ?? [];
+                      final itemsCount = items.length;
 
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 32,
-                        vertical: 4,
-                      ),
-                      leading: Container(
-                        width: 45,
-                        height: 45,
-                        decoration: BoxDecoration(
-                          color: theme.primaryColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 4,
                         ),
-                        child: Icon(
-                          Icons.playlist_play,
-                          color: theme.primaryColor,
-                          size: 24,
+                        leading: Container(
+                          width: 45,
+                          height: 45,
+                          decoration: BoxDecoration(
+                            color: theme.primaryColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.playlist_play,
+                            color: theme.primaryColor,
+                            size: 24,
+                          ),
                         ),
-                      ),
-                      title: Text(
-                        playlistName,
-                        style: TextStyle(
-                          color: textColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                        title: Text(
+                          playlistName,
+                          style: TextStyle(
+                            color: textColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
-                      ),
-                      subtitle: Text(
-                        '$itemsCount ${_isAudio ? 'audio tracks' : 'videos'}',
-                        style: TextStyle(color: subColor, fontSize: 12),
-                      ),
-                      trailing: Icon(
-                        Icons.arrow_forward_ios,
-                        color: subColor.withValues(alpha: 0.3),
-                        size: 14,
-                      ),
-                      onTap: () => _showPlaylistDetails(context, playlistName),
-                    );
-                  },
-                ),
+                        subtitle: Text(
+                          '$itemsCount ${_isAudio ? 'audio tracks' : 'videos'}',
+                          style: TextStyle(color: subColor, fontSize: 12),
+                        ),
+                        trailing: Icon(
+                          Icons.arrow_forward_ios,
+                          color: subColor.withValues(alpha: 0.3),
+                          size: 14,
+                        ),
+                        onTap: () =>
+                            _showPlaylistDetails(context, playlistName),
+                      );
+                    },
+                  ),
+          ),
         ),
       ],
-    );
-  }
-
-  void _showCreatePlaylistDialog(BuildContext context) {
-    final controller = TextEditingController();
-    final colorScheme = Theme.of(context).colorScheme;
-    final textColor = colorScheme.onSurface;
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: colorScheme.surface,
-        title: Text('New Playlist', style: TextStyle(color: textColor)),
-        content: TextField(
-          controller: controller,
-          style: TextStyle(color: textColor),
-          decoration: InputDecoration(
-            hintText: 'Playlist Name',
-            hintStyle: TextStyle(color: textColor.withValues(alpha: 0.3)),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              if (controller.text.isNotEmpty) {
-                context.read<PlaylistProvider>().createPlaylist(
-                  controller.text,
-                );
-                Navigator.pop(context);
-              }
-            },
-            child: const Text('Create'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -192,6 +137,43 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen> {
       ),
     );
   }
+}
+
+void showCreatePlaylistDialog(BuildContext context) {
+  final controller = TextEditingController();
+  final colorScheme = Theme.of(context).colorScheme;
+  final textColor = colorScheme.onSurface;
+
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: colorScheme.surface,
+      title: Text('New Playlist', style: TextStyle(color: textColor)),
+      content: TextField(
+        controller: controller,
+        style: TextStyle(color: textColor),
+        decoration: InputDecoration(
+          hintText: 'Playlist Name',
+          hintStyle: TextStyle(color: textColor.withValues(alpha: 0.3)),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () {
+            if (controller.text.isNotEmpty) {
+              context.read<PlaylistProvider>().createPlaylist(controller.text);
+              Navigator.pop(context);
+            }
+          },
+          child: const Text('Create'),
+        ),
+      ],
+    ),
+  );
 }
 
 class PlaylistDetailScreen extends StatelessWidget {
@@ -241,7 +223,7 @@ class PlaylistDetailScreen extends StatelessWidget {
           : ListView.builder(
               itemCount: playlist.length,
               itemBuilder: (context, index) =>
-                  MediaTile(media: playlist[index]),
+                  MediaTile(media: playlist[index], playlistName: playlistName),
             ),
     );
   }
