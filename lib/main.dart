@@ -7,6 +7,7 @@ import 'providers/player_provider.dart';
 import 'providers/playlist_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/video_player_provider.dart';
+import 'providers/selection_provider.dart';
 import 'screens/home_screen.dart';
 
 late AudioHandler audioHandler;
@@ -47,6 +48,7 @@ void main() async {
         ChangeNotifierProvider.value(value: playlistProvider),
         ChangeNotifierProvider.value(value: playerProvider),
         ChangeNotifierProvider(create: (_) => VideoPlayerProvider()),
+        ChangeNotifierProvider(create: (_) => SelectionProvider()),
       ],
       child: const SoftPlayerApp(),
     ),
