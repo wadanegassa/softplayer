@@ -26,10 +26,19 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen> {
         final audioList = playlist.audioMedia;
 
         if (audioList.isEmpty) {
-          return Center(
-            child: Text(
-              'No audio files found',
-              style: TextStyle(color: subColor),
+          return RefreshIndicator(
+            onRefresh: () => playlist.scanMedia(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height - 200,
+                child: Center(
+                  child: Text(
+                    'No audio files found',
+                    style: TextStyle(color: subColor),
+                  ),
+                ),
+              ),
             ),
           );
         }
@@ -62,30 +71,35 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen> {
               ),
             ),
             Expanded(
-              child: _isGridView
-                  ? GridView.builder(
-                      padding: const EdgeInsets.only(
-                        bottom: 100,
-                        left: 16,
-                        right: 16,
+              child: RefreshIndicator(
+                onRefresh: () => playlist.scanMedia(),
+                child: _isGridView
+                    ? GridView.builder(
+                        padding: const EdgeInsets.only(
+                          bottom: 100,
+                          left: 16,
+                          right: 16,
+                        ),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 16,
+                              mainAxisSpacing: 16,
+                              childAspectRatio: 0.85,
+                            ),
+                        itemCount: audioList.length,
+                        itemBuilder: (context, index) =>
+                            MediaGridTile(media: audioList[index]),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 100),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: audioList.length,
+                        itemBuilder: (context, index) =>
+                            MediaTile(media: audioList[index]),
                       ),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 16,
-                            mainAxisSpacing: 16,
-                            childAspectRatio: 0.85,
-                          ),
-                      itemCount: audioList.length,
-                      itemBuilder: (context, index) =>
-                          MediaGridTile(media: audioList[index]),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 100),
-                      itemCount: audioList.length,
-                      itemBuilder: (context, index) =>
-                          MediaTile(media: audioList[index]),
-                    ),
+              ),
             ),
           ],
         );

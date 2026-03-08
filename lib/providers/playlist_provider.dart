@@ -253,6 +253,13 @@ class PlaylistProvider with ChangeNotifier {
     _loadFromStorage();
   }
 
+  Future<void> toggleFavoritesBatch(List<String> ids) async {
+    for (final id in ids) {
+      await storageService.toggleFavorite(id);
+    }
+    _loadFromStorage();
+  }
+
   Future<void> createPlaylist(String name) async {
     await storageService.createPlaylist(name);
     _loadFromStorage();
@@ -265,6 +272,13 @@ class PlaylistProvider with ChangeNotifier {
 
   Future<void> addToPlaylist(String playlistName, MediaModel media) async {
     await storageService.addToPlaylist(playlistName, media.id);
+    _loadFromStorage();
+  }
+
+  Future<void> addToPlaylistBatch(String playlistName, List<String> ids) async {
+    for (final id in ids) {
+      await storageService.addToPlaylist(playlistName, id);
+    }
     _loadFromStorage();
   }
 
@@ -290,5 +304,21 @@ class PlaylistProvider with ChangeNotifier {
           .toList();
       notifyListeners();
     }
+  }
+
+  Future<void> deleteMediaBatch(List<String> ids) async {
+    for (final id in ids) {
+      final media = _allMedia.firstWhere((m) => m.id == id);
+      try {
+        final file = File(media.path);
+        if (await file.exists()) {
+          await file.delete();
+        }
+        await storageService.deleteMedia(id);
+      } catch (e) {
+        debugPrint('Error deleting file $id: $e');
+      }
+    }
+    _loadFromStorage();
   }
 }

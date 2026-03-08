@@ -17,7 +17,7 @@ class StorageService {
     if (_initialized) return;
     await Hive.initFlutter();
     if (!Hive.isAdapterRegistered(0)) {
-       Hive.registerAdapter(MediaModelAdapter());
+      Hive.registerAdapter(MediaModelAdapter());
     }
 
     _settingsBox = await Hive.openBox(settingsBoxName);
@@ -28,23 +28,29 @@ class StorageService {
   }
 
   // Settings
-  Future<void> setLastMediaId(String id) async => await _settingsBox.put('lastMediaId', id);
+  Future<void> setLastMediaId(String id) async =>
+      await _settingsBox.put('lastMediaId', id);
   String? getLastMediaId() => _settingsBox.get('lastMediaId');
 
-  Future<void> setLastTimestamp(int ms) async => await _settingsBox.put('lastTimestamp', ms);
+  Future<void> setLastTimestamp(int ms) async =>
+      await _settingsBox.put('lastTimestamp', ms);
   int getLastTimestamp() => _settingsBox.get('lastTimestamp', defaultValue: 0);
 
   // Media (Metadata cache)
-  Future<void> saveMedia(MediaModel media) async => await _mediaBox.put(media.id, media);
+  Future<void> saveMedia(MediaModel media) async =>
+      await _mediaBox.put(media.id, media);
   Future<void> saveAllMedia(List<MediaModel> mediaList) async {
     final Map<String, MediaModel> map = {for (var m in mediaList) m.id: m};
     await _mediaBox.putAll(map);
   }
+
   List<MediaModel> getAllMedia() => _mediaBox.values.toList();
   MediaModel? getMedia(String id) => _mediaBox.get(id);
+  Future<void> deleteMedia(String id) async => await _mediaBox.delete(id);
 
   // Favorites
-  List<MediaModel> getFavorites() => _mediaBox.values.where((m) => m.isFavorite).toList();
+  List<MediaModel> getFavorites() =>
+      _mediaBox.values.where((m) => m.isFavorite).toList();
   Future<void> toggleFavorite(String id) async {
     final media = _mediaBox.get(id);
     if (media != null) {
@@ -61,7 +67,7 @@ class StorageService {
     if (list.length > 50) list.removeLast();
     await _recentBox.clear();
     await _recentBox.addAll(list);
-    
+
     // Also update play count and last played for the media
     final media = _mediaBox.get(id);
     if (media != null) {
@@ -78,15 +84,17 @@ class StorageService {
 
   // Smart Playlists
   // Playlists
-  Map<String, List<String>> getAllPlaylists() => Map<String, List<String>>.from(_playlistsBox.toMap());
-  
+  Map<String, List<String>> getAllPlaylists() =>
+      Map<String, List<String>>.from(_playlistsBox.toMap());
+
   Future<void> createPlaylist(String name) async {
     if (!_playlistsBox.containsKey(name)) {
       await _playlistsBox.put(name, []);
     }
   }
 
-  Future<void> deletePlaylist(String name) async => await _playlistsBox.delete(name);
+  Future<void> deletePlaylist(String name) async =>
+      await _playlistsBox.delete(name);
 
   Future<void> addToPlaylist(String playlistName, String mediaId) async {
     final list = _playlistsBox.get(playlistName) ?? [];

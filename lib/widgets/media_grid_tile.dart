@@ -3,14 +3,16 @@ import 'package:provider/provider.dart';
 import '../models/media_model.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
+import '../providers/selection_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
 import 'dart:io';
 
 class MediaGridTile extends StatelessWidget {
   final MediaModel media;
+  final String? playlistName;
 
-  const MediaGridTile({super.key, required this.media});
+  const MediaGridTile({super.key, required this.media, this.playlistName});
 
   @override
   Widget build(BuildContext context) {
@@ -21,9 +23,21 @@ class MediaGridTile extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
+    final selection = context.watch<SelectionProvider>();
+    final isSelected = selection.isSelected(media.id);
 
     return GestureDetector(
+      onLongPress: () {
+        if (!selection.isSelectionMode) {
+          selection.enterSelectionMode(media.id);
+        }
+      },
       onTap: () {
+        if (selection.isSelectionMode) {
+          selection.toggleSelection(media.id);
+          return;
+        }
+
         if (media.isVideo) {
           context.read<VideoPlayerProvider>().playMedia(
             media,
@@ -45,6 +59,9 @@ class MediaGridTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
+          border: isSelected
+              ? Border.all(color: theme.primaryColor, width: 2)
+              : null,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
@@ -84,7 +101,6 @@ class MediaGridTile extends StatelessWidget {
                         //     size: 48,
                         //   ),
                         // ),
-                       
                       ],
                     ],
                   ),
@@ -102,9 +118,7 @@ class MediaGridTile extends StatelessWidget {
                         Text(
                           media.title,
                           style: TextStyle(
-                            color: isPlaying
-                                ? theme.primaryColor
-                                : textColor,
+                            color: isPlaying ? theme.primaryColor : textColor,
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                           ),
@@ -205,6 +219,23 @@ class MediaGridTile extends StatelessWidget {
                     },
                   ),
                 ),
+              if (playlistName != null) ...[
+                Divider(color: textColor.withValues(alpha: 0.1)),
+                ListTile(
+                  leading: const Icon(Icons.playlist_remove, color: Colors.red),
+                  title: const Text(
+                    'Remove from Playlist',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    context.read<PlaylistProvider>().removeFromPlaylist(
+                      playlistName!,
+                      media,
+                    );
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
             ],
           ),
         );
