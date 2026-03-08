@@ -6,18 +6,24 @@ import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
+import '../providers/selection_provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'dart:io';
 
 class MediaTile extends StatelessWidget {
   final MediaModel media;
+  final String? playlistName;
 
-  const MediaTile({super.key, required this.media});
+  const MediaTile({super.key, required this.media, this.playlistName});
 
   @override
   Widget build(BuildContext context) {
     final playerProvider = context.watch<PlayerProvider>();
     final isPlaying = playerProvider.currentMedia?.id == media.id;
+    final selectionProvider = context.watch<SelectionProvider>();
+    final isSelected = selectionProvider.isSelected(media.id);
+    final isSelectionMode = selectionProvider.isSelectionMode;
+
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textColor = colorScheme.onSurface;
@@ -58,6 +64,8 @@ class MediaTile extends StatelessWidget {
           ),
         ),
       ),
+      selected: isSelected,
+      selectedTileColor: theme.primaryColor.withValues(alpha: 0.1),
       title: Text(
         media.title,
         style: TextStyle(
@@ -76,7 +84,16 @@ class MediaTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (isPlaying && playerProvider.isPlaying)
+          if (isSelectionMode)
+            Checkbox(
+              value: isSelected,
+              onChanged: (_) => selectionProvider.toggleSelection(media.id),
+              activeColor: theme.primaryColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
+            )
+          else if (isPlaying && playerProvider.isPlaying)
             Container(
               height: 20,
               margin: const EdgeInsets.only(right: 12),
@@ -87,7 +104,7 @@ class MediaTile extends StatelessWidget {
                   for (int i = 0; i < 3; i++)
                     Container(
                           width: 4,
-                          height: 8.0 + (i * 4), // Staggered initial heights
+                          height: 8.0 + (i * 4),
                           margin: const EdgeInsets.symmetric(horizontal: 1.5),
                           decoration: BoxDecoration(
                             color: theme.primaryColor,
@@ -139,6 +156,10 @@ class MediaTile extends StatelessWidget {
         ],
       ),
       onTap: () {
+        if (isSelectionMode) {
+          selectionProvider.toggleSelection(media.id);
+          return;
+        }
         if (media.isVideo) {
           context.read<VideoPlayerProvider>().playMedia(
             media,
@@ -154,6 +175,11 @@ class MediaTile extends StatelessWidget {
             media,
             context.read<PlaylistProvider>().audioMedia,
           );
+        }
+      },
+      onLongPress: () {
+        if (!isSelectionMode) {
+          selectionProvider.enterSelectionMode(media.id);
         }
       },
     );
@@ -230,6 +256,23 @@ class MediaTile extends StatelessWidget {
                     },
                   ),
                 ),
+              if (playlistName != null) ...[
+                Divider(color: textColor.withValues(alpha: 0.1)),
+                ListTile(
+                  leading: const Icon(Icons.playlist_remove, color: Colors.red),
+                  title: const Text(
+                    'Remove from Playlist',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    context.read<PlaylistProvider>().removeFromPlaylist(
+                      playlistName!,
+                      media,
+                    );
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
             ],
           ),
         );
