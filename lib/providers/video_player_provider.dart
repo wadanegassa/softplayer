@@ -4,22 +4,52 @@ import 'dart:io';
 import '../models/media_model.dart';
 import 'player_provider.dart';
 
+enum VideoRepeatMode { none, one, all }
+
 class VideoPlayerProvider extends ChangeNotifier {
   VideoPlayerController? _controller;
   MediaModel? _currentMedia;
+  List<MediaModel> _playlist = [];
+  int _currentIndex = -1;
+  bool _shuffleMode = false;
+  VideoRepeatMode _repeatMode = VideoRepeatMode.none;
+  double _speed = 1.0;
 
   VideoPlayerController? get controller => _controller;
   MediaModel? get currentMedia => _currentMedia;
+  List<MediaModel> get playlist => _playlist;
   bool get isPlaying => _controller?.value.isPlaying ?? false;
   bool get isInitialized => _controller?.value.isInitialized ?? false;
+  bool get shuffleMode => _shuffleMode;
+  VideoRepeatMode get repeatMode => _repeatMode;
+  double get speed => _speed;
 
-  void playMedia(MediaModel media, PlayerProvider audioPlayer) {
+  void playMedia(MediaModel media, PlayerProvider audioPlayer, [List<MediaModel>? playlist]) {
+    if (playlist != null) {
+      _playlist = playlist;
+      _currentIndex = _playlist.indexWhere((m) => m.id == media.id);
+    } else if (_playlist.isEmpty) {
+      _playlist = [media];
+      _currentIndex = 0;
+    } else {
+       _currentIndex = _playlist.indexWhere((m) => m.id == media.id);
+    }
+
     if (_currentMedia?.id == media.id && isInitialized) {
       _controller?.play();
       audioPlayer.pause();
       notifyListeners();
       return;
     }
+
+    _playAtIndex(_currentIndex, audioPlayer);
+  }
+
+  void _playAtIndex(int index, PlayerProvider audioPlayer) {
+    if (index < 0 || index >= _playlist.length) return;
+
+    _currentIndex = index;
+    final media = _playlist[_currentIndex];
 
     _controller?.pause();
     _controller?.dispose();
@@ -34,8 +64,57 @@ class VideoPlayerProvider extends ChangeNotifier {
       });
 
     _controller?.addListener(() {
+      if (_controller?.value.position == _controller?.value.duration && isInitialized) {
+        _handleVideoEnd(audioPlayer);
+      }
       notifyListeners();
     });
+  }
+
+  void _handleVideoEnd(PlayerProvider audioPlayer) {
+    if (_repeatMode == VideoRepeatMode.one) {
+      _controller?.seekTo(Duration.zero);
+      _controller?.play();
+    } else if (_repeatMode == VideoRepeatMode.all || _currentIndex < _playlist.length - 1) {
+      skipToNext(audioPlayer);
+    } else {
+      _controller?.pause();
+    }
+  }
+
+  void skipToNext(PlayerProvider audioPlayer) {
+    if (_playlist.isEmpty) return;
+
+    int nextIndex;
+    if (_shuffleMode) {
+      nextIndex = (DateTime.now().millisecondsSinceEpoch) % _playlist.length;
+    } else {
+      nextIndex = (_currentIndex + 1) % _playlist.length;
+    }
+    
+    _playAtIndex(nextIndex, audioPlayer);
+  }
+
+  void skipToPrevious(PlayerProvider audioPlayer) {
+    if (_playlist.isEmpty) return;
+    int prevIndex = (_currentIndex - 1 + _playlist.length) % _playlist.length;
+    _playAtIndex(prevIndex, audioPlayer);
+  }
+
+  void toggleShuffle() {
+    _shuffleMode = !_shuffleMode;
+    notifyListeners();
+  }
+
+  void toggleRepeat() {
+    _repeatMode = VideoRepeatMode.values[(_repeatMode.index + 1) % VideoRepeatMode.values.length];
+    notifyListeners();
+  }
+
+  void setSpeed(double speed) {
+    _speed = speed;
+    _controller?.setPlaybackSpeed(speed);
+    notifyListeners();
   }
 
   void pause() {
@@ -61,6 +140,8 @@ class VideoPlayerProvider extends ChangeNotifier {
     _controller?.dispose();
     _controller = null;
     _currentMedia = null;
+    _playlist = [];
+    _currentIndex = -1;
     notifyListeners();
   }
 

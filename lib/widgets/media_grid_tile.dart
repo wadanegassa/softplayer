@@ -39,9 +39,11 @@ class MediaGridTile extends StatelessWidget {
         }
 
         if (media.isVideo) {
+          final videoPlaylist = context.read<PlaylistProvider>().videoMedia;
           context.read<VideoPlayerProvider>().playMedia(
             media,
             context.read<PlayerProvider>(),
+            videoPlaylist,
           );
           Navigator.push(
             context,
