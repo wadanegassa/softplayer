@@ -117,28 +117,31 @@ class _CircularVisualizerPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2.8;
-    final barCount = 64; // Number of radial bars
+    final barCount = 64; 
     final maxBarHeight = size.width / 8;
 
-    final paint = Paint()
+    // Layer 1: Glow effect
+    final glowPaint = Paint()
+      ..color = color.withValues(alpha: 0.2)
+      ..strokeWidth = 4.0
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8)
+      ..strokeCap = StrokeCap.round;
+
+    // Layer 2: Main bars
+    final mainPaint = Paint()
       ..color = color
-      ..strokeWidth = 2.0
+      ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
 
     for (int i = 0; i < barCount; i++) {
       final angle = (i / barCount) * 2 * math.pi;
 
-      double barHeight = 2.0; // Minimum height
+      double barHeight = 2.0;
 
       if (isPlaying) {
-        // Create multiple overlapping waves for a "chaotic" reactive look
         double wave1 = math.sin((angle * 2) + (animation.value * 2 * math.pi));
         double wave2 = math.cos((angle * 5) - (animation.value * 4 * math.pi));
-        double wave3 = math.sin(
-          (angle * 3) + (animation.value * 1.5 * math.pi),
-        );
-
-        // combine and normalize
+        double wave3 = math.sin((angle * 3) + (animation.value * 1.5 * math.pi));
         double combined = (wave1 + wave2 + wave3) / 3.0;
         barHeight = (combined.abs() * maxBarHeight) + 2.0;
       }
@@ -153,10 +156,40 @@ class _CircularVisualizerPainter extends CustomPainter {
         center.dy + math.sin(angle) * (radius + barHeight),
       );
 
-      canvas.drawLine(startOffset, endOffset, paint);
+      // Draw glow
+      canvas.drawLine(startOffset, endOffset, glowPaint);
+      // Draw main bar
+      canvas.drawLine(startOffset, endOffset, mainPaint);
     }
 
-    // Also draw a thin circle connecting them for a cleaner look
+    // Inner secondary bars for complexity
+    final innerPaint = Paint()
+      ..color = color.withValues(alpha: 0.4)
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+
+    for (int i = 0; i < barCount / 2; i++) {
+      final angle = (i / (barCount / 2)) * 2 * math.pi;
+      double innerHeight = 2.0;
+
+      if (isPlaying) {
+        double wave = math.sin((angle * 4) - (animation.value * 3 * math.pi));
+        innerHeight = (wave.abs() * (maxBarHeight / 2)) + 2.0;
+      }
+
+      final startOffset = Offset(
+        center.dx + math.cos(angle) * (radius - 5),
+        center.dy + math.sin(angle) * (radius - 5),
+      );
+
+      final endOffset = Offset(
+        center.dx + math.cos(angle) * (radius - 5 - innerHeight),
+        center.dy + math.sin(angle) * (radius - 5 - innerHeight),
+      );
+
+      canvas.drawLine(startOffset, endOffset, innerPaint);
+    }
+
     final circlePaint = Paint()
       ..color = color.withValues(alpha: 0.3)
       ..style = PaintingStyle.stroke
