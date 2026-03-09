@@ -13,6 +13,8 @@ class PlayerProvider with ChangeNotifier {
   Duration _duration = Duration.zero;
   AudioServiceRepeatMode _repeatMode = AudioServiceRepeatMode.none;
   bool _shuffleMode = false;
+  double _speed = 1.0;
+  DateTime? _sleepTimerEndTime;
 
   MediaModel? get currentMedia => _currentMedia;
   bool get isPlaying => _isPlaying;
@@ -20,6 +22,8 @@ class PlayerProvider with ChangeNotifier {
   Duration get duration => _duration;
   AudioServiceRepeatMode get repeatMode => _repeatMode;
   bool get shuffleMode => _shuffleMode;
+  double get speed => _speed;
+  Duration? get sleepTimerRemaining => _sleepTimerEndTime?.difference(DateTime.now());
 
   PlayerProvider({required this.audioHandler, required this.storageService}) {
     _init();
@@ -49,6 +53,7 @@ class PlayerProvider with ChangeNotifier {
       _position = state.updatePosition;
       _repeatMode = state.repeatMode;
       _shuffleMode = state.shuffleMode == AudioServiceShuffleMode.all;
+      _speed = state.speed;
       notifyListeners();
     });
   }
@@ -58,6 +63,22 @@ class PlayerProvider with ChangeNotifier {
   Future<void> seek(Duration pos) => audioHandler.seek(pos);
   Future<void> skipToNext() => audioHandler.skipToNext();
   Future<void> skipToPrevious() => audioHandler.skipToPrevious();
+  Future<void> setSpeed(double speed) => audioHandler.setSpeed(speed);
+
+  void setSleepTimer(Duration? duration) {
+    if (duration == null) {
+      _sleepTimerEndTime = null;
+    } else {
+      _sleepTimerEndTime = DateTime.now().add(duration);
+      Future.delayed(duration, () {
+        if (_sleepTimerEndTime != null && DateTime.now().isAfter(_sleepTimerEndTime!)) {
+          pause();
+          setSleepTimer(null);
+        }
+      });
+    }
+    notifyListeners();
+  }
 
   Future<void> stop() async {
     _currentMedia = null;

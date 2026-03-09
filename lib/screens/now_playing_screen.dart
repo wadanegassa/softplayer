@@ -119,6 +119,19 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           );
                         },
                       ),
+                      IconButton(
+                        icon: Icon(
+                          Icons.nights_stay_outlined,
+                          color: player.sleepTimerRemaining != null
+                              ? colorScheme.primary
+                              : textColor,
+                        ),
+                        onPressed: () => _showSleepTimerDialog(context),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.speed, color: textColor),
+                        onPressed: () => _showSpeedDialog(context),
+                      ),
                     ],
                   ),
 
@@ -349,6 +362,94 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     String twoDigitMinutes = twoDigits(d.inMinutes.remainder(60));
     String twoDigitSeconds = twoDigits(d.inSeconds.remainder(60));
     return "$twoDigitMinutes:$twoDigitSeconds";
+  }
+
+  void _showSleepTimerDialog(BuildContext context) {
+    final player = context.read<PlayerProvider>();
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Sleep Timer',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              if (player.sleepTimerRemaining != null)
+                Text(
+                  'Remaining: ${_formatDuration(player.sleepTimerRemaining!)}',
+                  style: const TextStyle(color: Colors.grey),
+                ),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 10,
+                children: [5, 15, 30, 45, 60].map((mins) => ChoiceChip(
+                  label: Text('$mins min'),
+                  selected: false, // For simplicity
+                  onSelected: (_) {
+                    player.setSleepTimer(Duration(minutes: mins));
+                    Navigator.pop(context);
+                  },
+                )).toList(),
+              ),
+              const SizedBox(height: 20),
+              if (player.sleepTimerRemaining != null)
+                TextButton(
+                  onPressed: () {
+                    player.setSleepTimer(null);
+                    Navigator.pop(context);
+                  },
+                  child: const Text('Turn Off', style: TextStyle(color: Colors.red)),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showSpeedDialog(BuildContext context) {
+    final player = context.read<PlayerProvider>();
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Playback Speed',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 10,
+                children: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((speed) => ChoiceChip(
+                  label: Text('${speed}x'),
+                  selected: player.speed == speed,
+                  onSelected: (_) {
+                    player.setSpeed(speed);
+                    Navigator.pop(context);
+                  },
+                )).toList(),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   IconData _getRepeatIcon(AudioServiceRepeatMode mode) {
