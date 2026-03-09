@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
+import 'package:video_player/video_player.dart';
 import 'glass_container.dart';
 import 'dart:io';
 
@@ -56,26 +57,32 @@ class VideoMiniPlayer extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    media.artPath != null
-                        ? Image.file(
-                            File(media.artPath!),
-                            width: 48,
-                            height: 48,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                _buildPlaceholder(context),
+                    videoProvider.isInitialized
+                        ? AspectRatio(
+                            aspectRatio: videoProvider.controller!.value.aspectRatio,
+                            child: VideoPlayer(videoProvider.controller!),
                           )
-                        : _buildPlaceholder(context),
-                    Container(
-                      width: 48,
-                      height: 48,
-                      color: Colors.black.withValues(alpha: 0.2),
-                    ),
-                    const Icon(
-                      Icons.play_circle_fill,
-                      color: Colors.white,
-                      size: 24,
-                    ),
+                        : (media.artPath != null
+                            ? Image.file(
+                                File(media.artPath!),
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    _buildPlaceholder(context),
+                              )
+                            : _buildPlaceholder(context)),
+                    if (!videoProvider.isPlaying)
+                      Container(
+                        width: double.infinity,
+                        height: double.infinity,
+                        color: Colors.black.withValues(alpha: 0.3),
+                        child: const Icon(
+                          Icons.play_circle_fill,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
                   ],
                 ),
               ),
