@@ -58,7 +58,7 @@ class SettingsScreen extends StatelessWidget {
                       subtitle: 'Change accent color',
                       onTap: () {
                         final colors = [
-                          const Color(0xffccff00),
+                          const Color(0xFFFF9F0A),
                           Colors.blueAccent,
                           Colors.purpleAccent,
                           Colors.orangeAccent,

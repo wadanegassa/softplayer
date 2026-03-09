@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'dart:io';
 
 class ThemeProvider with ChangeNotifier {
-  Color _primaryColor = const Color(0xffccff00);
+  Color _primaryColor = const Color(0xFFFF9F0A);
   Brightness _brightness = Brightness.dark;
   Color _dominantColor = const Color(0xFF1E1E1E);
 
