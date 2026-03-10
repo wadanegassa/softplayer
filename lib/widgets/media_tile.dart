@@ -78,13 +78,34 @@ class MediaTile extends StatelessWidget {
     SelectionProvider selectionProvider,
     PlayerProvider playerProvider,
   ) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-      leading: Hero(
-        tag: 'tile-art-${media.id}',
-        child: ClipRRect(
-          borderRadius: BorderRadius.zero,
-          child: Stack(
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: isSelected
+            ? theme.primaryColor.withValues(alpha: 0.08)
+            : colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        border: Border.all(
+           color: isSelected
+              ? theme.primaryColor.withValues(alpha: 0.5)
+              : theme.dividerColor.withValues(alpha: 0.06),
+        ),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        leading: Hero(
+          tag: 'tile-art-${media.id}',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Stack(
             alignment: Alignment.center,
             children: [
               SizedBox(
@@ -124,8 +145,7 @@ class MediaTile extends StatelessWidget {
           ),
         ),
       ),
-      selected: isSelected,
-      selectedTileColor: theme.primaryColor.withValues(alpha: 0.1),
+      selectedTileColor: Colors.transparent, // Handled by container
       title: Text(
         media.title,
         style: TextStyle(
@@ -183,7 +203,7 @@ class MediaTile extends StatelessWidget {
       onLongPress: () {
         if (!isSelectionMode) selectionProvider.enterSelectionMode(media.id);
       },
-    );
+    ));
   }
 
   // ── Audio list tile (unchanged look) ────────────────────────────────────────
@@ -199,13 +219,34 @@ class MediaTile extends StatelessWidget {
     SelectionProvider selectionProvider,
     PlayerProvider playerProvider,
   ) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-      leading: Hero(
-        tag: 'tile-art-${media.id}',
-        child: ClipRRect(
-          borderRadius: BorderRadius.zero,
-          child: Stack(
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: isSelected
+            ? theme.primaryColor.withValues(alpha: 0.08)
+            : colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        border: Border.all(
+           color: isSelected
+              ? theme.primaryColor.withValues(alpha: 0.5)
+              : theme.dividerColor.withValues(alpha: 0.06),
+        ),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        leading: Hero(
+          tag: 'tile-art-${media.id}',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Stack(
             alignment: Alignment.center,
             children: [
               media.artPath != null
@@ -222,8 +263,7 @@ class MediaTile extends StatelessWidget {
           ),
         ),
       ),
-      selected: isSelected,
-      selectedTileColor: theme.primaryColor.withValues(alpha: 0.1),
+      selectedTileColor: Colors.transparent, // Handled by container
       title: Text(
         media.title,
         style: TextStyle(
@@ -316,7 +356,7 @@ class MediaTile extends StatelessWidget {
           selectionProvider.enterSelectionMode(media.id);
         }
       },
-    );
+    ));
   }
 
   void _playVideo(BuildContext context, PlayerProvider playerProvider) {

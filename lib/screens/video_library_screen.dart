@@ -95,7 +95,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                     : ListView.builder(
                         padding: const EdgeInsets.only(bottom: 100),
                         physics: const AlwaysScrollableScrollPhysics(),
-                        itemExtent: 72.0, // Optimized height for MediaTile
+                        itemExtent: 84.0, // Optimized height for MediaTile
                         itemCount: videoList.length,
                         itemBuilder: (context, index) =>
                             MediaTile(media: videoList[index]),

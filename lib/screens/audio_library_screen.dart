@@ -95,7 +95,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen> {
                     : ListView.builder(
                         padding: const EdgeInsets.only(bottom: 100),
                         physics: const AlwaysScrollableScrollPhysics(),
-                        itemExtent: 72.0, // Optimized height for MediaTile
+                        itemExtent: 84.0, // Optimized height for MediaTile (72 + 12 margins)
                         itemCount: audioList.length,
                         itemBuilder: (context, index) =>
                             MediaTile(media: audioList[index]),
