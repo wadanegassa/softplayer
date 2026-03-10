@@ -102,19 +102,10 @@ class MediaGridTile extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
           color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.zero,
           border: isSelected
               ? Border.all(color: theme.primaryColor, width: 2)
-              : Border.all(
-                  color: Colors.transparent,
-                ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,9 +113,7 @@ class MediaGridTile extends StatelessWidget {
             // ── Thumbnail area ────────────────────────────────────────────────
             Expanded(
               child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
+                borderRadius: BorderRadius.zero,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -135,6 +124,7 @@ class MediaGridTile extends StatelessWidget {
                           ? Image.file(
                               File(media.artPath!),
                               fit: BoxFit.cover,
+                              cacheWidth: 400,
                               errorBuilder: (ctx, err, st) =>
                                   _buildVideoPlaceholder(context, theme),
                             )
@@ -191,7 +181,7 @@ class MediaGridTile extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.72),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.zero,
                           ),
                           child: Text(
                             _formatDuration(duration),
@@ -214,10 +204,10 @@ class MediaGridTile extends StatelessWidget {
                           horizontal: 6,
                           vertical: 3,
                         ),
-                        decoration: BoxDecoration(
-                          color: theme.primaryColor.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
+                          decoration: BoxDecoration(
+                            color: theme.primaryColor.withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.zero,
+                          ),
                         child: const Text(
                           'VIDEO',
                           style: TextStyle(
@@ -267,9 +257,7 @@ class MediaGridTile extends StatelessWidget {
                               color: theme.primaryColor,
                               width: 2.5,
                             ),
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(16),
-                            ),
+                            borderRadius: BorderRadius.zero,
                           ),
                         ),
                       ),
@@ -365,17 +353,10 @@ class MediaGridTile extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.zero,
           border: isSelected
               ? Border.all(color: theme.primaryColor, width: 2)
               : null,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -384,9 +365,7 @@ class MediaGridTile extends StatelessWidget {
               child: Hero(
                 tag: 'grid-art-${media.id}',
                 child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16),
-                  ),
+                  borderRadius: BorderRadius.zero,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -394,6 +373,7 @@ class MediaGridTile extends StatelessWidget {
                           ? Image.file(
                               File(media.artPath!),
                               fit: BoxFit.cover,
+                              cacheWidth: 300,
                               errorBuilder: (context, error, stackTrace) =>
                                   _buildPlaceholder(context, theme),
                             )
