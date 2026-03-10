@@ -14,6 +14,13 @@ class MediaGridTile extends StatelessWidget {
 
   const MediaGridTile({super.key, required this.media, this.playlistName});
 
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return h > 0 ? '$h:$m:$s' : '$m:$s';
+  }
+
   @override
   Widget build(BuildContext context) {
     final playerProvider = context.watch<PlayerProvider>();
@@ -26,6 +33,49 @@ class MediaGridTile extends StatelessWidget {
     final selection = context.watch<SelectionProvider>();
     final isSelected = selection.isSelected(media.id);
 
+    if (media.isVideo) {
+      return _buildVideoCard(
+        context,
+        theme,
+        colorScheme,
+        isDark,
+        textColor,
+        subColor,
+        isPlaying,
+        isSelected,
+        selection,
+        playerProvider,
+      );
+    }
+
+    return _buildAudioCard(
+      context,
+      theme,
+      colorScheme,
+      isDark,
+      textColor,
+      subColor,
+      isPlaying,
+      isSelected,
+      selection,
+    );
+  }
+
+  // ── Video Grid Card ─────────────────────────────────────────────────────────
+  Widget _buildVideoCard(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    bool isDark,
+    Color textColor,
+    Color subColor,
+    bool isPlaying,
+    bool isSelected,
+    SelectionProvider selection,
+    PlayerProvider playerProvider,
+  ) {
+    final duration = media.duration;
+
     return GestureDetector(
       onLongPress: () {
         if (!selection.isSelectionMode) {
@@ -37,25 +87,280 @@ class MediaGridTile extends StatelessWidget {
           selection.toggleSelection(media.id);
           return;
         }
+        final videoPlaylist = context.read<PlaylistProvider>().videoMedia;
+        context.read<VideoPlayerProvider>().playMedia(
+          media,
+          context.read<PlayerProvider>(),
+          videoPlaylist,
+        );
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
+        );
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: isSelected
+              ? Border.all(color: theme.primaryColor, width: 2)
+              : Border.all(
+                  color: Colors.transparent,
+                ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── Thumbnail area ────────────────────────────────────────────────
+            Expanded(
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(16),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Thumbnail
+                    Hero(
+                      tag: 'grid-art-${media.id}',
+                      child: media.artPath != null
+                          ? Image.file(
+                              File(media.artPath!),
+                              fit: BoxFit.cover,
+                              errorBuilder: (ctx, err, st) =>
+                                  _buildVideoPlaceholder(context, theme),
+                            )
+                          : _buildVideoPlaceholder(context, theme),
+                    ),
 
-        if (media.isVideo) {
-          final videoPlaylist = context.read<PlaylistProvider>().videoMedia;
-          context.read<VideoPlayerProvider>().playMedia(
-            media,
-            context.read<PlayerProvider>(),
-            videoPlaylist,
-          );
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
-          );
-        } else {
-          context.read<VideoPlayerProvider>().stop();
-          context.read<PlayerProvider>().playMedia(
-            media,
-            context.read<PlaylistProvider>().audioMedia,
-          );
+                    // Dark gradient scrim
+                    Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Color(0x99000000),
+                          ],
+                          stops: [0.4, 1.0],
+                        ),
+                      ),
+                    ),
+
+                    // Centered play button
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.88),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.black87,
+                          size: 26,
+                        ),
+                      ),
+                    ),
+
+                    // Duration badge (bottom-left)
+                    if (duration.inSeconds > 0)
+                      Positioned(
+                        bottom: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            _formatDuration(duration),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    // "VIDEO" type badge (top-right)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.primaryColor.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'VIDEO',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Selection indicator (top-left)
+                    if (selection.isSelectionMode)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? theme.primaryColor
+                                : Colors.black.withValues(alpha: 0.4),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: isSelected
+                              ? const Icon(
+                                  Icons.check,
+                                  size: 14,
+                                  color: Colors.white,
+                                )
+                              : null,
+                        ),
+                      ),
+
+                    // "Now playing" glow ring
+                    if (isPlaying)
+                      Positioned.fill(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: theme.primaryColor,
+                              width: 2.5,
+                            ),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
+            // ── Info row ──────────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 6, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          media.title,
+                          style: TextStyle(
+                            color: isPlaying ? theme.primaryColor : textColor,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12.5,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.folder_outlined,
+                              size: 10,
+                              color: subColor,
+                            ),
+                            const SizedBox(width: 3),
+                            Expanded(
+                              child: Text(
+                                media.album,
+                                style:
+                                    TextStyle(color: subColor, fontSize: 10.5),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => _showMediaOptions(context),
+                    child: Icon(Icons.more_vert, color: subColor, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Audio Grid Card (unchanged visuals) ─────────────────────────────────────
+  Widget _buildAudioCard(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    bool isDark,
+    Color textColor,
+    Color subColor,
+    bool isPlaying,
+    bool isSelected,
+    SelectionProvider selection,
+  ) {
+    return GestureDetector(
+      onLongPress: () {
+        if (!selection.isSelectionMode) {
+          selection.enterSelectionMode(media.id);
         }
+      },
+      onTap: () {
+        if (selection.isSelectionMode) {
+          selection.toggleSelection(media.id);
+          return;
+        }
+        context.read<VideoPlayerProvider>().stop();
+        context.read<PlayerProvider>().playMedia(
+          media,
+          context.read<PlaylistProvider>().audioMedia,
+        );
       },
       child: Container(
         decoration: BoxDecoration(
@@ -90,20 +395,9 @@ class MediaGridTile extends StatelessWidget {
                               File(media.artPath!),
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>
-                                  _buildPlaceholder(context),
+                                  _buildPlaceholder(context, theme),
                             )
-                          : _buildPlaceholder(context),
-                      if (media.isVideo) ...[
-                        // don not uncomment this cuz the overlay icon is not necessary
-                        // Container(color: Colors.black.withValues(alpha: 0.2)),
-                        // Center(
-                        //   child: Icon(
-                        //     Icons.play_circle_fill,
-                        //     color: Colors.white.withValues(alpha: 0.8),
-                        //     size: 48,
-                        //   ),
-                        // ),
-                      ],
+                          : _buildPlaceholder(context, theme),
                     ],
                   ),
                 ),
@@ -145,6 +439,33 @@ class MediaGridTile extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────────────────────
+  Widget _buildVideoPlaceholder(BuildContext context, ThemeData theme) {
+    return Container(
+      color: Colors.black87,
+      child: Center(
+        child: Icon(
+          Icons.movie_outlined,
+          color: theme.primaryColor.withValues(alpha: 0.5),
+          size: 40,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceholder(BuildContext context, ThemeData theme) {
+    return Container(
+      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+      child: Center(
+        child: Icon(
+          Icons.music_note,
+          color: theme.colorScheme.primary.withValues(alpha: 0.4),
+          size: 40,
         ),
       ),
     );
@@ -242,20 +563,6 @@ class MediaGridTile extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildPlaceholder(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      color: theme.colorScheme.primary.withValues(alpha: 0.1),
-      child: Center(
-        child: Icon(
-          media.isVideo ? Icons.movie_outlined : Icons.music_note,
-          color: theme.colorScheme.primary.withValues(alpha: 0.4),
-          size: 40,
-        ),
-      ),
     );
   }
 }
