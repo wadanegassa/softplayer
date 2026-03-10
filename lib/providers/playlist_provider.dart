@@ -97,10 +97,42 @@ class PlaylistProvider with ChangeNotifier {
         uriType: UriType.EXTERNAL,
       );
       debugPrint("Found ${songs.length} songs.");
+      final Directory appDocDir = await getApplicationDocumentsDirectory();
+      final String audioThumbsPath = '${appDocDir.path}/audio_thumbs';
+      final Directory audioThumbsDir = Directory(audioThumbsPath);
+      if (!await audioThumbsDir.exists()) {
+        await audioThumbsDir.create(recursive: true);
+      }
 
-      final songModels = songs.map((song) {
+      List<MediaModel> songModels = [];
+      for (final song in songs) {
         final existing = storageService.getMedia(song.id.toString());
-        return MediaModel(
+        String? artPath = existing?.artPath;
+
+        // If no artPath, try to fetch artwork
+        if (artPath == null) {
+          final thumbFile = File('$audioThumbsPath/${song.id}.jpg');
+          if (await thumbFile.exists()) {
+            artPath = thumbFile.path;
+          } else {
+            try {
+              final Uint8List? thumbData = await _audioQuery.queryArtwork(
+                song.id,
+                ArtworkType.AUDIO,
+                format: ArtworkFormat.JPEG,
+                size: 400,
+              );
+              if (thumbData != null) {
+                await thumbFile.writeAsBytes(thumbData);
+                artPath = thumbFile.path;
+              }
+            } catch (e) {
+              debugPrint('Error fetching artwork for song ${song.id}: $e');
+            }
+          }
+        }
+
+        songModels.add(MediaModel(
           id: song.id.toString(),
           title: song.title,
           artist: song.artist == '<unknown>'
@@ -110,13 +142,14 @@ class PlaylistProvider with ChangeNotifier {
               ? 'Unknown Album'
               : (song.album ?? 'Unknown Album'),
           path: song.data,
+          artPath: artPath,
           durationMs: song.duration ?? 0,
           isVideo: false,
           isFavorite: existing?.isFavorite ?? false,
           playCount: existing?.playCount ?? 0,
           lastPlayed: existing?.lastPlayed,
-        );
-      }).toList();
+        ));
+      }
 
       _allMedia = songModels;
 
