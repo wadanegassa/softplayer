@@ -32,7 +32,7 @@ class MediaTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
       leading: Hero(
-        tag: 'art-${media.id}',
+        tag: 'tile-art-${media.id}',
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Stack(

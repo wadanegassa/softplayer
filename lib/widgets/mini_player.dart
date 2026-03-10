@@ -59,7 +59,7 @@ class MiniPlayer extends StatelessWidget {
         child: Row(
           children: [
             Hero(
-              tag: 'art-${media.id}',
+              tag: 'mini-art-${media.id}',
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),

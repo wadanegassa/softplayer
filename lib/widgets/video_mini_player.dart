@@ -51,7 +51,7 @@ class VideoMiniPlayer extends StatelessWidget {
         child: Row(
           children: [
             Hero(
-              tag: 'art-video-${media.id}',
+              tag: 'mini-video-art-${media.id}',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Stack(

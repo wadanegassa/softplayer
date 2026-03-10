@@ -77,7 +77,7 @@ class MediaGridTile extends StatelessWidget {
           children: [
             Expanded(
               child: Hero(
-                tag: 'art-grid-${media.id}',
+                tag: 'grid-art-${media.id}',
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(16),
