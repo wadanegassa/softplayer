@@ -35,6 +35,7 @@ class MediaTile extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
+    final isDark = theme.brightness == Brightness.dark;
 
     if (media.isVideo) {
       return _buildVideoTile(
@@ -48,6 +49,7 @@ class MediaTile extends StatelessWidget {
         isSelectionMode,
         selectionProvider,
         playerProvider,
+        isDark,
       );
     }
 
@@ -62,6 +64,7 @@ class MediaTile extends StatelessWidget {
       isSelectionMode,
       selectionProvider,
       playerProvider,
+      isDark,
     );
   }
 
@@ -77,25 +80,34 @@ class MediaTile extends StatelessWidget {
     bool isSelectionMode,
     SelectionProvider selectionProvider,
     PlayerProvider playerProvider,
+    bool isDark,
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         color: isSelected
-            ? theme.primaryColor.withValues(alpha: 0.08)
-            : colorScheme.surface,
+            ? theme.primaryColor.withValues(alpha: isDark ? 0.08 : 0.12)
+            : (isDark ? colorScheme.surface : Colors.transparent),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: isDark 
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: theme.primaryColor.withValues(alpha: 0.03),
+                  blurRadius: 15,
+                  offset: const Offset(0, 4),
+                ),
+              ],
         border: Border.all(
            color: isSelected
               ? theme.primaryColor.withValues(alpha: 0.5)
-              : theme.dividerColor.withValues(alpha: 0.06),
+              : (isDark ? theme.dividerColor.withValues(alpha: 0.06) : theme.primaryColor.withValues(alpha: 0.1)),
         ),
       ),
       child: ListTile(
@@ -189,7 +201,10 @@ class MediaTile extends StatelessWidget {
           else
             IconButton(
               icon: Icon(Icons.more_vert, color: subColor),
-              onPressed: () => _showMediaOptions(context),
+              onPressed: () {
+                Feedback.forTap(context);
+                _showMediaOptions(context);
+              },
             ),
         ],
       ),
@@ -218,25 +233,34 @@ class MediaTile extends StatelessWidget {
     bool isSelectionMode,
     SelectionProvider selectionProvider,
     PlayerProvider playerProvider,
+    bool isDark,
   ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         color: isSelected
-            ? theme.primaryColor.withValues(alpha: 0.08)
-            : colorScheme.surface,
+            ? theme.primaryColor.withValues(alpha: isDark ? 0.08 : 0.12)
+            : (isDark ? colorScheme.surface : Colors.transparent),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: isDark 
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: theme.primaryColor.withValues(alpha: 0.03),
+                  blurRadius: 15,
+                  offset: const Offset(0, 4),
+                ),
+              ],
         border: Border.all(
            color: isSelected
               ? theme.primaryColor.withValues(alpha: 0.5)
-              : theme.dividerColor.withValues(alpha: 0.06),
+              : (isDark ? theme.dividerColor.withValues(alpha: 0.06) : theme.primaryColor.withValues(alpha: 0.1)),
         ),
       ),
       child: ListTile(
@@ -446,10 +470,10 @@ class MediaTile extends StatelessWidget {
               if (playlistName != null) ...[
                 Divider(color: textColor.withValues(alpha: 0.1)),
                 ListTile(
-                  leading: const Icon(Icons.playlist_remove, color: Colors.red),
+                  leading: const Icon(Icons.playlist_remove, color: Colors.orange),
                   title: const Text(
                     'Remove from Playlist',
-                    style: TextStyle(color: Colors.red),
+                    style: TextStyle(color: Colors.orange),
                   ),
                   onTap: () {
                     context.read<PlaylistProvider>().removeFromPlaylist(
@@ -460,10 +484,51 @@ class MediaTile extends StatelessWidget {
                   },
                 ),
               ],
+              Divider(color: textColor.withValues(alpha: 0.1)),
+              ListTile(
+                leading: const Icon(Icons.delete_forever_rounded, color: Colors.red),
+                title: const Text(
+                  'Delete from Device',
+                  style: TextStyle(color: Colors.red),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showDeleteConfirmation(context);
+                },
+              ),
             ],
           ),
         );
       },
+    );
+  }
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete File?'),
+        content: Text(
+          'Are you sure you want to permanently delete "${media.title}" from your device? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              context.read<PlaylistProvider>().deleteMediaBatch([media.id]);
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Deleted ${media.title}')),
+              );
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
     );
   }
 

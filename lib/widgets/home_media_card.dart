@@ -68,7 +68,7 @@ class HomeMediaCard extends StatelessWidget {
         margin: const EdgeInsets.only(right: 16),
         decoration: isSelected
             ? BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(24),
                 color: theme.primaryColor.withValues(alpha: 0.1),
               )
             : null,
@@ -83,7 +83,7 @@ class HomeMediaCard extends StatelessWidget {
                 width: 140,
                 height: 140,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.zero,
+                  borderRadius: BorderRadius.circular(24),
                   color: colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.5,
                   ),
@@ -96,7 +96,7 @@ class HomeMediaCard extends StatelessWidget {
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.zero,
+                  borderRadius: BorderRadius.circular(24),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -220,7 +220,7 @@ class HomeMediaCard extends StatelessWidget {
       color: theme.colorScheme.primary.withValues(alpha: 0.1),
       child: Center(
         child: Icon(
-          media.isVideo ? Icons.movie_outlined : Icons.music_note_rounded,
+          media.isVideo ? Icons.movie_outlined : Icons.graphic_eq_rounded,
           color: theme.colorScheme.primary.withValues(alpha: 0.5),
           size: 48,
         ),
@@ -266,8 +266,8 @@ class HomePlaylistCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              theme.primaryColor.withValues(alpha: isDark ? 0.3 : 0.8),
-              theme.primaryColor.withValues(alpha: isDark ? 0.1 : 0.5),
+              theme.primaryColor.withValues(alpha: isDark ? 0.4 : 0.9),
+              theme.primaryColor.withValues(alpha: isDark ? 0.2 : 0.6),
             ],
           ),
           boxShadow: [
@@ -289,7 +289,7 @@ class HomePlaylistCard extends StatelessWidget {
               right: -20,
               bottom: -20,
               child: Icon(
-                Icons.my_library_music_rounded,
+                Icons.graphic_eq_rounded,
                 size: 100,
                 color: Colors.white.withValues(alpha: 0.1),
               ),
@@ -307,7 +307,7 @@ class HomePlaylistCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
-                      Icons.playlist_play_rounded,
+                      Icons.lyrics_rounded,
                       color: Colors.white,
                       size: 24,
                     ),
@@ -321,7 +321,7 @@ class HomePlaylistCard extends StatelessWidget {
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
+                          letterSpacing: 0.8,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,

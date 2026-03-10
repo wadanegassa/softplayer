@@ -101,18 +101,26 @@ class MediaGridTile extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: colorScheme.surface,
+          color: isDark ? colorScheme.surface : Colors.white.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.15),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-          ],
+          boxShadow: isDark 
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: theme.primaryColor.withValues(alpha: 0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
           border: isSelected
               ? Border.all(color: theme.primaryColor, width: 2)
-              : Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
+              : Border.all(color: isDark ? theme.dividerColor.withValues(alpha: 0.1) : theme.primaryColor.withValues(alpha: 0.1)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,8 +327,11 @@ class MediaGridTile extends StatelessWidget {
                     ),
                   ),
                   GestureDetector(
-                    onTap: () => _showMediaOptions(context),
-                    child: Icon(Icons.more_vert, color: subColor, size: 18),
+                    onTap: () {
+                      Feedback.forTap(context);
+                      _showMediaOptions(context);
+                    },
+                    child: Icon(Icons.more_vert, color: subColor),
                   ),
                 ],
               ),
@@ -362,18 +373,26 @@ class MediaGridTile extends StatelessWidget {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: colorScheme.surface,
+          color: isDark ? colorScheme.surface : Colors.white.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.15),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-          ],
+          boxShadow: isDark 
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: theme.primaryColor.withValues(alpha: 0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
           border: isSelected
               ? Border.all(color: theme.primaryColor, width: 2)
-              : Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
+              : Border.all(color: isDark ? theme.dividerColor.withValues(alpha: 0.1) : theme.primaryColor.withValues(alpha: 0.1)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
