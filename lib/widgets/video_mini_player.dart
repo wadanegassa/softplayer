@@ -46,14 +46,14 @@ class VideoMiniPlayer extends StatelessWidget {
       },
       child: GlassContainer(
         padding: const EdgeInsets.all(8),
-        borderRadius: 20,
+        borderRadius: 0,
         opacity: isDark ? 0.15 : 0.6,
         child: Row(
           children: [
             Hero(
               tag: 'mini-video-art-${media.id}',
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.zero,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
