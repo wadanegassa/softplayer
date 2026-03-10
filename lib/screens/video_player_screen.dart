@@ -24,7 +24,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
   Timer? _hideTimer;
   double _volume = 1.0;
   double _brightness = 0.5;
-  bool _isLandscape = false;
   bool _showHud = false;
   String _hudType = ""; // "volume" or "brightness"
   double _hudValue = 0.0;
@@ -38,7 +37,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
-    // _setLandscape(); // Removed to start in portrait
+    // Start with default orientations allowed
+    SystemChrome.setPreferredOrientations([]);
     _getInitialBrightness();
     _startHideTimer();
   }
@@ -71,9 +71,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
     _hideTimer?.cancel();
     _hudTimer?.cancel();
     _playPauseController.dispose();
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-    ]);
+    SystemChrome.setPreferredOrientations([]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -91,16 +89,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
   }
 
   void _toggleOrientation() {
+    final isCurrentlyLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+    
     setState(() {
-      _isLandscape = !_isLandscape;
-      if (_isLandscape) {
+      if (!isCurrentlyLandscape) {
         SystemChrome.setPreferredOrientations([
           DeviceOrientation.landscapeLeft,
           DeviceOrientation.landscapeRight,
         ]);
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       } else {
-        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+        SystemChrome.setPreferredOrientations([
+          DeviceOrientation.portraitUp,
+          DeviceOrientation.portraitDown,
+        ]);
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       }
     });
@@ -256,8 +258,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                   duration: const Duration(milliseconds: 300),
                   child: Container(
                     padding: EdgeInsets.only(
-                      top: MediaQuery.of(context).padding.top + 6,
-                      bottom: 8,
+                      top: MediaQuery.of(context).padding.top + 8,
+                      bottom: 12,
                     ),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -319,7 +321,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                               ),
                               const SizedBox(width: 8),
                               _buildAnimatedIconButton(
-                                icon: _isLandscape
+                                icon: isLandscape
                                     ? Icons.fullscreen_exit
                                     : Icons.fullscreen,
                                 color: Colors.white,
@@ -366,72 +368,78 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                 ),
 
               // Center Controls (Main Play/Pause)
-              AnimatedOpacity(
-                opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 300),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isLandscape = constraints.maxWidth > constraints.maxHeight;
-                    final screenHeight = constraints.maxHeight;
-                    final screenWidth = constraints.maxWidth;
-                    
-                    // Dynamic scaling based on screen size
-                    final scaleFactor = isLandscape 
-                        ? (screenHeight / 400).clamp(0.6, 1.2)
-                        : (screenWidth / 400).clamp(0.8, 1.2);
-                        
-                    final iconSize = (isLandscape ? 64.0 : 60.0) * scaleFactor;
-                    final playIconSize = (isLandscape ? 110.0 : 100.0) * scaleFactor;
-                    final spacing = (isLandscape ? 60.0 : 40.0) * scaleFactor;
-
-                    return Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _buildAnimatedIconButton(
-                            icon: Icons.skip_previous_rounded,
-                            size: iconSize,
-                            onPressed: () {
-                              if(!_showControls) return;
-                              videoProvider.skipToPrevious(playerProvider);
-                              _startHideTimer();
-                            },
-                          ),
-                          SizedBox(width: spacing),
-                          _buildAnimatedIconButton(
-                            isAnimatedIcon: true,
-                            animatedIcon: AnimatedIcons.play_pause,
-                            progress: _playPauseController,
-                            size: playIconSize,
-                            onPressed: () {
-                              if(!_showControls) {
-                                _toggleControls();
-                                return;
-                              }
-                              if (controller.value.isPlaying) {
-                                videoProvider.pause();
-                                _playPauseController.reverse();
-                              } else {
-                                videoProvider.play();
-                                _playPauseController.forward();
-                              }
-                              _startHideTimer();
-                            },
-                          ),
-                          SizedBox(width: spacing),
-                          _buildAnimatedIconButton(
-                            icon: Icons.skip_next_rounded,
-                            size: iconSize,
-                            onPressed: () {
-                              if(!_showControls) return;
-                              videoProvider.skipToNext(playerProvider);
-                              _startHideTimer();
-                            },
-                          ),
-                        ],
-                      ),
-                    );
-                  }
+              Positioned(
+                top: 80,    // below top bar
+                bottom: 170, // above bottom bar (progress + buttons)
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isLandscape = constraints.maxWidth > constraints.maxHeight;
+                      final screenHeight = constraints.maxHeight;
+                      final screenWidth = constraints.maxWidth;
+                      
+                      // Dynamic scaling based on screen size
+                      final scaleFactor = isLandscape 
+                          ? (screenHeight / 300).clamp(0.6, 1.1)
+                          : (screenWidth / 400).clamp(0.7, 1.0);
+                          
+                      final iconSize = (isLandscape ? 52.0 : 48.0) * scaleFactor;
+                      final playIconSize = (isLandscape ? 90.0 : 80.0) * scaleFactor;
+                      final spacing = (isLandscape ? 48.0 : 36.0) * scaleFactor;
+  
+                      return Center(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _buildAnimatedIconButton(
+                              icon: Icons.skip_previous_rounded,
+                              size: iconSize,
+                              onPressed: () {
+                                if(!_showControls) return;
+                                videoProvider.skipToPrevious(playerProvider);
+                                _startHideTimer();
+                              },
+                            ),
+                            SizedBox(width: spacing),
+                            _buildAnimatedIconButton(
+                              isAnimatedIcon: true,
+                              animatedIcon: AnimatedIcons.play_pause,
+                              progress: _playPauseController,
+                              size: playIconSize,
+                              onPressed: () {
+                                if(!_showControls) {
+                                  _toggleControls();
+                                  return;
+                                }
+                                if (controller.value.isPlaying) {
+                                  videoProvider.pause();
+                                  _playPauseController.reverse();
+                                } else {
+                                  videoProvider.play();
+                                  _playPauseController.forward();
+                                }
+                                _startHideTimer();
+                              },
+                            ),
+                            SizedBox(width: spacing),
+                            _buildAnimatedIconButton(
+                              icon: Icons.skip_next_rounded,
+                              size: iconSize,
+                              onPressed: () {
+                                if(!_showControls) return;
+                                videoProvider.skipToNext(playerProvider);
+                                _startHideTimer();
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                  ),
                 ),
               ),
 
@@ -440,11 +448,27 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
                 bottom: _showControls && !videoProvider.isLocked 
-                    ? MediaQuery.of(context).padding.bottom + 32 
+                    ? 0
                     : -250,
                 left: 0,
                 right: 0,
-                child: LayoutBuilder(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.9),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 1.0],
+                    ),
+                  ),
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(context).padding.bottom + 8,
+                    top: 24,
+                  ),
+                  child: LayoutBuilder(
                   builder: (context, constraints) {
                     final isLandscape = constraints.maxWidth > constraints.maxHeight;
                     final sidePadding = isLandscape 
@@ -505,7 +529,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                               ],
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           // Secondary Circular Controls
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -561,11 +585,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                                 },
                               ),
                               _buildCircularButton(
-                                icon: Icons.picture_in_picture_alt_rounded,
+                                icon: Icons.aspect_ratio_rounded,
                                 onPressed: () {
                                   final modes = [BoxFit.contain, BoxFit.cover, BoxFit.fill];
                                   final next = modes[(modes.indexOf(videoProvider.aspectRatio) + 1) % modes.length];
                                   videoProvider.setAspectRatio(next);
+                                  _startHideTimer();
                                 },
                                 isActive: false,
                               ),
@@ -577,7 +602,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                   },
                 ),
               ),
-            ],
+            ),
+          ],
             // Sleek Pill HUD Overlay
             if (_showHud)
               Positioned(
@@ -681,41 +707,121 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
 
   void _showSleepTimerDialog(BuildContext context) {
     final videoProvider = context.read<VideoPlayerProvider>();
-    showModalBottomSheet(
+    final theme = context.read<ThemeProvider>();
+    
+    showGeneralDialog(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: GlassContainer(
-          borderRadius: 0,
-          opacity: 0.3,
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Sleep Timer',
-                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+      barrierDismissible: true,
+      barrierLabel: "Sleep Timer",
+      barrierColor: Colors.black.withValues(alpha: 0.6),
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, anim1, anim2) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            child: Material(
+              color: Colors.transparent,
+              child: GlassContainer(
+                borderRadius: 28,
+                opacity: 0.1,
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Icon(
+                      Icons.timer_outlined,
+                      color: theme.primaryColor,
+                      size: 32,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Sleep Timer',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Stop playback automatically',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.5),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      alignment: WrapAlignment.center,
+                      children: [null, 5, 15, 30, 60].map((mins) {
+                        final isSelected = videoProvider.sleepTimerMinutes == mins;
+                        return InkWell(
+                          onTap: () {
+                            videoProvider.setSleepTimer(mins);
+                            Navigator.pop(context);
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: isSelected ? theme.primaryColor : Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isSelected ? theme.primaryColor : Colors.white12,
+                                width: 1.5,
+                              ),
+                              boxShadow: isSelected ? [
+                                BoxShadow(
+                                  color: theme.primaryColor.withValues(alpha: 0.3),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                )
+                              ] : [],
+                            ),
+                            child: Text(
+                              mins == null ? 'Off' : '${mins}m',
+                              style: TextStyle(
+                                color: isSelected ? Colors.black : Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                ),
               ),
-              const SizedBox(height: 20),
-              Wrap(
-                spacing: 12,
-                children: [null, 5, 15, 30, 60].map((mins) => ChoiceChip(
-                  label: Text(mins == null ? 'Off' : '${mins}m'),
-                  selected: videoProvider.sleepTimerMinutes == mins,
-                  onSelected: (_) {
-                    videoProvider.setSleepTimer(mins);
-                    Navigator.pop(context);
-                  },
-                  backgroundColor: Colors.white10,
-                  selectedColor: context.read<ThemeProvider>().primaryColor,
-                  labelStyle: TextStyle(color: videoProvider.sleepTimerMinutes == mins ? Colors.black : Colors.white),
-                )).toList(),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
+      transitionBuilder: (context, anim1, anim2, child) {
+        return FadeTransition(
+          opacity: anim1,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.9, end: 1.0).animate(
+              CurvedAnimation(parent: anim1, curve: Curves.easeOutCubic),
+            ),
+            child: child,
+          ),
+        );
+      },
     );
   }
 
