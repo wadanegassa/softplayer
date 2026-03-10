@@ -7,7 +7,6 @@ import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
-import '../providers/selection_provider.dart';
 import '../screens/playlist_library_screen.dart';
 
 class HomeMediaCard extends StatelessWidget {
@@ -31,16 +30,8 @@ class HomeMediaCard extends StatelessWidget {
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.6);
 
-    final selectionProvider = context.watch<SelectionProvider>();
-    final isSelected = selectionProvider.isSelected(media.id);
-    final isSelectionMode = selectionProvider.isSelectionMode;
-
     return GestureDetector(
       onTap: () {
-        if (isSelectionMode) {
-          selectionProvider.toggleSelection(media.id);
-          return;
-        }
         if (media.isVideo) {
           context.read<VideoPlayerProvider>().playMedia(
             media,
@@ -58,21 +49,9 @@ class HomeMediaCard extends StatelessWidget {
           );
         }
       },
-      onLongPress: () {
-        if (!isSelectionMode) {
-          selectionProvider.enterSelectionMode(media.id);
-        }
-      },
       child: Container(
         width: 140,
         margin: const EdgeInsets.only(right: 16),
-        decoration: isSelected
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                color: theme.primaryColor.withValues(alpha: 0.1),
-              )
-            : null,
-        padding: isSelected ? const EdgeInsets.all(4) : EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -161,27 +140,6 @@ class HomeMediaCard extends StatelessWidget {
                           ),
                         ),
                       ],
-                      if (isSelectionMode)
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? theme.primaryColor
-                                  : Colors.black.withValues(alpha: 0.3),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
-                            ),
-                            child: isSelected
-                                ? const Icon(
-                                    Icons.check,
-                                    size: 18,
-                                    color: Colors.white,
-                                  )
-                                : const SizedBox(width: 18, height: 18),
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -232,13 +190,11 @@ class HomeMediaCard extends StatelessWidget {
 class HomePlaylistCard extends StatelessWidget {
   final String playlistName;
   final int trackCount;
-  final bool isAudio;
 
   const HomePlaylistCard({
     super.key,
     required this.playlistName,
     required this.trackCount,
-    required this.isAudio,
   });
 
   @override
@@ -252,7 +208,6 @@ class HomePlaylistCard extends StatelessWidget {
           MaterialPageRoute(
             builder: (context) => PlaylistDetailScreen(
               playlistName: playlistName,
-              isAudio: isAudio,
             ),
           ),
         );
@@ -284,7 +239,6 @@ class HomePlaylistCard extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            // Decorative background icon
             Positioned(
               right: -20,
               bottom: -20,
