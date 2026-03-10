@@ -1,14 +1,48 @@
 import 'dart:io';
-import 'dart:typed_data';
-import 'package:flutter/material.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:get_thumbnail_video/index.dart';
 import 'package:get_thumbnail_video/video_thumbnail.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/foundation.dart';
 import '../models/media_model.dart';
 import '../services/storage_service.dart';
+
+// Top-level function for Isolate offloading
+Future<String?> _generateVideoThumbnail(Map<String, dynamic> args) async {
+  final String videoPath = args['videoPath'];
+  final String thumbPath = args['thumbPath'];
+  
+  try {
+    final thumbData = await VideoThumbnail.thumbnailData(
+      video: videoPath,
+      imageFormat: ImageFormat.JPEG,
+      maxHeight: 400,
+      quality: 75,
+    );
+
+    final thumbFile = File(thumbPath);
+    await thumbFile.writeAsBytes(thumbData);
+    return thumbPath;
+  } catch (e) {
+    debugPrint('VideoThumbnail fallback error in Isolate: $e');
+  }
+  return null;
+}
+
+Future<String?> _saveAudioThumbnail(Map<String, dynamic> args) async {
+  final Uint8List thumbData = args['thumbData'];
+  final String thumbPath = args['thumbPath'];
+  try {
+    final thumbFile = File(thumbPath);
+    await thumbFile.writeAsBytes(thumbData);
+    return thumbPath;
+  } catch (e) {
+    debugPrint('AudioThumbnail save error in Isolate: $e');
+  }
+  return null;
+}
 
 class PlaylistProvider with ChangeNotifier {
   final StorageService storageService;
@@ -123,8 +157,10 @@ class PlaylistProvider with ChangeNotifier {
                 size: 400,
               );
               if (thumbData != null) {
-                await thumbFile.writeAsBytes(thumbData);
-                artPath = thumbFile.path;
+                artPath = await compute(_saveAudioThumbnail, {
+                  'thumbData': thumbData,
+                  'thumbPath': thumbFile.path,
+                });
               }
             } catch (e) {
               debugPrint('Error fetching artwork for song ${song.id}: $e');
@@ -221,21 +257,11 @@ class PlaylistProvider with ChangeNotifier {
                     }
 
                     if (thumbData == null) {
-                      try {
-                        thumbData = await VideoThumbnail.thumbnailData(
-                          video: file.path,
-                          imageFormat: ImageFormat.JPEG,
-                          maxHeight: 400,
-                          quality: 75,
-                        );
-                      } catch (e) {
-                        debugPrint(
-                          'VideoThumbnail fallback error for ${video.id}: $e',
-                        );
-                      }
-                    }
-
-                    if (thumbData != null) {
+                      artPath = await compute(_generateVideoThumbnail, {
+                        'videoPath': file.path,
+                        'thumbPath': thumbFile.path,
+                      });
+                    } else {
                       await thumbFile.writeAsBytes(thumbData);
                       artPath = thumbFile.path;
                     }
