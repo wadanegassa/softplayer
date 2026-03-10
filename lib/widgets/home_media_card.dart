@@ -83,7 +83,7 @@ class HomeMediaCard extends StatelessWidget {
                 width: 140,
                 height: 140,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.zero,
                   color: colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.5,
                   ),
@@ -96,7 +96,7 @@ class HomeMediaCard extends StatelessWidget {
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.zero,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
