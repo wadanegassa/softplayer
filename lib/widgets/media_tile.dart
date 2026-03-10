@@ -16,6 +16,13 @@ class MediaTile extends StatelessWidget {
 
   const MediaTile({super.key, required this.media, this.playlistName});
 
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return h > 0 ? '$h:$m:$s' : '$m:$s';
+  }
+
   @override
   Widget build(BuildContext context) {
     final playerProvider = context.watch<PlayerProvider>();
@@ -29,6 +36,270 @@ class MediaTile extends StatelessWidget {
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
+    if (media.isVideo) {
+      return _buildVideoTile(
+        context,
+        theme,
+        colorScheme,
+        textColor,
+        subColor,
+        isPlaying,
+        isSelected,
+        isSelectionMode,
+        selectionProvider,
+        playerProvider,
+      );
+    }
+
+    return _buildAudioTile(
+      context,
+      theme,
+      colorScheme,
+      textColor,
+      subColor,
+      isPlaying,
+      isSelected,
+      isSelectionMode,
+      selectionProvider,
+      playerProvider,
+    );
+  }
+
+  // ── Video list tile ──────────────────────────────────────────────────────────
+  Widget _buildVideoTile(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Color textColor,
+    Color subColor,
+    bool isPlaying,
+    bool isSelected,
+    bool isSelectionMode,
+    SelectionProvider selectionProvider,
+    PlayerProvider playerProvider,
+  ) {
+    final duration = media.duration;
+
+    return GestureDetector(
+      onTap: () {
+        if (isSelectionMode) {
+          selectionProvider.toggleSelection(media.id);
+          return;
+        }
+        _playVideo(context, playerProvider);
+      },
+      onLongPress: () {
+        if (!isSelectionMode) selectionProvider.enterSelectionMode(media.id);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? theme.primaryColor.withValues(alpha: 0.08)
+              : colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: isSelected
+              ? Border.all(color: theme.primaryColor, width: 1.5)
+              : Border.all(
+                  color: colorScheme.onSurface.withValues(alpha: 0.06),
+                ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Thumbnail with overlays
+            ClipRRect(
+              borderRadius: const BorderRadius.horizontal(
+                left: Radius.circular(16),
+              ),
+              child: SizedBox(
+                width: 120,
+                height: 76,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Thumbnail
+                    Hero(
+                      tag: 'tile-art-${media.id}',
+                      child: media.artPath != null
+                          ? Image.file(
+                              File(media.artPath!),
+                              fit: BoxFit.cover,
+                              errorBuilder: (ctx, err, st) =>
+                                  _buildVideoPlaceholder(context),
+                            )
+                          : _buildVideoPlaceholder(context),
+                    ),
+                    // Dark scrim
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.1),
+                            Colors.black.withValues(alpha: 0.35),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Play button overlay
+                    Center(
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              blurRadius: 6,
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.black.withValues(alpha: 0.8),
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    // Duration badge
+                    if (duration.inSeconds > 0)
+                      Positioned(
+                        bottom: 5,
+                        right: 5,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            _formatDuration(duration),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
+                      ),
+                    // Selection checkbox
+                    if (isSelectionMode)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? theme.primaryColor
+                                : Colors.black.withValues(alpha: 0.4),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: isSelected
+                              ? const Icon(
+                                  Icons.check,
+                                  size: 14,
+                                  color: Colors.white,
+                                )
+                              : null,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Info section
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Title
+                    Text(
+                      media.title,
+                      style: TextStyle(
+                        color: isPlaying ? theme.primaryColor : textColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    // Meta row
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.movie_outlined,
+                          size: 12,
+                          color: subColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          media.album,
+                          style: TextStyle(color: subColor, fontSize: 11),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Actions
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: IconButton(
+                icon: Icon(Icons.more_vert, color: subColor, size: 20),
+                onPressed: () => _showMediaOptions(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Audio list tile (unchanged look) ────────────────────────────────────────
+  Widget _buildAudioTile(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Color textColor,
+    Color subColor,
+    bool isPlaying,
+    bool isSelected,
+    bool isSelectionMode,
+    SelectionProvider selectionProvider,
+    PlayerProvider playerProvider,
+  ) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
       leading: Hero(
@@ -48,18 +319,6 @@ class MediaTile extends StatelessWidget {
                           _buildPlaceholder(context),
                     )
                   : _buildPlaceholder(context),
-              if (media.isVideo) ...[
-                // Container(
-                //   width: 50,
-                //   height: 50,
-                //   color: Colors.black.withValues(alpha: 0.2),
-                // ),
-                // Icon(
-                //   Icons.play_circle_fill,
-                //   color: Colors.white.withValues(alpha: 0.8),
-                //   size: 24,
-                // ),
-              ],
             ],
           ),
         ),
@@ -126,27 +385,14 @@ class MediaTile extends StatelessWidget {
             )
           else
             IconButton(
-              icon: Icon(Icons.play_arrow_rounded),
+              icon: const Icon(Icons.play_arrow_rounded),
               color: subColor.withValues(alpha: 0.7),
               onPressed: () {
-                if (media.isVideo) {
-                  context.read<VideoPlayerProvider>().playMedia(
-                    media,
-                    context.read<PlayerProvider>(),
-                  );
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const VideoPlayerScreen(),
-                    ),
-                  );
-                } else {
-                  context.read<VideoPlayerProvider>().stop();
-                  context.read<PlayerProvider>().playMedia(
-                    media,
-                    context.read<PlaylistProvider>().audioMedia,
-                  );
-                }
+                context.read<VideoPlayerProvider>().stop();
+                context.read<PlayerProvider>().playMedia(
+                  media,
+                  context.read<PlaylistProvider>().audioMedia,
+                );
               },
             ),
           IconButton(
@@ -160,28 +406,30 @@ class MediaTile extends StatelessWidget {
           selectionProvider.toggleSelection(media.id);
           return;
         }
-        if (media.isVideo) {
-          context.read<VideoPlayerProvider>().playMedia(
-            media,
-            context.read<PlayerProvider>(),
-          );
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
-          );
-        } else {
-          context.read<VideoPlayerProvider>().stop();
-          context.read<PlayerProvider>().playMedia(
-            media,
-            context.read<PlaylistProvider>().audioMedia,
-          );
-        }
+        context.read<VideoPlayerProvider>().stop();
+        context.read<PlayerProvider>().playMedia(
+          media,
+          context.read<PlaylistProvider>().audioMedia,
+        );
       },
       onLongPress: () {
         if (!isSelectionMode) {
           selectionProvider.enterSelectionMode(media.id);
         }
       },
+    );
+  }
+
+  void _playVideo(BuildContext context, PlayerProvider playerProvider) {
+    final videoPlaylist = context.read<PlaylistProvider>().videoMedia;
+    context.read<VideoPlayerProvider>().playMedia(
+      media,
+      playerProvider,
+      videoPlaylist,
+    );
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
     );
   }
 
@@ -277,6 +525,20 @@ class MediaTile extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildVideoPlaceholder(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      color: Colors.black87,
+      child: Center(
+        child: Icon(
+          Icons.movie_outlined,
+          color: theme.primaryColor.withValues(alpha: 0.5),
+          size: 30,
+        ),
+      ),
     );
   }
 
