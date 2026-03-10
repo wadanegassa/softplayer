@@ -78,9 +78,101 @@ class MediaTile extends StatelessWidget {
     SelectionProvider selectionProvider,
     PlayerProvider playerProvider,
   ) {
-    final duration = media.duration;
-
-    return GestureDetector(
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+      leading: Hero(
+        tag: 'tile-art-${media.id}',
+        child: ClipRRect(
+          borderRadius: BorderRadius.zero,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: 80,
+                height: 50,
+                child: media.artPath != null
+                    ? Image.file(
+                        File(media.artPath!),
+                        fit: BoxFit.cover,
+                        cacheWidth: 300,
+                        errorBuilder: (ctx, err, st) =>
+                            _buildVideoPlaceholder(context),
+                      )
+                    : _buildVideoPlaceholder(context),
+              ),
+              // Play button overlay
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              // Selection overlay
+              if (isSelectionMode && isSelected)
+                Container(
+                  color: theme.primaryColor.withValues(alpha: 0.4),
+                  child: const Center(
+                    child: Icon(Icons.check, color: Colors.white, size: 24),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      selected: isSelected,
+      selectedTileColor: theme.primaryColor.withValues(alpha: 0.1),
+      title: Text(
+        media.title,
+        style: TextStyle(
+          color: isPlaying ? theme.primaryColor : textColor,
+          fontWeight: FontWeight.w600,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Row(
+        children: [
+          Icon(Icons.movie_outlined, size: 12, color: subColor),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              media.album,
+              style: TextStyle(color: subColor, fontSize: 12),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _formatDuration(media.duration),
+            style: TextStyle(color: subColor, fontSize: 11),
+          ),
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isSelectionMode)
+            Checkbox(
+              value: isSelected,
+              onChanged: (_) => selectionProvider.toggleSelection(media.id),
+              activeColor: theme.primaryColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
+            )
+          else
+            IconButton(
+              icon: Icon(Icons.more_vert, color: subColor),
+              onPressed: () => _showMediaOptions(context),
+            ),
+        ],
+      ),
       onTap: () {
         if (isSelectionMode) {
           selectionProvider.toggleSelection(media.id);
@@ -91,199 +183,6 @@ class MediaTile extends StatelessWidget {
       onLongPress: () {
         if (!isSelectionMode) selectionProvider.enterSelectionMode(media.id);
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? theme.primaryColor.withValues(alpha: 0.08)
-              : colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: isSelected
-              ? Border.all(color: theme.primaryColor, width: 1.5)
-              : Border.all(
-                  color: colorScheme.onSurface.withValues(alpha: 0.06),
-                ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            // Thumbnail with overlays
-            ClipRRect(
-              borderRadius: const BorderRadius.horizontal(
-                left: Radius.circular(16),
-              ),
-              child: SizedBox(
-                width: 120,
-                height: 76,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // Thumbnail
-                    Hero(
-                      tag: 'tile-art-${media.id}',
-                      child: media.artPath != null
-                          ? Image.file(
-                              File(media.artPath!),
-                              fit: BoxFit.cover,
-                              errorBuilder: (ctx, err, st) =>
-                                  _buildVideoPlaceholder(context),
-                            )
-                          : _buildVideoPlaceholder(context),
-                    ),
-                    // Dark scrim
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.1),
-                            Colors.black.withValues(alpha: 0.35),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Play button overlay
-                    Center(
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.play_arrow_rounded,
-                          color: Colors.black.withValues(alpha: 0.8),
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                    // Duration badge
-                    if (duration.inSeconds > 0)
-                      Positioned(
-                        bottom: 5,
-                        right: 5,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.75),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(
-                            _formatDuration(duration),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ),
-                      ),
-                    // Selection checkbox
-                    if (isSelectionMode)
-                      Positioned(
-                        top: 6,
-                        left: 6,
-                        child: Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? theme.primaryColor
-                                : Colors.black.withValues(alpha: 0.4),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: isSelected
-                              ? const Icon(
-                                  Icons.check,
-                                  size: 14,
-                                  color: Colors.white,
-                                )
-                              : null,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Info section
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Title
-                    Text(
-                      media.title,
-                      style: TextStyle(
-                        color: isPlaying ? theme.primaryColor : textColor,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13.5,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    // Meta row
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.movie_outlined,
-                          size: 12,
-                          color: subColor,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          media.album,
-                          style: TextStyle(color: subColor, fontSize: 11),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Actions
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: IconButton(
-                icon: Icon(Icons.more_vert, color: subColor, size: 20),
-                onPressed: () => _showMediaOptions(context),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -305,7 +204,7 @@ class MediaTile extends StatelessWidget {
       leading: Hero(
         tag: 'tile-art-${media.id}',
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.zero,
           child: Stack(
             alignment: Alignment.center,
             children: [
