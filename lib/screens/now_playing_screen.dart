@@ -96,12 +96,17 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           Navigator.pop(context);
                         },
                       ),
-                      Text(
-                        'Now Playing',
-                        style: TextStyle(
-                          color: textColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            'Now Playing',
+                            style: TextStyle(
+                              color: textColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -114,23 +119,53 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                               : textColor,
                         ),
                         onPressed: () {
-                          context.read<PlaylistProvider>().toggleFavorite(
-                            media,
-                          );
+                          player.toggleFavorite(context.read<PlaylistProvider>());
                         },
                       ),
                       IconButton(
-                        icon: Icon(
-                          Icons.nights_stay_outlined,
-                          color: player.sleepTimerRemaining != null
-                              ? colorScheme.primary
-                              : textColor,
-                        ),
-                        onPressed: () => _showSleepTimerDialog(context),
+                        icon: const Icon(Icons.queue_music),
+                        color: textColor,
+                        onPressed: () => _showQueueBottomSheet(context),
                       ),
-                      IconButton(
-                        icon: Icon(Icons.speed, color: textColor),
-                        onPressed: () => _showSpeedDialog(context),
+                      PopupMenuButton<int>(
+                        icon: Icon(Icons.more_vert, color: textColor),
+                        onSelected: (value) {
+                          if (value == 0) {
+                            _showSleepTimerDialog(context);
+                          } else if (value == 1) {
+                            _showSpeedDialog(context);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 0,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  player.sleepTimerRemaining != null
+                                      ? Icons.nights_stay
+                                      : Icons.nights_stay_outlined,
+                                  color: player.sleepTimerRemaining != null
+                                      ? colorScheme.primary
+                                      : textColor,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 12),
+                                const Text('Sleep Timer'),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 1,
+                            child: Row(
+                              children: [
+                                Icon(Icons.speed, color: textColor, size: 20),
+                                const SizedBox(width: 12),
+                                const Text('Playback Speed'),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -236,7 +271,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           thumbColor: colorScheme.primary,
                         ),
                         child: Slider(
-                          value: player.position.inSeconds.toDouble(),
+                          value: player.position.inSeconds
+                              .toDouble()
+                              .clamp(
+                                0.0,
+                                player.duration.inSeconds.toDouble() > 0
+                                    ? player.duration.inSeconds.toDouble()
+                                    : 1.0,
+                              ),
                           max: player.duration.inSeconds.toDouble() > 0
                               ? player.duration.inSeconds.toDouble()
                               : 1.0,
@@ -270,7 +312,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                     ],
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
 
                   // Controls
                   Row(
@@ -283,7 +325,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                               ? colorScheme.primary
                               : textColor.withValues(alpha: 0.5),
                         ),
-                        onPressed: () => player.toggleShuffle(),
+                        onPressed: () {
+                          Feedback.forTap(context);
+                          player.toggleShuffle();
+                        },
                       ),
                       IconButton(
                         icon: Icon(
@@ -291,11 +336,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           color: textColor,
                           size: 40,
                         ),
-                        onPressed: () => player.skipToPrevious(),
+                        onPressed: () {
+                          Feedback.forTap(context);
+                          player.skipToPrevious();
+                        },
                       ),
                       GestureDetector(
-                        onTap: () =>
-                            player.isPlaying ? player.pause() : player.play(),
+                        onTap: () {
+                          Feedback.forTap(context);
+                          player.isPlaying ? player.pause() : player.play();
+                        },
                         child: Container(
                           width: 80,
                           height: 80,
@@ -320,6 +370,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                             color: inverseTextColor,
                           ),
                         ),
+                      ).animate(target: player.isPlaying ? 1 : 0).scale(
+                        begin: const Offset(0.9, 0.9),
+                        end: const Offset(1.1, 1.1),
+                        duration: 400.ms,
+                        curve: Curves.elasticOut,
                       ),
                       IconButton(
                         icon: Icon(
@@ -327,7 +382,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           color: textColor,
                           size: 40,
                         ),
-                        onPressed: () => player.skipToNext(),
+                        onPressed: () {
+                          Feedback.forTap(context);
+                          player.skipToNext();
+                        },
                       ),
                       IconButton(
                         icon: Icon(
@@ -337,10 +395,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                               ? colorScheme.primary
                               : textColor.withValues(alpha: 0.5),
                         ),
-                        onPressed: () => player.toggleRepeat(),
+                        onPressed: () {
+                          Feedback.forTap(context);
+                          player.toggleRepeat();
+                        },
                       ),
                     ],
-                  ),
+                  ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.2),
 
                   const Spacer(flex: 2),
                 ],
@@ -459,5 +520,111 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       default:
         return Icons.repeat;
     }
+  }
+
+  void _showQueueBottomSheet(BuildContext context) {
+    final player = context.read<PlayerProvider>();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      builder: (context) {
+        return StreamBuilder<List<MediaItem>>(
+          stream: player.audioHandler.queue,
+          builder: (context, snapshot) {
+            final queue = snapshot.data ?? [];
+            return Container(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Up Next',
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '${queue.length} Songs',
+                        style: TextStyle(
+                          color: colorScheme.onSurface.withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: queue.length,
+                      itemBuilder: (context, index) {
+                        final item = queue[index];
+                        final isCurrent = index == player.audioHandler.playbackState.value.queueIndex;
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              color: colorScheme.surfaceContainerHighest,
+                            ),
+                            child: item.artUri != null
+                                ? ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.file(
+                                      File(item.artUri!.toFilePath()),
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          const Icon(Icons.music_note),
+                                    ),
+                                  )
+                                : const Icon(Icons.music_note),
+                          ),
+                          title: Text(
+                            item.title,
+                            style: TextStyle(
+                              color: isCurrent ? colorScheme.primary : colorScheme.onSurface,
+                              fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            item.artist ?? 'Unknown',
+                            style: TextStyle(
+                              color: colorScheme.onSurface.withValues(alpha: 0.5),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: isCurrent
+                              ? Icon(Icons.bar_chart, color: colorScheme.primary)
+                              : null,
+                          onTap: () {
+                            player.audioHandler.skipToQueueItem(index);
+                            Navigator.pop(context);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 }

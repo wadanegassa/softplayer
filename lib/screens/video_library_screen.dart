@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
+import '../models/media_model.dart';
 
 class VideoLibraryScreen extends StatefulWidget {
   const VideoLibraryScreen({super.key});
@@ -21,13 +22,12 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
     final iconColor = colorScheme.onSurface;
 
-    return Consumer<PlaylistProvider>(
-      builder: (context, playlist, child) {
-        final videoList = playlist.videoMedia;
-
+    return Selector<PlaylistProvider, List<MediaModel>>(
+      selector: (_, provider) => provider.videoMedia,
+      builder: (context, videoList, child) {
         if (videoList.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () => playlist.scanMedia(),
+            onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: SizedBox(
@@ -72,7 +72,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
             ),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: () => playlist.scanMedia(),
+                onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
                 child: _isGridView
                     ? GridView.builder(
                         padding: const EdgeInsets.only(
@@ -95,6 +95,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                     : ListView.builder(
                         padding: const EdgeInsets.only(bottom: 100),
                         physics: const AlwaysScrollableScrollPhysics(),
+                        itemExtent: 84.0, // Optimized height for MediaTile
                         itemCount: videoList.length,
                         itemBuilder: (context, index) =>
                             MediaTile(media: videoList[index]),

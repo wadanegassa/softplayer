@@ -24,13 +24,52 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+class _CustomFabLocation extends FloatingActionButtonLocation {
+  final FloatingActionButtonLocation location;
+  final double offsetY;
+
+  const _CustomFabLocation(this.location, this.offsetY);
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {
+    final Offset standardOffset = location.getOffset(scaffoldGeometry);
+    return Offset(
+      standardOffset.dx,
+      standardOffset.dx == 0 ? standardOffset.dy : standardOffset.dy - offsetY,
+    );
+  }
+}
+
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+  late final PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _selectedIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onItemTapped(int index) {
+    if (_selectedIndex == index) return;
+    setState(() => _selectedIndex = index);
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
 
   late final List<Widget> _screens = [
     HomeView(
       onNavigate: (index) {
-        setState(() => _selectedIndex = index);
+        _onItemTapped(index);
       },
     ),
     const AudioLibraryScreen(),
@@ -51,6 +90,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    
+    // Use select to prevent rebuilding the entire HomeScreen on minor playback changes
+    final bool isPlayerActive = context.select<PlayerProvider, bool>((p) => p.currentMedia != null) || 
+                                context.select<VideoPlayerProvider, bool>((v) => v.currentMedia != null);
+
+    final fabLocation = isPlayerActive
+        ? const _CustomFabLocation(FloatingActionButtonLocation.endFloat, 80)
+        : FloatingActionButtonLocation.endFloat;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -58,9 +105,10 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Stack(
           children: [
             // Background Gradient
-            Container(
-              decoration: BoxDecoration(
-                gradient: context.watch<ThemeProvider>().backgroundGradient,
+            Selector<ThemeProvider, LinearGradient>(
+              selector: (context, themeProvider) => themeProvider.backgroundGradient,
+              builder: (context, gradient, child) => Container(
+                decoration: BoxDecoration(gradient: gradient),
               ),
             ),
 
@@ -238,8 +286,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   // Active Screen
                   Expanded(
-                    child: IndexedStack(
-                      index: _selectedIndex,
+                    child: PageView(
+                      controller: _pageController,
+                      onPageChanged: (index) {
+                        setState(() => _selectedIndex = index);
+                      },
                       children: _screens,
                     ),
                   ),
@@ -265,6 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       drawer: const AppDrawer(),
+      floatingActionButtonLocation: fabLocation,
       floatingActionButton: _selectedIndex == 3
           ? FloatingActionButton(
               onPressed: () => showCreatePlaylistDialog(context),
@@ -284,9 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: BottomNavigationBar(
               currentIndex: _selectedIndex,
-              onTap: (index) {
-                setState(() => _selectedIndex = index);
-              },
+              onTap: _onItemTapped,
               type: BottomNavigationBarType.fixed,
               backgroundColor: colorScheme.onSurface.withValues(alpha: 0.03),
               selectedItemColor: theme.primaryColor,
@@ -545,14 +595,18 @@ class _HomeViewState extends State<HomeView> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Featured Playlists',
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Text(
+                          'Featured Playlists',
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      const SizedBox(width: 8),
                       _buildPillToggle(
                         'Audio',
                         'Video',
@@ -605,14 +659,18 @@ class _HomeViewState extends State<HomeView> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Your Favorites',
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Text(
+                          'Your Favorites',
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      const SizedBox(width: 8),
                       _buildPillToggle(
                         'Audio',
                         'Video',
@@ -846,14 +904,18 @@ class _HomeViewState extends State<HomeView> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: textColor,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: 8),
             TextButton(
               onPressed: onSeeAll,
               style: TextButton.styleFrom(

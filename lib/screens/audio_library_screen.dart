@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
+import '../models/media_model.dart';
 
 class AudioLibraryScreen extends StatefulWidget {
   const AudioLibraryScreen({super.key});
@@ -21,13 +22,12 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen> {
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
     final iconColor = colorScheme.onSurface.withValues(alpha: 0.26);
 
-    return Consumer<PlaylistProvider>(
-      builder: (context, playlist, child) {
-        final audioList = playlist.audioMedia;
-
+    return Selector<PlaylistProvider, List<MediaModel>>(
+      selector: (_, provider) => provider.audioMedia,
+      builder: (context, audioList, child) {
         if (audioList.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () => playlist.scanMedia(),
+            onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: SizedBox(
@@ -72,7 +72,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen> {
             ),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: () => playlist.scanMedia(),
+                onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
                 child: _isGridView
                     ? GridView.builder(
                         padding: const EdgeInsets.only(
@@ -95,6 +95,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen> {
                     : ListView.builder(
                         padding: const EdgeInsets.only(bottom: 100),
                         physics: const AlwaysScrollableScrollPhysics(),
+                        itemExtent: 84.0, // Optimized height for MediaTile (72 + 12 margins)
                         itemCount: audioList.length,
                         itemBuilder: (context, index) =>
                             MediaTile(media: audioList[index]),

@@ -10,6 +10,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../providers/theme_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
+import '../models/media_model.dart';
 
 class VideoPlayerScreen extends StatefulWidget {
   const VideoPlayerScreen({super.key});
@@ -18,7 +19,7 @@ class VideoPlayerScreen extends StatefulWidget {
   State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
 }
 
-class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
+class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTickerProviderStateMixin {
   bool _showControls = true;
   Timer? _hideTimer;
   double _volume = 1.0;
@@ -28,10 +29,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   String _hudType = ""; // "volume" or "brightness"
   double _hudValue = 0.0;
   Timer? _hudTimer;
+  late AnimationController _playPauseController;
 
   @override
   void initState() {
     super.initState();
+    _playPauseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
     // _setLandscape(); // Removed to start in portrait
     _getInitialBrightness();
     _startHideTimer();
@@ -48,7 +54,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   void _startHideTimer() {
     _hideTimer?.cancel();
     _hideTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _showControls = false);
+      final controller = context.read<VideoPlayerProvider>().controller;
+      if (mounted && (controller?.value.isPlaying ?? false)) {
+        setState(() => _showControls = false);
+      }
     });
   }
 
@@ -61,6 +70,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   void dispose() {
     _hideTimer?.cancel();
     _hudTimer?.cancel();
+    _playPauseController.dispose();
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
     ]);
@@ -98,12 +108,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final videoProvider = context.watch<VideoPlayerProvider>();
-    final playerProvider = context.watch<PlayerProvider>();
+    final videoProvider = context.read<VideoPlayerProvider>();
+    final playerProvider = context.read<PlayerProvider>();
     final controller = videoProvider.controller;
-    final media = videoProvider.currentMedia;
+    
+    // Select only what triggers a full screen rebuild
+    final isInitialized = context.select<VideoPlayerProvider, bool>((v) => v.isInitialized);
+    final media = context.select<VideoPlayerProvider, MediaModel?>((v) => v.currentMedia);
 
-    if (controller == null || !videoProvider.isInitialized || media == null) {
+    if (controller == null || !isInitialized || media == null) {
       return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
@@ -112,11 +125,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       );
     }
 
+    if (controller.value.isPlaying) {
+      _playPauseController.forward();
+    } else {
+      _playPauseController.reverse();
+    }
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
         onTap: _toggleControls,
-        onDoubleTapDown: (details) {
+        onDoubleTapDown: videoProvider.isLocked ? null : (details) {
           final width = MediaQuery.of(context).size.width;
           if (details.globalPosition.dx < width / 2) {
             videoProvider.seekTo(
@@ -130,7 +149,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           setState(() => _showControls = true);
           _startHideTimer();
         },
-        onVerticalDragUpdate: (details) {
+        onVerticalDragUpdate: videoProvider.isLocked ? null : (details) {
           final width = MediaQuery.of(context).size.width;
           if (details.globalPosition.dx > width / 2) {
             // Volume control on right side
@@ -157,15 +176,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         },
         child: Stack(
           children: [
-            // Ambient Background Gradient
-            AnimatedContainer(
-              duration: const Duration(seconds: 2),
+            // Ambient Background Gradient (Intensified)
+            Container(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   center: Alignment.center,
-                  radius: 1.5,
+                  radius: 1.2,
                   colors: [
-                    context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.15),
+                    context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.25),
                     Colors.black,
                   ],
                 ),
@@ -173,40 +191,55 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
             ),
 
             Center(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                   // Pulsing Glow around video
-                  Container(
-                    width: MediaQuery.of(context).size.width * 0.9,
-                    height: MediaQuery.of(context).size.width * 0.9 / controller.value.aspectRatio,
-                    decoration: BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.2),
-                          blurRadius: 100,
-                          spreadRadius: 20,
+              child: AspectRatio(
+                aspectRatio: (controller.value.aspectRatio > 0) ? controller.value.aspectRatio : 16/9,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Pulsing Glow around video (Intensified & Flat) - Inherits size from AspectRatio
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          boxShadow: [
+                            BoxShadow(
+                              color: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.4),
+                              blurRadius: 120,
+                              spreadRadius: 30,
+                            ),
+                          ],
                         ),
-                      ],
+                      ).animate(onPlay: (c) => c.repeat(reverse: true))
+                       .scale(begin: const Offset(0.98, 0.98), end: const Offset(1.02, 1.02), duration: 1500.ms),
                     ),
-                  ).animate(onPlay: (c) => c.repeat(reverse: true))
-                   .scale(begin: const Offset(0.95, 0.95), end: const Offset(1.05, 1.05), duration: 2000.ms),
 
-                  AspectRatio(
-                    aspectRatio: controller.value.aspectRatio,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: VideoPlayer(controller),
+                    // Video Player
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.zero,
+                        child: Selector<VideoPlayerProvider, BoxFit>(
+                          selector: (_, provider) => provider.aspectRatio,
+                          builder: (context, aspectRatio, child) {
+                            return FittedBox(
+                              fit: aspectRatio,
+                              child: SizedBox(
+                                width: controller.value.size.width > 0 ? controller.value.size.width : 1280,
+                                height: controller.value.size.height > 0 ? controller.value.size.height : 720,
+                                child: VideoPlayer(controller),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-            // Software Brightness Overlay
+            // Software Brightness Overlay (Higher visibility when needed)
             IgnorePointer(
               child: Container(
                 color: Colors.black.withValues(alpha: 
-                  (1.0 - _brightness).clamp(0.0, 0.8),
+                  (1.0 - _brightness).clamp(0.0, 0.9),
                 ),
               ),
             ),
@@ -270,206 +303,323 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                       ),
                       onPressed: _toggleOrientation,
                     ),
-                    IconButton(
-                        icon: const Icon(Icons.speed, color: Colors.white),
-                        onPressed: () => _showSpeedDialog(context),
-                      ),
-                  ],
-                ),
-              ),
-
-              // Center Play/Pause Overlay
-              Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 48),
-                      onPressed: () {
-                        videoProvider.skipToPrevious(playerProvider);
-                        _startHideTimer();
-                      },
-                    ).animate().scale(delay: 100.ms),
-                    const SizedBox(width: 20),
-                    IconButton(
-                      icon: Icon(
-                        controller.value.isPlaying
-                            ? Icons.pause_circle_filled
-                            : Icons.play_circle_filled,
-                        color: Colors.white.withValues(alpha: 0.9),
-                        size: 80,
-                      ),
-                      onPressed: () {
-                        controller.value.isPlaying
-                            ? videoProvider.pause()
-                            : videoProvider.play();
-                        _startHideTimer();
+                    Selector<VideoPlayerProvider, bool>(
+                      selector: (_, provider) => provider.isLocked,
+                      builder: (context, isLocked, child) {
+                        return IconButton(
+                          icon: Icon(
+                            isLocked ? Icons.lock : Icons.lock_open,
+                            color: isLocked ? context.watch<ThemeProvider>().primaryColor : Colors.white,
+                          ),
+                          onPressed: () {
+                            videoProvider.toggleLock();
+                            if (!isLocked) { // Going into locked state
+                              setState(() => _showControls = false);
+                            } else {
+                              _startHideTimer();
+                            }
+                          },
+                        );
                       },
                     ),
-                    const SizedBox(width: 20),
-                    IconButton(
-                      icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 48),
-                      onPressed: () {
-                        videoProvider.skipToNext(playerProvider);
-                        _startHideTimer();
-                      },
-                    ).animate().scale(delay: 100.ms),
                   ],
                 ),
               ),
 
-              // Bottom Controls
-              Positioned(
-                bottom: 30,
-                left: 20,
-                right: 20,
-                child: GlassContainer(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+              if (videoProvider.isLocked)
+                Positioned(
+                  bottom: 40,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: IconButton(
+                      icon: const Icon(Icons.lock_open, color: Colors.white, size: 30),
+                      onPressed: videoProvider.toggleLock,
+                    ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 2000.ms),
                   ),
+                ),
+
+              // Center Controls (Main Play/Pause)
+              AnimatedOpacity(
+                opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 300),
+                child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      VideoProgressIndicator(
-                        controller,
-                        allowScrubbing: true,
-                        colors: VideoProgressColors(
-                          playedColor: context.watch<ThemeProvider>().primaryColor,
-                          bufferedColor: Colors.white24,
-                          backgroundColor: Colors.white10,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
+                      // Main Play/Pause (No Background)
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            "${_formatDuration(controller.value.position)} / ${_formatDuration(controller.value.duration)}",
-                            style: const TextStyle(
+                          IconButton(
+                            icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 54),
+                            onPressed: () {
+                              if(!_showControls) return;
+                              videoProvider.skipToPrevious(playerProvider);
+                              _startHideTimer();
+                            },
+                          ).animate().scale(delay: 100.ms),
+                          const SizedBox(width: 30),
+                          IconButton(
+                            icon: AnimatedIcon(
+                              icon: AnimatedIcons.play_pause,
+                              progress: _playPauseController,
                               color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                              size: 90,
                             ),
+                            onPressed: () {
+                              if(!_showControls) {
+                                _toggleControls();
+                                return;
+                              }
+                              if (controller.value.isPlaying) {
+                                videoProvider.pause();
+                                _playPauseController.reverse();
+                              } else {
+                                videoProvider.play();
+                                _playPauseController.forward();
+                              }
+                              _startHideTimer();
+                            },
                           ),
-                          Row(
-                            children: [
-                              IconButton(
-                                icon: Icon(
-                                  Icons.shuffle,
-                                  color: videoProvider.shuffleMode
-                                      ? context.watch<ThemeProvider>().primaryColor
-                                      : Colors.white54,
-                                  size: 20,
-                                ),
-                                onPressed: videoProvider.toggleShuffle,
-                              ),
-                              IconButton(
-                                icon: Icon(
-                                  _getRepeatIcon(videoProvider.repeatMode),
-                                  color: videoProvider.repeatMode != VideoRepeatMode.none
-                                      ? context.watch<ThemeProvider>().primaryColor
-                                      : Colors.white54,
-                                  size: 20,
-                                ),
-                                onPressed: videoProvider.toggleRepeat,
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                _volume == 0
-                                    ? Icons.volume_off
-                                    : Icons.volume_up,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                            ],
-                          ),
+                          const SizedBox(width: 30),
+                          IconButton(
+                            icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 54),
+                            onPressed: () {
+                              if(!_showControls) return;
+                              videoProvider.skipToNext(playerProvider);
+                              _startHideTimer();
+                            },
+                          ).animate().scale(delay: 100.ms),
                         ],
                       ),
                     ],
                   ),
                 ),
               ),
+
+              // Bottom Progress & Secondary Controls
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                bottom: _showControls && !videoProvider.isLocked ? 25 : -150,
+                left: 20,
+                right: 20,
+                child: AnimatedOpacity(
+                  opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      VideoProgressIndicator(
+                        controller,
+                        allowScrubbing: true,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        colors: VideoProgressColors(
+                          playedColor: context.watch<ThemeProvider>().primaryColor,
+                          bufferedColor: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.2),
+                          backgroundColor: Colors.white12,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            ValueListenableBuilder(
+                              valueListenable: controller,
+                              builder: (context, VideoPlayerValue value, child) {
+                                return Text(
+                                  _formatDuration(value.position),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                );
+                              },
+                            ),
+                            ValueListenableBuilder(
+                              valueListenable: controller,
+                              builder: (context, VideoPlayerValue value, child) {
+                                return Text(
+                                  _formatDuration(value.duration),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+                      // Secondary Circular Controls
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Selector<VideoPlayerProvider, VideoRepeatMode>(
+                            selector: (_, provider) => provider.repeatMode,
+                            builder: (context, repeatMode, child) {
+                              return _buildCircularButton(
+                                icon: _getRepeatIcon(repeatMode),
+                                onPressed: videoProvider.toggleRepeat,
+                                isActive: repeatMode != VideoRepeatMode.none,
+                              );
+                            },
+                          ),
+                          Selector<VideoPlayerProvider, bool>(
+                            selector: (_, provider) => provider.shuffleMode,
+                            builder: (context, shuffleMode, child) {
+                              return _buildCircularButton(
+                                icon: Icons.shuffle,
+                                onPressed: videoProvider.toggleShuffle,
+                                isActive: shuffleMode,
+                              );
+                            },
+                          ),
+                          Selector<VideoPlayerProvider, double>(
+                            selector: (_, provider) => provider.speed,
+                            builder: (context, speed, child) {
+                              return PopupMenuButton<double>(
+                                initialValue: speed,
+                                onSelected: (s) => videoProvider.setSpeed(s),
+                                itemBuilder: (context) => [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((s) => PopupMenuItem(
+                                  value: s,
+                                  child: Text("${s}x", style: const TextStyle(fontWeight: FontWeight.bold)),
+                                )).toList(),
+                                child: _buildCircularButton(
+                                  icon: Icons.speed,
+                                  onPressed: null, // Handled by PopupMenuButton
+                                  isActive: speed != 1.0,
+                                  label: "${speed}x",
+                                ),
+                              );
+                            },
+                          ),
+                          Selector<VideoPlayerProvider, int?>(
+                            selector: (_, provider) => provider.sleepTimerMinutes,
+                            builder: (context, sleepTimerMinutes, child) {
+                              return _buildCircularButton(
+                                icon: Icons.timer_outlined,
+                                onPressed: () => _showSleepTimerDialog(context),
+                                isActive: sleepTimerMinutes != null,
+                              );
+                            },
+                          ),
+                          _buildCircularButton(
+                            icon: Icons.aspect_ratio,
+                            onPressed: () {
+                              final modes = [BoxFit.contain, BoxFit.cover, BoxFit.fill];
+                              final next = modes[(modes.indexOf(videoProvider.aspectRatio) + 1) % modes.length];
+                              videoProvider.setAspectRatio(next);
+                            },
+                            isActive: false,
+                          ),
+                        ],
+                      ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
+                    ],
+                  ),
+                ),
+              ),
             ],
-            // HUD Overlay
+            // Sleek Pill HUD Overlay
             if (_showHud)
               Positioned(
-                left: _hudType == "brightness" ? 40 : null,
-                right: _hudType == "volume" ? 40 : null,
-                top: MediaQuery.of(context).size.height * 0.25,
-                bottom: MediaQuery.of(context).size.height * 0.25,
-                child:
-                    Container(
-                          width: 45,
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(22.5),
-                            border: Border.all(color: Colors.white10),
+                left: _hudType == "brightness" ? 20 : null,
+                right: _hudType == "volume" ? 20 : null,
+                top: MediaQuery.of(context).size.height * 0.3,
+                bottom: MediaQuery.of(context).size.height * 0.3,
+                child: Container(
+                  width: 50,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(25), // Pill shape
+                    border: Border.all(
+                      color: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.3),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.15),
+                        blurRadius: 20,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 15),
+                        child: Icon(
+                          _hudType == "volume"
+                              ? (_hudValue == 0 ? Icons.volume_off : Icons.volume_up)
+                              : (_hudValue < 0.5 ? Icons.brightness_low : Icons.brightness_high),
+                          color: context.watch<ThemeProvider>().primaryColor,
+                          size: 20,
+                        ).animate().scale(duration: 200.ms),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 15,
+                            horizontal: 21,
                           ),
-                          child: Column(
+                          child: Stack(
+                            alignment: Alignment.bottomCenter,
                             children: [
-                              const SizedBox(height: 15),
-                              Icon(
-                                _hudType == "volume"
-                                    ? (_hudValue == 0
-                                          ? Icons.volume_off
-                                          : Icons.volume_up)
-                                    : (_hudValue < 0.5
-                                          ? Icons.brightness_low
-                                          : Icons.brightness_high),
-                                color: context.watch<ThemeProvider>().primaryColor,
-                                size: 22,
+                              Container(
+                                width: 4,
+                                decoration: BoxDecoration(
+                                  color: Colors.white12,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
                               ),
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 20,
-                                    horizontal: 18,
-                                  ),
-                                  child: Stack(
-                                    alignment: Alignment.bottomCenter,
-                                    children: [
-                                      Container(
-                                        width: 5,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white24,
-                                          borderRadius: BorderRadius.circular(
-                                            2.5,
-                                          ),
-                                        ),
-                                      ),
-                                      FractionallySizedBox(
-                                        heightFactor: _hudValue,
-                                        child: Container(
-                                          width: 5,
-                                          decoration: BoxDecoration(
-                                            color: context.watch<ThemeProvider>().primaryColor,
-                                            borderRadius: BorderRadius.circular(
-                                              2.5,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.4),
-                                                blurRadius: 8,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
+                              FractionallySizedBox(
+                                heightFactor: _hudValue,
+                                child: Container(
+                                  width: 4,
+                                  decoration: BoxDecoration(
+                                    color: context.watch<ThemeProvider>().primaryColor,
+                                    borderRadius: BorderRadius.circular(2),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.6),
+                                        blurRadius: 8,
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 15),
                             ],
                           ),
-                        )
-                        .animate()
-                        .fadeIn(duration: 200.ms)
-                        .scale(
-                          begin: const Offset(0.9, 0.9),
-                          end: const Offset(1.0, 1.0),
                         ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 15),
+                        child: Text(
+                          "${(_hudValue * 100).toInt()}%",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+                .animate()
+                .fadeIn(duration: 200.ms)
+                .slideX(
+                  begin: _hudType == "brightness" ? -0.5 : 0.5,
+                  end: 0,
+                  duration: 200.ms,
+                  curve: Curves.easeOutCubic,
+                ),
               ),
           ],
         ),
@@ -477,40 +627,43 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     );
   }
 
-  void _showSpeedDialog(BuildContext context) {
+  void _showSleepTimerDialog(BuildContext context) {
     final videoProvider = context.read<VideoPlayerProvider>();
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Container(
+      backgroundColor: Colors.transparent,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: GlassContainer(
+          borderRadius: 0,
+          opacity: 0.3,
           padding: const EdgeInsets.symmetric(vertical: 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'Playback Speed',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                'Sleep Timer',
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
               Wrap(
-                spacing: 10,
-                children: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((speed) => ChoiceChip(
-                  label: Text('${speed}x'),
-                  selected: videoProvider.speed == speed,
+                spacing: 12,
+                children: [null, 5, 15, 30, 60].map((mins) => ChoiceChip(
+                  label: Text(mins == null ? 'Off' : '${mins}m'),
+                  selected: videoProvider.sleepTimerMinutes == mins,
                   onSelected: (_) {
-                    videoProvider.setSpeed(speed);
+                    videoProvider.setSleepTimer(mins);
                     Navigator.pop(context);
                   },
+                  backgroundColor: Colors.white10,
+                  selectedColor: context.read<ThemeProvider>().primaryColor,
+                  labelStyle: TextStyle(color: videoProvider.sleepTimerMinutes == mins ? Colors.black : Colors.white),
                 )).toList(),
               ),
-              const SizedBox(height: 20),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -521,6 +674,60 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       default:
         return Icons.repeat;
     }
+  }
+
+  Widget _buildCircularButton({
+    required IconData icon,
+    required VoidCallback? onPressed,
+    required bool isActive,
+    String? label,
+  }) {
+    final theme = context.read<ThemeProvider>();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isActive ? theme.primaryColor.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.4),
+            border: Border.all(
+              color: isActive ? theme.primaryColor.withValues(alpha: 0.6) : Colors.white24,
+              width: 1.5,
+            ),
+            boxShadow: isActive ? [
+              BoxShadow(
+                color: theme.primaryColor.withValues(alpha: 0.3),
+                blurRadius: 15,
+                spreadRadius: 2,
+              )
+            ] : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.3),
+                blurRadius: 10,
+                spreadRadius: 1,
+              )
+            ],
+          ),
+          child: IconButton(
+            icon: Icon(icon, color: isActive ? theme.primaryColor : Colors.white70, size: 22),
+            onPressed: onPressed,
+          ),
+        ),
+        if (label != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: isActive ? theme.primaryColor : Colors.white70,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   String _formatDuration(Duration d) {

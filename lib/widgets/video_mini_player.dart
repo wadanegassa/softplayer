@@ -51,39 +51,61 @@ class VideoMiniPlayer extends StatelessWidget {
         child: Row(
           children: [
             Hero(
-              tag: 'art-video-${media.id}',
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    videoProvider.isInitialized
-                        ? AspectRatio(
-                            aspectRatio: videoProvider.controller!.value.aspectRatio,
-                            child: VideoPlayer(videoProvider.controller!),
-                          )
-                        : (media.artPath != null
-                            ? Image.file(
-                                File(media.artPath!),
-                                width: 48,
-                                height: 48,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    _buildPlaceholder(context),
-                              )
-                            : _buildPlaceholder(context)),
-                    if (!videoProvider.isPlaying)
-                      Container(
-                        width: double.infinity,
-                        height: double.infinity,
-                        color: Colors.black.withValues(alpha: 0.3),
-                        child: const Icon(
-                          Icons.play_circle_fill,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
+              tag: 'mini-video-art-${media.id}',
+              child: Container(
+                width: 60,
+                height: 44,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
                   ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      videoProvider.isInitialized
+                          ? SizedBox.expand(
+                              child: FittedBox(
+                                fit: BoxFit.cover,
+                                clipBehavior: Clip.hardEdge,
+                                child: SizedBox(
+                                  width: videoProvider.controller!.value.size.width,
+                                  height: videoProvider.controller!.value.size.height,
+                                  child: VideoPlayer(videoProvider.controller!),
+                                ),
+                              ),
+                            )
+                          : (media.artPath != null
+                              ? Image.file(
+                                  File(media.artPath!),
+                                  width: 60,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 150,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      _buildPlaceholder(context),
+                                )
+                              : _buildPlaceholder(context)),
+                      if (!videoProvider.isPlaying)
+                        Positioned.fill(
+                          child: Container(
+                            color: Colors.black.withValues(alpha: 0.3),
+                            child: const Icon(
+                              Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

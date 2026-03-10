@@ -12,8 +12,21 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
 
   void _init() {
     initPlayer();
-    // Broadcast playback state
-    _player.playbackEventStream.map(_transformEvent).pipe(playbackState);
+    
+    // Broadcast playback state on every playback event
+    _player.playbackEventStream.listen((event) {
+      _broadcastState();
+    });
+
+    // Also broadcast state on play/pause changes to ensure controls update immediately
+    _player.playingStream.listen((playing) {
+      _broadcastState();
+    });
+
+    // Broadcast position periodically so the progress bar updates continuously
+    _player.positionStream.listen((position) {
+      _broadcastState();
+    });
 
     // Watch for track changes
     _player.currentIndexStream.listen((index) {
@@ -21,6 +34,10 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
         mediaItem.add(queue.value[index]);
       }
     });
+  }
+
+  void _broadcastState() {
+    playbackState.add(_transformEvent());
   }
 
   @override
@@ -122,12 +139,25 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
         break;
     }
     await _player.setLoopMode(loop);
+    _broadcastState();
   }
 
   @override
   Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode) async {
     final bool enable = shuffleMode == AudioServiceShuffleMode.all;
     await _player.setShuffleModeEnabled(enable);
+    _broadcastState();
+  }
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    await _player.setSpeed(speed);
+    _broadcastState();
+  }
+
+  Future<void> setVolume(double volume) async {
+    await _player.setVolume(volume);
+    _broadcastState();
   }
 
   Future<void> initPlayer() async {
@@ -138,7 +168,7 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
     }
   }
 
-  PlaybackState _transformEvent(PlaybackEvent event) {
+  PlaybackState _transformEvent() {
     return PlaybackState(
       controls: [
         MediaControl.skipToPrevious,
@@ -152,8 +182,10 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
         MediaAction.seekBackward,
         MediaAction.skipToNext,
         MediaAction.skipToPrevious,
+        MediaAction.setRepeatMode,
+        MediaAction.setShuffleMode,
       },
-      // androidCompactControlIndices: const [0, 1, 2], // Renamed/Removed based on version
+      androidCompactActionIndices: const [0, 1, 2],
       processingState: const {
         ProcessingState.idle: AudioProcessingState.idle,
         ProcessingState.loading: AudioProcessingState.loading,
@@ -165,7 +197,7 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
       updatePosition: _player.position,
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
-      queueIndex: event.currentIndex,
+      queueIndex: _player.currentIndex,
       shuffleMode: _player.shuffleModeEnabled
           ? AudioServiceShuffleMode.all
           : AudioServiceShuffleMode.none,

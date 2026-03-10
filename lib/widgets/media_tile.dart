@@ -16,6 +16,13 @@ class MediaTile extends StatelessWidget {
 
   const MediaTile({super.key, required this.media, this.playlistName});
 
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return h > 0 ? '$h:$m:$s' : '$m:$s';
+  }
+
   @override
   Widget build(BuildContext context) {
     final playerProvider = context.watch<PlayerProvider>();
@@ -29,13 +36,217 @@ class MediaTile extends StatelessWidget {
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-      leading: Hero(
-        tag: 'art-${media.id}',
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Stack(
+    if (media.isVideo) {
+      return _buildVideoTile(
+        context,
+        theme,
+        colorScheme,
+        textColor,
+        subColor,
+        isPlaying,
+        isSelected,
+        isSelectionMode,
+        selectionProvider,
+        playerProvider,
+      );
+    }
+
+    return _buildAudioTile(
+      context,
+      theme,
+      colorScheme,
+      textColor,
+      subColor,
+      isPlaying,
+      isSelected,
+      isSelectionMode,
+      selectionProvider,
+      playerProvider,
+    );
+  }
+
+  // ── Video list tile ──────────────────────────────────────────────────────────
+  Widget _buildVideoTile(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Color textColor,
+    Color subColor,
+    bool isPlaying,
+    bool isSelected,
+    bool isSelectionMode,
+    SelectionProvider selectionProvider,
+    PlayerProvider playerProvider,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: isSelected
+            ? theme.primaryColor.withValues(alpha: 0.08)
+            : colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        border: Border.all(
+           color: isSelected
+              ? theme.primaryColor.withValues(alpha: 0.5)
+              : theme.dividerColor.withValues(alpha: 0.06),
+        ),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        leading: Hero(
+          tag: 'tile-art-${media.id}',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: 80,
+                height: 50,
+                child: media.artPath != null
+                    ? Image.file(
+                        File(media.artPath!),
+                        fit: BoxFit.cover,
+                        cacheWidth: 300,
+                        errorBuilder: (ctx, err, st) =>
+                            _buildVideoPlaceholder(context),
+                      )
+                    : _buildVideoPlaceholder(context),
+              ),
+              // Play button overlay
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              // Selection overlay
+              if (isSelectionMode && isSelected)
+                Container(
+                  color: theme.primaryColor.withValues(alpha: 0.4),
+                  child: const Center(
+                    child: Icon(Icons.check, color: Colors.white, size: 24),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      selectedTileColor: Colors.transparent, // Handled by container
+      title: Text(
+        media.title,
+        style: TextStyle(
+          color: isPlaying ? theme.primaryColor : textColor,
+          fontWeight: FontWeight.w600,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Row(
+        children: [
+          Icon(Icons.movie_outlined, size: 12, color: subColor),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              media.album,
+              style: TextStyle(color: subColor, fontSize: 12),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _formatDuration(media.duration),
+            style: TextStyle(color: subColor, fontSize: 11),
+          ),
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isSelectionMode)
+            Checkbox(
+              value: isSelected,
+              onChanged: (_) => selectionProvider.toggleSelection(media.id),
+              activeColor: theme.primaryColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
+            )
+          else
+            IconButton(
+              icon: Icon(Icons.more_vert, color: subColor),
+              onPressed: () => _showMediaOptions(context),
+            ),
+        ],
+      ),
+      onTap: () {
+        if (isSelectionMode) {
+          selectionProvider.toggleSelection(media.id);
+          return;
+        }
+        _playVideo(context, playerProvider);
+      },
+      onLongPress: () {
+        if (!isSelectionMode) selectionProvider.enterSelectionMode(media.id);
+      },
+    ));
+  }
+
+  // ── Audio list tile (unchanged look) ────────────────────────────────────────
+  Widget _buildAudioTile(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Color textColor,
+    Color subColor,
+    bool isPlaying,
+    bool isSelected,
+    bool isSelectionMode,
+    SelectionProvider selectionProvider,
+    PlayerProvider playerProvider,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: isSelected
+            ? theme.primaryColor.withValues(alpha: 0.08)
+            : colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        border: Border.all(
+           color: isSelected
+              ? theme.primaryColor.withValues(alpha: 0.5)
+              : theme.dividerColor.withValues(alpha: 0.06),
+        ),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        leading: Hero(
+          tag: 'tile-art-${media.id}',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Stack(
             alignment: Alignment.center,
             children: [
               media.artPath != null
@@ -48,24 +259,11 @@ class MediaTile extends StatelessWidget {
                           _buildPlaceholder(context),
                     )
                   : _buildPlaceholder(context),
-              if (media.isVideo) ...[
-                // Container(
-                //   width: 50,
-                //   height: 50,
-                //   color: Colors.black.withValues(alpha: 0.2),
-                // ),
-                // Icon(
-                //   Icons.play_circle_fill,
-                //   color: Colors.white.withValues(alpha: 0.8),
-                //   size: 24,
-                // ),
-              ],
             ],
           ),
         ),
       ),
-      selected: isSelected,
-      selectedTileColor: theme.primaryColor.withValues(alpha: 0.1),
+      selectedTileColor: Colors.transparent, // Handled by container
       title: Text(
         media.title,
         style: TextStyle(
@@ -126,27 +324,14 @@ class MediaTile extends StatelessWidget {
             )
           else
             IconButton(
-              icon: Icon(Icons.play_arrow_rounded),
+              icon: const Icon(Icons.play_arrow_rounded),
               color: subColor.withValues(alpha: 0.7),
               onPressed: () {
-                if (media.isVideo) {
-                  context.read<VideoPlayerProvider>().playMedia(
-                    media,
-                    context.read<PlayerProvider>(),
-                  );
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const VideoPlayerScreen(),
-                    ),
-                  );
-                } else {
-                  context.read<VideoPlayerProvider>().stop();
-                  context.read<PlayerProvider>().playMedia(
-                    media,
-                    context.read<PlaylistProvider>().audioMedia,
-                  );
-                }
+                context.read<VideoPlayerProvider>().stop();
+                context.read<PlayerProvider>().playMedia(
+                  media,
+                  context.read<PlaylistProvider>().audioMedia,
+                );
               },
             ),
           IconButton(
@@ -160,28 +345,30 @@ class MediaTile extends StatelessWidget {
           selectionProvider.toggleSelection(media.id);
           return;
         }
-        if (media.isVideo) {
-          context.read<VideoPlayerProvider>().playMedia(
-            media,
-            context.read<PlayerProvider>(),
-          );
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
-          );
-        } else {
-          context.read<VideoPlayerProvider>().stop();
-          context.read<PlayerProvider>().playMedia(
-            media,
-            context.read<PlaylistProvider>().audioMedia,
-          );
-        }
+        context.read<VideoPlayerProvider>().stop();
+        context.read<PlayerProvider>().playMedia(
+          media,
+          context.read<PlaylistProvider>().audioMedia,
+        );
       },
       onLongPress: () {
         if (!isSelectionMode) {
           selectionProvider.enterSelectionMode(media.id);
         }
       },
+    ));
+  }
+
+  void _playVideo(BuildContext context, PlayerProvider playerProvider) {
+    final videoPlaylist = context.read<PlaylistProvider>().videoMedia;
+    context.read<VideoPlayerProvider>().playMedia(
+      media,
+      playerProvider,
+      videoPlaylist,
+    );
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
     );
   }
 
@@ -277,6 +464,20 @@ class MediaTile extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildVideoPlaceholder(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      color: Colors.black87,
+      child: Center(
+        child: Icon(
+          Icons.movie_outlined,
+          color: theme.primaryColor.withValues(alpha: 0.5),
+          size: 30,
+        ),
+      ),
     );
   }
 
