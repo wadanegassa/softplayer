@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'dart:io';
+import 'dart:async';
 import '../models/media_model.dart';
 import 'player_provider.dart';
 
@@ -14,6 +15,10 @@ class VideoPlayerProvider extends ChangeNotifier {
   bool _shuffleMode = false;
   VideoRepeatMode _repeatMode = VideoRepeatMode.none;
   double _speed = 1.0;
+  bool _isLocked = false;
+  BoxFit _aspectRatio = BoxFit.contain;
+  int? _sleepTimerMinutes;
+  Timer? _sleepTimer;
 
   VideoPlayerController? get controller => _controller;
   MediaModel? get currentMedia => _currentMedia;
@@ -23,6 +28,9 @@ class VideoPlayerProvider extends ChangeNotifier {
   bool get shuffleMode => _shuffleMode;
   VideoRepeatMode get repeatMode => _repeatMode;
   double get speed => _speed;
+  bool get isLocked => _isLocked;
+  BoxFit get aspectRatio => _aspectRatio;
+  int? get sleepTimerMinutes => _sleepTimerMinutes;
 
   void playMedia(MediaModel media, PlayerProvider audioPlayer, [List<MediaModel>? playlist]) {
     if (playlist != null) {
@@ -64,10 +72,16 @@ class VideoPlayerProvider extends ChangeNotifier {
       });
 
     _controller?.addListener(() {
-      if (_controller?.value.position == _controller?.value.duration && isInitialized) {
+      if (_controller == null) return;
+      
+      // Handle video end
+      if (_controller!.value.position == _controller!.value.duration && isInitialized) {
         _handleVideoEnd(audioPlayer);
       }
-      notifyListeners();
+      
+      // Only notify if play/pause state or buffering state changes, 
+      // or if it's the first initialization.
+      // Progress updates should be handled by ValueListenableBuilder in the UI.
     });
   }
 
@@ -142,6 +156,35 @@ class VideoPlayerProvider extends ChangeNotifier {
     _currentMedia = null;
     _playlist = [];
     _currentIndex = -1;
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    _sleepTimerMinutes = null;
+    notifyListeners();
+  }
+
+  void toggleLock() {
+    _isLocked = !_isLocked;
+    notifyListeners();
+  }
+
+  void setAspectRatio(BoxFit fit) {
+    _aspectRatio = fit;
+    notifyListeners();
+  }
+
+  void setSleepTimer(int? minutes) {
+    _sleepTimer?.cancel();
+    _sleepTimerMinutes = minutes;
+    if (minutes != null) {
+      _sleepTimer = Timer(Duration(minutes: minutes), () {
+        pause();
+        _sleepTimerMinutes = null;
+        _sleepTimer = null;
+        notifyListeners();
+      });
+    } else {
+      _sleepTimer = null;
+    }
     notifyListeners();
   }
 
