@@ -90,11 +90,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final player = context.watch<PlayerProvider>();
-    final video = context.watch<VideoPlayerProvider>();
+    
+    // Use select to prevent rebuilding the entire HomeScreen on minor playback changes
+    final bool isPlayerActive = context.select<PlayerProvider, bool>((p) => p.currentMedia != null) || 
+                                context.select<VideoPlayerProvider, bool>((v) => v.currentMedia != null);
 
-    final bool isPlayerActive =
-        player.currentMedia != null || video.currentMedia != null;
     final fabLocation = isPlayerActive
         ? const _CustomFabLocation(FloatingActionButtonLocation.endFloat, 80)
         : FloatingActionButtonLocation.endFloat;
@@ -105,9 +105,10 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Stack(
           children: [
             // Background Gradient
-            Container(
-              decoration: BoxDecoration(
-                gradient: context.watch<ThemeProvider>().backgroundGradient,
+            Selector<ThemeProvider, LinearGradient>(
+              selector: (context, themeProvider) => themeProvider.backgroundGradient,
+              builder: (context, gradient, child) => Container(
+                decoration: BoxDecoration(gradient: gradient),
               ),
             ),
 
