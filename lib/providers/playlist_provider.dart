@@ -52,7 +52,15 @@ class PlaylistProvider with ChangeNotifier {
   Map<String, List<String>> _playlists = {};
   bool _isScanning = false;
 
+  static const _audioExtensions = {
+    'mp3', 'wav', 'flac', 'aac', 'opus', 'ogg', 'm4a', 'wma', 'aiff', 'amr'
+  };
+  static const _videoExtensions = {
+    'mp4', 'mkv', 'flv', 'avi', 'mov', 'wmv', 'webm', 'vob', '3gp', 'm4v', 'mpg'
+  };
+
   List<MediaModel> get allMedia => _allMedia;
+  List<MediaModel> get recentMedia => storageService.getRecentMedia();
   List<MediaModel> get audioMedia =>
       _allMedia.where((m) => !m.isVideo).toList();
   List<MediaModel> get videoMedia => _allMedia.where((m) => m.isVideo).toList();
@@ -168,6 +176,19 @@ class PlaylistProvider with ChangeNotifier {
           }
         }
 
+        // Extract folder from path
+        String? folderName;
+        try {
+          final filePath = song.data;
+          final lastSeparator = filePath.lastIndexOf('/');
+          if (lastSeparator != -1) {
+            final secondLastSeparator = filePath.lastIndexOf('/', lastSeparator - 1);
+            if (secondLastSeparator != -1) {
+              folderName = filePath.substring(secondLastSeparator + 1, lastSeparator);
+            }
+          }
+        } catch (_) {}
+
         songModels.add(MediaModel(
           id: song.id.toString(),
           title: song.title,
@@ -184,6 +205,7 @@ class PlaylistProvider with ChangeNotifier {
           isFavorite: existing?.isFavorite ?? false,
           playCount: existing?.playCount ?? 0,
           lastPlayed: existing?.lastPlayed,
+          folder: folderName ?? 'Unknown',
         ));
       }
 
@@ -196,7 +218,6 @@ class PlaylistProvider with ChangeNotifier {
 
       if (ps.isAuth || ps == PermissionState.limited) {
         debugPrint("Querying video paths...");
-        // Ensure photo_manager is initialized if needed, though it usually is auto-initialized.
         final List<AssetPathEntity> videoPaths =
             await PhotoManager.getAssetPathList(
               type: RequestType.video,
@@ -211,81 +232,87 @@ class PlaylistProvider with ChangeNotifier {
 
         debugPrint("Found ${videoPaths.length} video paths.");
 
+        final Directory appDocDir = await getApplicationDocumentsDirectory();
+        final String thumbsPath = '${appDocDir.path}/video_thumbs';
+        final Directory thumbsDir = Directory(thumbsPath);
+        if (!await thumbsDir.exists()) {
+          await thumbsDir.create(recursive: true);
+        }
+
         List<MediaModel> videoModels = [];
+        // Iterate through all folders instead of just path.isAll
         for (final path in videoPaths) {
-          // Process both "All" and specific albums if needed,
-          // but typically 'Recent' or 'All' is enough.
-          if (path.isAll) {
-            final int assetCount = await path.assetCountAsync;
-            debugPrint("Processing 'All' video path with $assetCount assets.");
+          // Skip the "All" virtual folder to avoid duplicates if possible, 
+          // or just collect everything and rely on some deduplication.
+          // However, path.isAll usually contains everything. 
+          // Let's iterate through individual folders for better folder mapping.
+          if (path.isAll) continue; 
 
-            // Fetch in batches if necessary, but here we fetch all for debugging.
-            final List<AssetEntity> videos = await path.getAssetListRange(
-              start: 0,
-              end: assetCount,
-            );
+          final int assetCount = await path.assetCountAsync;
+          if (assetCount == 0) continue;
+          
+          debugPrint("Processing folder '${path.name}' with $assetCount assets.");
 
-            final Directory appDocDir =
-                await getApplicationDocumentsDirectory();
-            final String thumbsPath = '${appDocDir.path}/video_thumbs';
-            final Directory thumbsDir = Directory(thumbsPath);
-            if (!await thumbsDir.exists()) {
-              await thumbsDir.create(recursive: true);
-            }
+          final List<AssetEntity> videos = await path.getAssetListRange(
+            start: 0,
+            end: assetCount,
+          );
 
-            for (final video in videos) {
-              try {
-                final existing = storageService.getMedia(video.id);
-                final file = await video.file;
-                if (file != null) {
-                  debugPrint("Found video file: ${file.path}");
-                  String? artPath;
-                  final thumbFile = File('$thumbsPath/${video.id}.jpg');
+          for (final video in videos) {
+            try {
+              // Deduplicate: If we already added this video ID, skip
+              if (videoModels.any((m) => m.id == video.id)) continue;
 
-                  if (await thumbFile.exists()) {
-                    artPath = thumbFile.path;
-                  } else {
-                    Uint8List? thumbData;
-                    try {
-                      thumbData = await video.thumbnailDataWithSize(
-                        const ThumbnailSize(400, 400),
-                      );
-                    } catch (e) {
-                      debugPrint(
-                        'PhotoManager thumbnail error for ${video.id}: $e',
-                      );
-                    }
+              final existing = storageService.getMedia(video.id);
+              final file = await video.file;
+              if (file != null) {
+                String? artPath;
+                final thumbFile = File('$thumbsPath/${video.id}.jpg');
 
-                    if (thumbData == null) {
-                      artPath = await compute(_generateVideoThumbnail, {
-                        'videoPath': file.path,
-                        'thumbPath': thumbFile.path,
-                      });
-                    } else {
-                      await thumbFile.writeAsBytes(thumbData);
-                      artPath = thumbFile.path;
-                    }
+                if (await thumbFile.exists()) {
+                  artPath = thumbFile.path;
+                } else {
+                  Uint8List? thumbData;
+                  try {
+                    thumbData = await video.thumbnailDataWithSize(
+                      const ThumbnailSize(400, 400),
+                    );
+                  } catch (e) {
+                    debugPrint(
+                      'PhotoManager thumbnail error for ${video.id}: $e',
+                    );
                   }
 
-                  videoModels.add(
-                    MediaModel(
-                      id: video.id,
-                      title: video.title ?? 'Video ${video.id}',
-                      artist: 'Local Video',
-                      album: 'Videos',
-                      path: file.path,
-                      artPath: artPath,
-                      durationMs: video.duration * 1000,
-                      isVideo: true,
-                      isFavorite: existing?.isFavorite ?? false,
-                      playCount: existing?.playCount ?? 0,
-                      lastPlayed: existing?.lastPlayed,
-                    ),
-                  );
+                  if (thumbData == null) {
+                    artPath = await compute(_generateVideoThumbnail, {
+                      'videoPath': file.path,
+                      'thumbPath': thumbFile.path,
+                    });
+                  } else {
+                    await thumbFile.writeAsBytes(thumbData);
+                    artPath = thumbFile.path;
+                  }
                 }
-              } catch (e) {
-                debugPrint("Error processing video asset ${video.id}: $e");
+
+                videoModels.add(
+                  MediaModel(
+                    id: video.id,
+                    title: video.title ?? 'Video ${video.id}',
+                    artist: 'Local Video',
+                    album: 'Videos',
+                    path: file.path,
+                    artPath: artPath,
+                    durationMs: video.duration * 1000,
+                    isVideo: true,
+                    isFavorite: existing?.isFavorite ?? false,
+                    playCount: existing?.playCount ?? 0,
+                    lastPlayed: existing?.lastPlayed,
+                    folder: path.name,
+                  ),
+                );
               }
+            } catch (e) {
+              debugPrint("Error processing video asset ${video.id}: $e");
             }
           }
         }
@@ -296,6 +323,13 @@ class PlaylistProvider with ChangeNotifier {
       }
 
       debugPrint("Saving ${_allMedia.length} total media items to storage.");
+      await storageService.saveAllMedia(_allMedia);
+
+      // 4. Deep Scan Fallback for missing file types
+      debugPrint("Starting Deep Scan Fallback...");
+      await _performDeepScan();
+      
+      debugPrint("Saving ${_allMedia.length} total media items to storage after deep scan.");
       await storageService.saveAllMedia(_allMedia);
     } catch (e, stack) {
       debugPrint("CRITICAL Error scanning media: $e");
@@ -367,7 +401,9 @@ class PlaylistProvider with ChangeNotifier {
 
   Future<void> deleteMediaBatch(List<String> ids) async {
     for (final id in ids) {
-      final media = _allMedia.firstWhere((m) => m.id == id);
+      final media = storageService.getMedia(id);
+      if (media == null) continue;
+      
       try {
         final file = File(media.path);
         if (await file.exists()) {
@@ -379,5 +415,89 @@ class PlaylistProvider with ChangeNotifier {
       }
     }
     _loadFromStorage();
+  }
+
+  Future<void> _performDeepScan() async {
+    final List<Directory?> searchDirs = [
+      Directory('/storage/emulated/0/Download'),
+      Directory('/storage/emulated/0/Music'),
+      Directory('/storage/emulated/0/Movies'),
+      Directory('/storage/emulated/0/DCIM'),
+      Directory('/storage/emulated/0/Pictures'),
+      Directory('/storage/emulated/0/WhatsApp/Media/WhatsApp Video'),
+      Directory('/storage/emulated/0/WhatsApp/Media/WhatsApp Audio'),
+      Directory('/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video'),
+      Directory('/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Audio'),
+    ];
+
+    for (final dir in searchDirs) {
+      if (dir != null && await dir.exists()) {
+        debugPrint("Deep scanning: ${dir.path}");
+        await _crawlDirectory(dir);
+      }
+    }
+  }
+
+  Future<void> _crawlDirectory(Directory dir) async {
+    final Directory appDocDir = await getApplicationDocumentsDirectory();
+    final String thumbsPath = '${appDocDir.path}/manual_thumbs';
+    final Directory thumbsDir = Directory(thumbsPath);
+    if (!await thumbsDir.exists()) {
+      await thumbsDir.create(recursive: true);
+    }
+
+    try {
+      // Use async list to avoid blocking UI
+      await for (final entity in dir.list(recursive: true, followLinks: false)) {
+        if (entity is File) {
+          final path = entity.path;
+          final ext = path.split('.').last.toLowerCase();
+          
+          final isAudio = _audioExtensions.contains(ext);
+          final isVideo = _videoExtensions.contains(ext);
+
+          if (isAudio || isVideo) {
+            // Deduplicate by path
+            if (_allMedia.any((m) => m.path == path)) continue;
+
+            final fileName = path.split('/').last;
+            final folderName = entity.parent.path.split('/').last;
+            final id = 'manual_${path.hashCode}';
+            
+            final existing = storageService.getMedia(id);
+            String? artPath = existing?.artPath;
+
+            if (isVideo && artPath == null) {
+              final thumbFile = File('$thumbsPath/$id.jpg');
+              if (await thumbFile.exists()) {
+                artPath = thumbFile.path;
+              } else {
+                artPath = await compute(_generateVideoThumbnail, {
+                  'videoPath': path,
+                  'thumbPath': thumbFile.path,
+                });
+              }
+            }
+
+            _allMedia.add(MediaModel(
+              id: id,
+              title: fileName,
+              artist: isVideo ? 'Local Video' : 'Unknown Artist',
+              album: isVideo ? 'Videos' : 'Unknown Album',
+              path: path,
+              artPath: artPath,
+              durationMs: 0, 
+              isVideo: isVideo,
+              isFavorite: existing?.isFavorite ?? false,
+              playCount: existing?.playCount ?? 0,
+              lastPlayed: existing?.lastPlayed,
+              folder: folderName,
+            ));
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error crawling directory ${dir.path}: $e");
+    }
   }
 }

@@ -52,7 +52,7 @@ class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen> {
                               children: [
                                 Icon(
                                   _isAudio
-                                      ? Icons.music_note_outlined
+                                      ? Icons.music_note
                                       : Icons.videocam_outlined,
                                   size: 64,
                                   color: iconColor,

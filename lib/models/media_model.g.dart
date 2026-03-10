@@ -28,13 +28,14 @@ class MediaModelAdapter extends TypeAdapter<MediaModel> {
       playCount: fields[8] as int,
       lastPlayed: fields[9] as DateTime?,
       isFavorite: fields[10] as bool,
+      folder: fields[11] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, MediaModel obj) {
     writer
-      ..writeByte(11)
+      ..writeByte(12)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -56,7 +57,9 @@ class MediaModelAdapter extends TypeAdapter<MediaModel> {
       ..writeByte(9)
       ..write(obj.lastPlayed)
       ..writeByte(10)
-      ..write(obj.isFavorite);
+      ..write(obj.isFavorite)
+      ..writeByte(11)
+      ..write(obj.folder);
   }
 
   @override

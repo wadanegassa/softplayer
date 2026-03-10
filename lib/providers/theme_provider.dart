@@ -14,7 +14,7 @@ class ThemeProvider with ChangeNotifier {
 
   ThemeData get currentTheme {
     final bool isDark = _brightness == Brightness.dark;
-    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9); // Slate 100
+    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFF8FAFC); // Slate 50 (Premium Ice Blue)
     final surfaceColor = isDark ? const Color(0xFF15151A) : Colors.white;
 
     return ThemeData(
@@ -30,7 +30,7 @@ class ThemeProvider with ChangeNotifier {
         brightness: _brightness,
         primary: _primaryColor,
         surface: surfaceColor,
-        onSurface: isDark ? Colors.white : const Color(0xFF1E293B), // Slate 800
+        onSurface: isDark ? Colors.white : const Color(0xFF0F172A), // Slate 900 for better contrast
         secondary: isDark ? _primaryColor.withValues(alpha: 0.7) : _primaryColor.withValues(alpha: 0.8),
       ),
       appBarTheme: const AppBarTheme(

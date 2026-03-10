@@ -318,28 +318,18 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      IconButton(
-                        icon: Icon(
-                          Icons.shuffle,
-                          color: player.shuffleMode
-                              ? colorScheme.primary
-                              : textColor.withValues(alpha: 0.5),
-                        ),
-                        onPressed: () {
-                          Feedback.forTap(context);
-                          player.toggleShuffle();
-                        },
+                      _buildAnimatedIconButton(
+                        icon: Icons.shuffle,
+                        color: player.shuffleMode
+                            ? colorScheme.primary
+                            : textColor.withValues(alpha: 0.5),
+                        onPressed: () => player.toggleShuffle(),
                       ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.skip_previous_rounded,
-                          color: textColor,
-                          size: 40,
-                        ),
-                        onPressed: () {
-                          Feedback.forTap(context);
-                          player.skipToPrevious();
-                        },
+                      _buildAnimatedIconButton(
+                        icon: Icons.skip_previous_rounded,
+                        color: textColor,
+                        size: 40,
+                        onPressed: () => player.skipToPrevious(),
                       ),
                       GestureDetector(
                         onTap: () {
@@ -376,29 +366,20 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                         duration: 400.ms,
                         curve: Curves.elasticOut,
                       ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.skip_next_rounded,
-                          color: textColor,
-                          size: 40,
-                        ),
-                        onPressed: () {
-                          Feedback.forTap(context);
-                          player.skipToNext();
-                        },
+                      
+                      _buildAnimatedIconButton(
+                        icon: Icons.skip_next_rounded,
+                        color: textColor,
+                        size: 40,
+                        onPressed: () => player.skipToNext(),
                       ),
-                      IconButton(
-                        icon: Icon(
-                          _getRepeatIcon(player.repeatMode),
-                          color:
-                              player.repeatMode != AudioServiceRepeatMode.none
-                              ? colorScheme.primary
-                              : textColor.withValues(alpha: 0.5),
-                        ),
-                        onPressed: () {
-                          Feedback.forTap(context);
-                          player.toggleRepeat();
-                        },
+                      _buildAnimatedIconButton(
+                        icon: _getRepeatIcon(player.repeatMode),
+                        color:
+                            player.repeatMode != AudioServiceRepeatMode.none
+                            ? colorScheme.primary
+                            : textColor.withValues(alpha: 0.5),
+                        onPressed: () => player.toggleRepeat(),
                       ),
                     ],
                   ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.2),
@@ -416,6 +397,21 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   Widget _buildPlaceholder(BuildContext context) {
     final player = context.read<PlayerProvider>();
     return AudioBeatAnimation(size: 200, isPlaying: player.isPlaying);
+  }
+
+  Widget _buildAnimatedIconButton({
+    required IconData icon,
+    required Color color,
+    double size = 24,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      icon: Icon(icon, color: color, size: size),
+      onPressed: () {
+        Feedback.forTap(context);
+        onPressed();
+      },
+    );
   }
 
   String _formatDuration(Duration d) {

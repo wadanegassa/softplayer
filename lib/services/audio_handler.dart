@@ -186,13 +186,13 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
         MediaAction.setShuffleMode,
       },
       androidCompactActionIndices: const [0, 1, 2],
-      processingState: const {
+      processingState: {
         ProcessingState.idle: AudioProcessingState.idle,
         ProcessingState.loading: AudioProcessingState.loading,
         ProcessingState.buffering: AudioProcessingState.buffering,
         ProcessingState.ready: AudioProcessingState.ready,
         ProcessingState.completed: AudioProcessingState.completed,
-      }[_player.processingState]!,
+      }[_player.processingState] ?? AudioProcessingState.idle,
       playing: _player.playing,
       updatePosition: _player.position,
       bufferedPosition: _player.bufferedPosition,
@@ -201,11 +201,11 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
       shuffleMode: _player.shuffleModeEnabled
           ? AudioServiceShuffleMode.all
           : AudioServiceShuffleMode.none,
-      repeatMode: const {
+      repeatMode: {
         LoopMode.off: AudioServiceRepeatMode.none,
         LoopMode.one: AudioServiceRepeatMode.one,
         LoopMode.all: AudioServiceRepeatMode.all,
-      }[_player.loopMode]!,
+      }[_player.loopMode] ?? AudioServiceRepeatMode.none,
     );
   }
 }

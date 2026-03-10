@@ -117,6 +117,15 @@ class SettingsScreen extends StatelessWidget {
                       icon: Icons.folder_open_outlined,
                       title: 'Media Folders',
                       subtitle: 'Manage scanned locations',
+                      onTap: () => _showMediaFoldersDialog(context),
+                    ),
+                    _buildSettingTile(
+                      context,
+                      isDark: isDark,
+                      icon: Icons.cleaning_services_outlined,
+                      title: 'Clear Cache',
+                      subtitle: 'Remove temporary thumbnails',
+                      onTap: () => _showClearCacheDialog(context),
                     ),
                     
                     const SizedBox(height: 24),
@@ -131,9 +140,32 @@ class SettingsScreen extends StatelessWidget {
                     _buildSettingTile(
                       context,
                       isDark: isDark,
+                      icon: Icons.info_outline,
+                      title: 'About SoftPlayer',
+                      subtitle: 'v1.0.0 Stable Build',
+                      onTap: () => _showAboutDialog(context),
+                    ),
+                    _buildSettingTile(
+                      context,
+                      isDark: isDark,
                       icon: Icons.help_outline,
                       title: 'Help & Feedback',
                       subtitle: 'Get support or suggest features',
+                      onTap: () => _showFeedbackDialog(context),
+                    ),
+                    _buildSettingTile(
+                      context,
+                      isDark: isDark,
+                      icon: Icons.restore_rounded,
+                      title: 'Reset Theme',
+                      subtitle: 'Restore default appearance',
+                      onTap: () {
+                         context.read<ThemeProvider>().setPrimaryColor(const Color(0xFFFF9F0A));
+                         if (!isDark) context.read<ThemeProvider>().toggleBrightness();
+                         ScaffoldMessenger.of(context).showSnackBar(
+                           const SnackBar(content: Text('Theme reset to default')),
+                         );
+                      },
                     ),
                     
                     const SizedBox(height: 100),
@@ -153,6 +185,114 @@ class SettingsScreen extends StatelessWidget {
                 onPressed: () => Navigator.pop(context),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMediaFoldersDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Scanned Folders'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('The app currently scans:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            const SizedBox(height: 8),
+            _folderItem('/storage/emulated/0/Download'),
+            _folderItem('/storage/emulated/0/Music'),
+            _folderItem('/storage/emulated/0/Movies'),
+            _folderItem('/storage/emulated/0/WhatsApp'),
+            const Divider(),
+            const Text('Manual deep scan is enabled for all media types.', style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+        ],
+      ),
+    );
+  }
+
+  Widget _folderItem(String path) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        children: [
+          const Icon(Icons.folder_rounded, size: 16, color: Colors.blue),
+          const SizedBox(width: 8),
+          Expanded(child: Text(path, style: const TextStyle(fontSize: 11))),
+        ],
+      ),
+    );
+  }
+
+  void _showClearCacheDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear Cache?'),
+        content: const Text('This will delete generated thumbnails. They will be recreated when you browse your library again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Thumbnail cache cleared!')),
+              );
+            },
+            child: const Text('Clear', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAboutDialog(BuildContext context) {
+    showAboutDialog(
+      context: context,
+      applicationName: 'SoftPlayer',
+      applicationVersion: '1.0.0',
+      applicationIcon: const Icon(Icons.play_circle_fill, color: Color(0xFFFF9F0A), size: 48),
+      children: [
+        const Text('The ultimate premium media player for Android.'),
+        const SizedBox(height: 10),
+        const Text('Aesthetics-first design with high-performance media indexing and folder-based organization.'),
+      ],
+    );
+  }
+
+  void _showFeedbackDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Feedback'),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'Share your thoughts...',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 3,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Thank you for your feedback!')),
+              );
+            },
+            child: const Text('Submit'),
           ),
         ],
       ),

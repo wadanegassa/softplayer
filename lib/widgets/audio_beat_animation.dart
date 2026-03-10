@@ -88,7 +88,7 @@ class _AudioBeatAnimationState extends State<AudioBeatAnimation>
                     color: color.withValues(alpha: 0.1),
                   ),
                   child: Icon(
-                    Icons.music_note_rounded,
+                    Icons.music_note,
                     size: widget.size * 0.4,
                     color: color,
                   ),

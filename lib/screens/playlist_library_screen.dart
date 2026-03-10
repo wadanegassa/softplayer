@@ -55,7 +55,7 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen> {
                           children: [
                             Icon(
                               _isAudio
-                                  ? Icons.music_note_outlined
+                                  ? Icons.music_note
                                   : Icons.videocam_outlined,
                               size: 48,
                               color: colorScheme.onSurface.withValues(
