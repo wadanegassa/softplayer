@@ -839,7 +839,7 @@ class _HomeViewState extends State<HomeView> {
                       ? _buildEmptyState(
                           context,
                           'No audio found',
-                          Icons.graphic_eq_rounded,
+                          Icons.music_note_rounded,
                           () => widget.onNavigate(1),
                         )
                       : ListView.builder(

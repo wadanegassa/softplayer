@@ -220,7 +220,7 @@ class HomeMediaCard extends StatelessWidget {
       color: theme.colorScheme.primary.withValues(alpha: 0.1),
       child: Center(
         child: Icon(
-          media.isVideo ? Icons.movie_outlined : Icons.graphic_eq_rounded,
+          media.isVideo ? Icons.movie_outlined : Icons.music_note_rounded,
           color: theme.colorScheme.primary.withValues(alpha: 0.5),
           size: 48,
         ),
@@ -306,8 +306,8 @@ class HomePlaylistCard extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
-                      Icons.lyrics_rounded,
+                    child: Icon(
+                      isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
                       color: Colors.white,
                       size: 24,
                     ),

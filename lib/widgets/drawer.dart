@@ -65,7 +65,7 @@ class AppDrawer extends StatelessWidget {
                               ],
                             ),
                             child: Icon(
-                              currentMedia != null ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded,
+                              currentMedia != null ? Icons.music_note_rounded : Icons.play_arrow_rounded,
                               color: Colors.black,
                               size: 28,
                             ),
