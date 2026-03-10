@@ -246,83 +246,109 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
 
             if (_showControls) ...[
               // Top Bar
-              Positioned(
-                top: 40,
-                left: 10,
-                right: 10,
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        color: Colors.white,
-                      ),
-                      onPressed: () => Navigator.pop(context),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 300),
+                top: _showControls && !videoProvider.isLocked ? 0 : -100,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  child: Container(
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.of(context).padding.top + 6,
+                      bottom: 8,
                     ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            media.title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            media.artist,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
-                              fontSize: 12,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.8),
+                          Colors.transparent,
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(
-                        media.isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: media.isFavorite ? context.watch<ThemeProvider>().primaryColor : Colors.white,
-                      ),
-                      onPressed: () {
-                        context.read<PlaylistProvider>().toggleFavorite(media);
-                      },
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        _isLandscape
-                            ? Icons.fullscreen_exit
-                            : Icons.fullscreen,
-                        color: Colors.white,
-                      ),
-                      onPressed: _toggleOrientation,
-                    ),
-                    Selector<VideoPlayerProvider, bool>(
-                      selector: (_, provider) => provider.isLocked,
-                      builder: (context, isLocked, child) {
-                        return IconButton(
-                          icon: Icon(
-                            isLocked ? Icons.lock : Icons.lock_open,
-                            color: isLocked ? context.watch<ThemeProvider>().primaryColor : Colors.white,
+                    child: OrientationBuilder(
+                      builder: (context, orientation) {
+                        final isLandscape = orientation == Orientation.landscape;
+                        return Padding(
+                          padding: EdgeInsets.symmetric(horizontal: isLandscape ? 40 : 10),
+                          child: Row(
+                            children: [
+                              _buildAnimatedIconButton(
+                                icon: Icons.arrow_back_ios_new,
+                                color: Colors.white,
+                                onPressed: () => Navigator.pop(context),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      media.title,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: -0.5,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      "Local Video",
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.5),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              _buildAnimatedIconButton(
+                                icon: media.isFavorite ? Icons.favorite : Icons.favorite_border,
+                                color: media.isFavorite ? context.watch<ThemeProvider>().primaryColor : Colors.white,
+                                onPressed: () {
+                                  context.read<PlaylistProvider>().toggleFavorite(media);
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              _buildAnimatedIconButton(
+                                icon: _isLandscape
+                                    ? Icons.fullscreen_exit
+                                    : Icons.fullscreen,
+                                color: Colors.white,
+                                onPressed: _toggleOrientation,
+                              ),
+                              const SizedBox(width: 8),
+                              Selector<VideoPlayerProvider, bool>(
+                                selector: (_, provider) => provider.isLocked,
+                                builder: (context, isLocked, child) {
+                                  return _buildAnimatedIconButton(
+                                    icon: isLocked ? Icons.lock : Icons.lock_open,
+                                    color: isLocked ? context.watch<ThemeProvider>().primaryColor : Colors.white,
+                                    onPressed: () {
+                                      videoProvider.toggleLock();
+                                      if (!isLocked) { // Going into locked state
+                                        setState(() => _showControls = false);
+                                      } else {
+                                        _startHideTimer();
+                                      }
+                                    },
+                                  );
+                                },
+                              ),
+                            ],
                           ),
-                          onPressed: () {
-                            videoProvider.toggleLock();
-                            if (!isLocked) { // Going into locked state
-                              setState(() => _showControls = false);
-                            } else {
-                              _startHideTimer();
-                            }
-                          },
                         );
                       },
                     ),
-                  ],
+                  ),
                 ),
               ),
 
@@ -343,30 +369,40 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
               AnimatedOpacity(
                 opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 300),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Main Play/Pause (No Background)
-                      Row(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isLandscape = constraints.maxWidth > constraints.maxHeight;
+                    final screenHeight = constraints.maxHeight;
+                    final screenWidth = constraints.maxWidth;
+                    
+                    // Dynamic scaling based on screen size
+                    final scaleFactor = isLandscape 
+                        ? (screenHeight / 400).clamp(0.6, 1.2)
+                        : (screenWidth / 400).clamp(0.8, 1.2);
+                        
+                    final iconSize = (isLandscape ? 64.0 : 60.0) * scaleFactor;
+                    final playIconSize = (isLandscape ? 110.0 : 100.0) * scaleFactor;
+                    final spacing = (isLandscape ? 60.0 : 40.0) * scaleFactor;
+
+                    return Center(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          IconButton(
-                            icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 54),
+                          _buildAnimatedIconButton(
+                            icon: Icons.skip_previous_rounded,
+                            size: iconSize,
                             onPressed: () {
                               if(!_showControls) return;
                               videoProvider.skipToPrevious(playerProvider);
                               _startHideTimer();
                             },
-                          ).animate().scale(delay: 100.ms),
-                          const SizedBox(width: 30),
-                          IconButton(
-                            icon: AnimatedIcon(
-                              icon: AnimatedIcons.play_pause,
-                              progress: _playPauseController,
-                              color: Colors.white,
-                              size: 90,
-                            ),
+                          ),
+                          SizedBox(width: spacing),
+                          _buildAnimatedIconButton(
+                            isAnimatedIcon: true,
+                            animatedIcon: AnimatedIcons.play_pause,
+                            progress: _playPauseController,
+                            size: playIconSize,
                             onPressed: () {
                               if(!_showControls) {
                                 _toggleControls();
@@ -382,19 +418,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                               _startHideTimer();
                             },
                           ),
-                          const SizedBox(width: 30),
-                          IconButton(
-                            icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 54),
+                          SizedBox(width: spacing),
+                          _buildAnimatedIconButton(
+                            icon: Icons.skip_next_rounded,
+                            size: iconSize,
                             onPressed: () {
                               if(!_showControls) return;
                               videoProvider.skipToNext(playerProvider);
                               _startHideTimer();
                             },
-                          ).animate().scale(delay: 100.ms),
+                          ),
                         ],
                       ),
-                    ],
-                  ),
+                    );
+                  }
                 ),
               ),
 
@@ -402,127 +439,142 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
-                bottom: _showControls && !videoProvider.isLocked ? 25 : -150,
-                left: 20,
-                right: 20,
-                child: AnimatedOpacity(
-                  opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 300),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      VideoProgressIndicator(
-                        controller,
-                        allowScrubbing: true,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        colors: VideoProgressColors(
-                          playedColor: context.watch<ThemeProvider>().primaryColor,
-                          bufferedColor: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.2),
-                          backgroundColor: Colors.white12,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            ValueListenableBuilder(
-                              valueListenable: controller,
-                              builder: (context, VideoPlayerValue value, child) {
-                                return Text(
-                                  _formatDuration(value.position),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                );
-                              },
-                            ),
-                            ValueListenableBuilder(
-                              valueListenable: controller,
-                              builder: (context, VideoPlayerValue value, child) {
-                                return Text(
-                                  _formatDuration(value.duration),
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      // Secondary Circular Controls
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                bottom: _showControls && !videoProvider.isLocked 
+                    ? MediaQuery.of(context).padding.bottom + 32 
+                    : -250,
+                left: 0,
+                right: 0,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isLandscape = constraints.maxWidth > constraints.maxHeight;
+                    final sidePadding = isLandscape 
+                        ? (constraints.maxWidth * 0.1).clamp(40.0, 100.0)
+                        : 20.0;
+
+                    return Padding(
+                      padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Selector<VideoPlayerProvider, VideoRepeatMode>(
-                            selector: (_, provider) => provider.repeatMode,
-                            builder: (context, repeatMode, child) {
-                              return _buildCircularButton(
-                                icon: _getRepeatIcon(repeatMode),
-                                onPressed: videoProvider.toggleRepeat,
-                                isActive: repeatMode != VideoRepeatMode.none,
-                              );
-                            },
+                          RepaintBoundary(
+                            child: VideoProgressIndicator(
+                              controller,
+                              allowScrubbing: true,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              colors: VideoProgressColors(
+                                playedColor: context.watch<ThemeProvider>().primaryColor,
+                                bufferedColor: Colors.white24,
+                                backgroundColor: Colors.white10,
+                              ),
+                            ),
                           ),
-                          Selector<VideoPlayerProvider, bool>(
-                            selector: (_, provider) => provider.shuffleMode,
-                            builder: (context, shuffleMode, child) {
-                              return _buildCircularButton(
-                                icon: Icons.shuffle,
-                                onPressed: videoProvider.toggleShuffle,
-                                isActive: shuffleMode,
-                              );
-                            },
-                          ),
-                          Selector<VideoPlayerProvider, double>(
-                            selector: (_, provider) => provider.speed,
-                            builder: (context, speed, child) {
-                              return PopupMenuButton<double>(
-                                initialValue: speed,
-                                onSelected: (s) => videoProvider.setSpeed(s),
-                                itemBuilder: (context) => [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((s) => PopupMenuItem(
-                                  value: s,
-                                  child: Text("${s}x", style: const TextStyle(fontWeight: FontWeight.bold)),
-                                )).toList(),
-                                child: _buildCircularButton(
-                                  icon: Icons.speed,
-                                  onPressed: null, // Handled by PopupMenuButton
-                                  isActive: speed != 1.0,
-                                  label: "${speed}x",
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                ValueListenableBuilder(
+                                  valueListenable: controller,
+                                  builder: (context, VideoPlayerValue value, child) {
+                                    return Text(
+                                      _formatDuration(value.position),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'monospace',
+                                      ),
+                                    );
+                                  },
                                 ),
-                              );
-                            },
+                                ValueListenableBuilder(
+                                  valueListenable: controller,
+                                  builder: (context, VideoPlayerValue value, child) {
+                                    return Text(
+                                      _formatDuration(value.duration),
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.6),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        fontFamily: 'monospace',
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
-                          Selector<VideoPlayerProvider, int?>(
-                            selector: (_, provider) => provider.sleepTimerMinutes,
-                            builder: (context, sleepTimerMinutes, child) {
-                              return _buildCircularButton(
-                                icon: Icons.timer_outlined,
-                                onPressed: () => _showSleepTimerDialog(context),
-                                isActive: sleepTimerMinutes != null,
-                              );
-                            },
-                          ),
-                          _buildCircularButton(
-                            icon: Icons.aspect_ratio,
-                            onPressed: () {
-                              final modes = [BoxFit.contain, BoxFit.cover, BoxFit.fill];
-                              final next = modes[(modes.indexOf(videoProvider.aspectRatio) + 1) % modes.length];
-                              videoProvider.setAspectRatio(next);
-                            },
-                            isActive: false,
-                          ),
+                          const SizedBox(height: 8),
+                          // Secondary Circular Controls
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Selector<VideoPlayerProvider, VideoRepeatMode>(
+                                selector: (_, provider) => provider.repeatMode,
+                                builder: (context, repeatMode, child) {
+                                  return _buildCircularButton(
+                                    icon: _getRepeatIcon(repeatMode),
+                                    onPressed: videoProvider.toggleRepeat,
+                                    isActive: repeatMode != VideoRepeatMode.none,
+                                  );
+                                },
+                              ),
+                              Selector<VideoPlayerProvider, bool>(
+                                selector: (_, provider) => provider.shuffleMode,
+                                builder: (context, shuffleMode, child) {
+                                  return _buildCircularButton(
+                                    icon: Icons.shuffle,
+                                    onPressed: videoProvider.toggleShuffle,
+                                    isActive: shuffleMode,
+                                  );
+                                },
+                              ),
+                              Selector<VideoPlayerProvider, double>(
+                                selector: (_, provider) => provider.speed,
+                                builder: (context, speed, child) {
+                                  return PopupMenuButton<double>(
+                                    initialValue: speed,
+                                    offset: const Offset(0, -250),
+                                    onSelected: (s) => videoProvider.setSpeed(s),
+                                    itemBuilder: (context) => [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((s) => PopupMenuItem(
+                                      value: s,
+                                      child: Text("${s}x", style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    )).toList(),
+                                    child: _buildCircularButton(
+                                      icon: Icons.speed,
+                                      onPressed: null,
+                                      isActive: speed != 1.0,
+                                      label: "${speed}x",
+                                    ),
+                                  );
+                                },
+                              ),
+                              Selector<VideoPlayerProvider, int?>(
+                                selector: (_, provider) => provider.sleepTimerMinutes,
+                                builder: (context, sleepTimerMinutes, child) {
+                                  return _buildCircularButton(
+                                    icon: Icons.timer_outlined,
+                                    onPressed: () => _showSleepTimerDialog(context),
+                                    isActive: sleepTimerMinutes != null,
+                                  );
+                                },
+                              ),
+                              _buildCircularButton(
+                                icon: Icons.picture_in_picture_alt_rounded,
+                                onPressed: () {
+                                  final modes = [BoxFit.contain, BoxFit.cover, BoxFit.fill];
+                                  final next = modes[(modes.indexOf(videoProvider.aspectRatio) + 1) % modes.length];
+                                  videoProvider.setAspectRatio(next);
+                                },
+                                isActive: false,
+                              ),
+                            ],
+                          ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
                         ],
-                      ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
-                    ],
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -536,11 +588,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
                 child: Container(
                   width: 50,
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.6),
+                    color: Colors.black.withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(25), // Pill shape
                     border: Border.all(
-                      color: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.3),
-                      width: 1.5,
+                      color: context.watch<ThemeProvider>().primaryColor.withValues(alpha: 0.4),
+                      width: 1.0,
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -693,22 +745,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
             shape: BoxShape.circle,
             color: isActive ? theme.primaryColor.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.4),
             border: Border.all(
-              color: isActive ? theme.primaryColor.withValues(alpha: 0.6) : Colors.white24,
-              width: 1.5,
+              color: isActive ? theme.primaryColor.withValues(alpha: 0.5) : Colors.white12,
+              width: 1.0,
             ),
             boxShadow: isActive ? [
               BoxShadow(
-                color: theme.primaryColor.withValues(alpha: 0.3),
-                blurRadius: 15,
-                spreadRadius: 2,
-              )
-            ] : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.3),
-                blurRadius: 10,
+                color: theme.primaryColor.withValues(alpha: 0.2),
+                blurRadius: 12,
                 spreadRadius: 1,
               )
-            ],
+            ] : [],
           ),
           child: IconButton(
             icon: Icon(icon, color: isActive ? theme.primaryColor : Colors.white70, size: 22),
@@ -727,6 +773,31 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with SingleTicker
           ),
         ],
       ],
+    );
+  }
+
+  Widget _buildAnimatedIconButton({
+    IconData? icon,
+    AnimatedIconData? animatedIcon,
+    Animation<double>? progress,
+    bool isAnimatedIcon = false,
+    Color color = Colors.white,
+    double size = 24,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      icon: isAnimatedIcon
+          ? AnimatedIcon(
+              icon: animatedIcon!,
+              progress: progress!,
+              color: color,
+              size: size,
+            )
+          : Icon(icon, color: color, size: size),
+      onPressed: () {
+        Feedback.forTap(context);
+        onPressed();
+      },
     );
   }
 
