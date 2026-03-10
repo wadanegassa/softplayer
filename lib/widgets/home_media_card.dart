@@ -7,12 +7,21 @@ import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
+import '../providers/selection_provider.dart';
 import '../screens/playlist_library_screen.dart';
 
 class HomeMediaCard extends StatelessWidget {
   final MediaModel media;
+  final String? heroTag;
 
-  const HomeMediaCard({super.key, required this.media});
+  const HomeMediaCard({super.key, required this.media, this.heroTag});
+
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return h > 0 ? '$h:$m:$s' : '$m:$s';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,8 +31,16 @@ class HomeMediaCard extends StatelessWidget {
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.6);
 
+    final selectionProvider = context.watch<SelectionProvider>();
+    final isSelected = selectionProvider.isSelected(media.id);
+    final isSelectionMode = selectionProvider.isSelectionMode;
+
     return GestureDetector(
       onTap: () {
+        if (isSelectionMode) {
+          selectionProvider.toggleSelection(media.id);
+          return;
+        }
         if (media.isVideo) {
           context.read<VideoPlayerProvider>().playMedia(
             media,
@@ -41,21 +58,35 @@ class HomeMediaCard extends StatelessWidget {
           );
         }
       },
+      onLongPress: () {
+        if (!isSelectionMode) {
+          selectionProvider.enterSelectionMode(media.id);
+        }
+      },
       child: Container(
         width: 140,
         margin: const EdgeInsets.only(right: 16),
+        decoration: isSelected
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: theme.primaryColor.withValues(alpha: 0.1),
+              )
+            : null,
+        padding: isSelected ? const EdgeInsets.all(4) : EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Artwork
             Hero(
-              tag: 'home-art-${media.id}',
+              tag: heroTag ?? 'home-art-${media.id}',
               child: Container(
                 width: 140,
                 height: 140,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.1),
@@ -78,15 +109,79 @@ class HomeMediaCard extends StatelessWidget {
                             )
                           : _buildPlaceholder(context),
                       if (media.isVideo) ...[
-                        Container(color: Colors.black.withValues(alpha: 0.2)),
+                        // Dark scrim
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.5),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Play button overlay
                         Center(
-                          child: Icon(
-                            Icons.play_circle_fill,
-                            color: Colors.white.withValues(alpha: 0.8),
-                            size: 40,
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.8),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.play_arrow_rounded,
+                              color: Colors.black,
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                        // Duration badge
+                        Positioned(
+                          bottom: 8,
+                          right: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              _formatDuration(media.duration),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ),
                       ],
+                      if (isSelectionMode)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? theme.primaryColor
+                                  : Colors.black.withValues(alpha: 0.3),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: isSelected
+                                ? const Icon(
+                                    Icons.check,
+                                    size: 18,
+                                    color: Colors.white,
+                                  )
+                                : const SizedBox(width: 18, height: 18),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -109,10 +204,7 @@ class HomeMediaCard extends StatelessWidget {
             // Artist
             Text(
               media.artist,
-              style: TextStyle(
-                color: subColor,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: subColor, fontSize: 12),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -140,11 +232,13 @@ class HomeMediaCard extends StatelessWidget {
 class HomePlaylistCard extends StatelessWidget {
   final String playlistName;
   final int trackCount;
+  final bool isAudio;
 
   const HomePlaylistCard({
     super.key,
     required this.playlistName,
     required this.trackCount,
+    required this.isAudio,
   });
 
   @override
@@ -156,7 +250,10 @@ class HomePlaylistCard extends StatelessWidget {
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (context) => PlaylistDetailScreen(playlistName: playlistName),
+            builder: (context) => PlaylistDetailScreen(
+              playlistName: playlistName,
+              isAudio: isAudio,
+            ),
           ),
         );
       },
