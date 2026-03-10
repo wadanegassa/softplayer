@@ -37,6 +37,9 @@ class MediaModel extends HiveObject {
   @HiveField(10)
   bool isFavorite;
 
+  @HiveField(11)
+  final String? folder;
+
   MediaModel({
     required this.id,
     required this.title,
@@ -49,6 +52,7 @@ class MediaModel extends HiveObject {
     this.playCount = 0,
     this.lastPlayed,
     this.isFavorite = false,
+    this.folder,
   });
 
   Duration get duration => Duration(milliseconds: durationMs);
@@ -66,6 +70,7 @@ class MediaModel extends HiveObject {
       playCount: map['playCount'] as int? ?? 0,
       lastPlayed: map['lastPlayed'] != null ? DateTime.fromMillisecondsSinceEpoch(map['lastPlayed'] as int) : null,
       isFavorite: map['isFavorite'] as bool? ?? false,
+      folder: map['folder'] as String?,
     );
   }
 
@@ -82,6 +87,7 @@ class MediaModel extends HiveObject {
       'playCount': playCount,
       'lastPlayed': lastPlayed?.millisecondsSinceEpoch,
       'isFavorite': isFavorite,
+      'folder': folder,
     };
   }
 }
