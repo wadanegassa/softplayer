@@ -9,6 +9,7 @@ import '../widgets/mini_player.dart';
 import '../widgets/home_media_card.dart';
 import 'package:share_plus/share_plus.dart';
 import 'audio_library_screen.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../providers/selection_provider.dart';
 import '../models/media_model.dart';
 import 'video_library_screen.dart';
@@ -197,86 +198,68 @@ class _HomeScreenState extends State<HomeScreen> {
                                       value: 1,
                                       child: ListTile(
                                         leading: Icon(
-                                          Icons.settings_outlined,
+                                          Icons.shuffle_rounded,
                                           color: colorScheme.onSurface,
                                           size: 20,
                                         ),
-                                        title: Text('Settings'),
+                                        title: const Text('Shuffle All'),
                                       ),
                                     ),
                                     PopupMenuItem<int>(
                                       value: 2,
                                       child: ListTile(
                                         leading: Icon(
-                                          Icons.person,
+                                          Icons.palette_outlined,
                                           color: colorScheme.onSurface,
                                           size: 20,
                                         ),
-                                        title: Text('Profile'),
+                                        title: const Text('Accent Color'),
                                       ),
                                     ),
                                     PopupMenuItem<int>(
                                       value: 3,
                                       child: ListTile(
                                         leading: Icon(
-                                          Icons.notifications,
+                                          Icons.bar_chart_rounded,
                                           color: colorScheme.onSurface,
                                           size: 20,
                                         ),
-                                        title: Text('Notifications'),
+                                        title: const Text('Library Stats'),
                                       ),
                                     ),
                                     PopupMenuItem<int>(
                                       value: 4,
                                       child: ListTile(
                                         leading: Icon(
-                                          Icons.help_outline,
+                                          Icons.settings_outlined,
                                           color: colorScheme.onSurface,
                                           size: 20,
                                         ),
-                                        title: Text('Help & Feedback'),
+                                        title: const Text('Settings'),
                                       ),
                                     ),
-                                    // const PopupMenuDivider(),
                                   ],
-                              // What happens when user selects an item
-                              onSelected: (int value) {
-                                switch (value) {
-                                  case 1:
-                                    // Original action: open full Settings screen
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            const SettingsScreen(),
-                                      ),
-                                    );
-                                    break;
-                                  case 2:
-                                    // Example: go to profile
-                                    // Navigator.push(... ProfileScreen());
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Profile tapped'),
-                                      ),
-                                    );
-                                    break;
-                                  case 3:
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Notifications tapped'),
-                                      ),
-                                    );
-                                    break;
-                                  case 4:
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Help tapped'),
-                                      ),
-                                    );
-                                    break;
-                                }
-                              },
+                               onSelected: (int value) {
+                                  switch (value) {
+                                    case 1:
+                                      _shuffleAll(context);
+                                      break;
+                                    case 2:
+                                      _showColorPicker(context);
+                                      break;
+                                    case 3:
+                                      _showLibraryStats(context);
+                                      break;
+                                    case 4:
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => const SettingsScreen(),
+                                        ),
+                                      );
+                                      break;
+                                  }
+                                },
                             ),
                           ],
                         ),
@@ -361,7 +344,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: 'Home',
                 ),
                 BottomNavigationBarItem(
-                  icon: Icon(Icons.music_note_outlined),
+                  icon: Icon(Icons.music_note),
                   activeIcon: Icon(Icons.music_note),
                   label: 'Audio',
                 ),
@@ -562,6 +545,127 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  void _shuffleAll(BuildContext context) {
+    final playlist = context.read<PlaylistProvider>();
+    final player = context.read<PlayerProvider>();
+    final allAudio = playlist.audioMedia;
+    if (allAudio.isNotEmpty) {
+      final shuffled = List<MediaModel>.from(allAudio)..shuffle();
+      player.playMedia(shuffled.first, shuffled);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Shuffling entire library... 🔀')),
+      );
+    }
+  }
+
+  void _showColorPicker(BuildContext context) {
+    final themeProvider = context.read<ThemeProvider>();
+    final colors = [
+      const Color(0xFFFF9F0A), // Original Orange
+      const Color(0xFF2196F3), // Blue
+      const Color(0xFF9C27B0), // Purple
+      const Color(0xFF4CAF50), // Green
+      const Color(0xFFE91E63), // Pink
+      const Color(0xFF009688), // Teal
+      const Color(0xFFF44336), // Red
+    ];
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Accent Color'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: GridView.builder(
+            shrinkWrap: true,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+            ),
+            itemCount: colors.length,
+            itemBuilder: (context, index) {
+              return InkWell(
+                onTap: () {
+                  themeProvider.setPrimaryColor(colors[index]);
+                  Navigator.pop(context);
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: colors[index],
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: themeProvider.primaryColor == colors[index]
+                          ? Colors.white
+                          : Colors.transparent,
+                      width: 3,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showLibraryStats(BuildContext context) {
+    final playlist = context.read<PlaylistProvider>();
+    final audioCount = playlist.audioMedia.length;
+    final videoCount = playlist.videoMedia.length;
+    final favoriteCount = playlist.favorites.length;
+    final playlistCount = playlist.playlists.length;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Library Summary'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _statRow(context, Icons.graphic_eq_rounded, 'Total Songs', audioCount.toString()),
+            _statRow(context, Icons.videocam_rounded, 'Total Videos', videoCount.toString()),
+            _statRow(context, Icons.favorite_rounded, 'Favorites', favoriteCount.toString()),
+            _statRow(context, Icons.playlist_play_rounded, 'Playlists', playlistCount.toString()),
+            const Divider(),
+            const Padding(
+              padding: EdgeInsets.only(top: 8.0),
+              child: Text(
+                'Ultra-Modern SoftPlayer v1.0.0',
+                style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statRow(BuildContext context, IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: Theme.of(context).primaryColor),
+          const SizedBox(width: 12),
+          Text(label),
+          const Spacer(),
+          Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class HomeView extends StatefulWidget {
@@ -620,11 +724,14 @@ class _HomeViewState extends State<HomeView> {
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: 180,
-                  child: playlist.playlists.isEmpty
+                  child: (_isPlaylistAudio
+                              ? playlist.audioPlaylists
+                              : playlist.videoPlaylists)
+                          .isEmpty
                       ? _buildEmptyState(
                           context,
-                          'No playlists yet',
-                          Icons.queue_music_rounded,
+                          'No ${_isPlaylistAudio ? 'audio' : 'video'} playlists yet',
+                          Icons.playlist_add_rounded,
                           () => widget.onNavigate(3),
                         )
                       : ListView.builder(
@@ -720,6 +827,7 @@ class _HomeViewState extends State<HomeView> {
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
 
               _buildSectionHeader(
+                context,
                 'Your Audio',
                 textColor,
                 () => widget.onNavigate(1),
@@ -731,7 +839,7 @@ class _HomeViewState extends State<HomeView> {
                       ? _buildEmptyState(
                           context,
                           'No audio found',
-                          Icons.music_note_rounded,
+                          Icons.graphic_eq_rounded,
                           () => widget.onNavigate(1),
                         )
                       : ListView.builder(
@@ -755,6 +863,7 @@ class _HomeViewState extends State<HomeView> {
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
 
               _buildSectionHeader(
+                context,
                 'Your Videos',
                 textColor,
                 () => widget.onNavigate(2),
@@ -894,10 +1003,12 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Widget _buildSectionHeader(
+    BuildContext context,
     String title,
     Color textColor,
     VoidCallback onSeeAll,
   ) {
+    final theme = Theme.of(context);
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 16, 12),
@@ -905,14 +1016,30 @@ class _HomeViewState extends State<HomeView> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-                overflow: TextOverflow.ellipsis,
+              child: Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: theme.primaryColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -0.5,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 8),
@@ -945,36 +1072,52 @@ class _HomeViewState extends State<HomeView> {
     VoidCallback onTap,
   ) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest.withValues(
-            alpha: isDark ? 0.3 : 0.5,
+    return Center(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          decoration: BoxDecoration(
+            color: theme.brightness == Brightness.dark
+                ? Colors.white.withValues(alpha: 0.03)
+                : Colors.black.withValues(alpha: 0.02),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: theme.primaryColor.withValues(alpha: 0.1),
+            ),
           ),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colorScheme.outline.withValues(alpha: 0.1)),
-        ),
-        child: Center(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                color: colorScheme.onSurface.withValues(alpha: 0.3),
-                size: 32,
-              ),
-              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: theme.primaryColor.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: 32,
+                  color: theme.primaryColor.withValues(alpha: 0.7),
+                ),
+              ).animate(onPlay: (c) => c.repeat(reverse: true))
+               .scale(begin: const Offset(0.9, 0.9), end: const Offset(1.1, 1.1), duration: 2000.ms),
+              const SizedBox(height: 16),
               Text(
                 message,
                 style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.5),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Tap to create or explore',
+                style: TextStyle(
+                  color: theme.primaryColor.withValues(alpha: 0.5),
+                  fontSize: 12,
                 ),
               ),
             ],
