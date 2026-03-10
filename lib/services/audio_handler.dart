@@ -6,14 +6,20 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   final AudioPlayer _player = AudioPlayer();
   final _playlist = ConcatenatingAudioSource(children: []);
 
+  StreamSubscription<PlaybackState>? _playbackStateSubscription;
+
   SoftAudioHandler() {
     _init();
   }
 
   void _init() {
     initPlayer();
-    // Broadcast playback state
-    _player.playbackEventStream.map(_transformEvent).pipe(playbackState);
+    // Broadcast playback state safely using listen instead of pipe
+    _playbackStateSubscription = _player.playbackEventStream
+        .map(_transformEvent)
+        .listen((state) {
+      playbackState.add(state);
+    });
 
     // Watch for track changes
     _player.currentIndexStream.listen((index) {
@@ -103,6 +109,7 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> stop() async {
     await _player.stop();
+    await _playbackStateSubscription?.cancel();
     await super.stop();
   }
 
