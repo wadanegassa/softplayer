@@ -31,12 +31,16 @@ class HomeMediaCard extends StatelessWidget {
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.6);
 
-    final selectionProvider = context.watch<SelectionProvider>();
-    final isSelected = selectionProvider.isSelected(media.id);
-    final isSelectionMode = selectionProvider.isSelectionMode;
+    final isSelected = context.select<SelectionProvider, bool>(
+      (p) => p.isSelected(media.id),
+    );
+    final isSelectionMode = context.select<SelectionProvider, bool>(
+      (p) => p.isSelectionMode,
+    );
 
     return GestureDetector(
       onTap: () {
+        final selectionProvider = context.read<SelectionProvider>();
         if (isSelectionMode) {
           selectionProvider.toggleSelection(media.id);
           return;
@@ -60,7 +64,7 @@ class HomeMediaCard extends StatelessWidget {
       },
       onLongPress: () {
         if (!isSelectionMode) {
-          selectionProvider.enterSelectionMode(media.id);
+          context.read<SelectionProvider>().enterSelectionMode(media.id);
         }
       },
       child: Container(
@@ -84,13 +88,13 @@ class HomeMediaCard extends StatelessWidget {
                 height: 140,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
-                  color: colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.5,
+                  color: theme.colorScheme.surface.withValues(
+                    alpha: isDark ? 0.3 : 0.4,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.1),
-                      blurRadius: 10,
+                      color: Colors.black.withValues(alpha: isDark ? 0.1 : 0.05),
+                      blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
                   ],
@@ -104,6 +108,8 @@ class HomeMediaCard extends StatelessWidget {
                           ? Image.file(
                               File(media.artPath!),
                               fit: BoxFit.cover,
+                              cacheWidth: 300,
+                              cacheHeight: 300,
                               errorBuilder: (context, error, stackTrace) =>
                                   _buildPlaceholder(context),
                             )
@@ -266,19 +272,19 @@ class HomePlaylistCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              theme.primaryColor.withValues(alpha: isDark ? 0.4 : 0.9),
-              theme.primaryColor.withValues(alpha: isDark ? 0.2 : 0.6),
+              theme.primaryColor.withValues(alpha: isDark ? 0.25 : 0.6),
+              theme.primaryColor.withValues(alpha: isDark ? 0.15 : 0.45),
             ],
           ),
           boxShadow: [
             BoxShadow(
-              color: theme.primaryColor.withValues(alpha: isDark ? 0.1 : 0.3),
-              blurRadius: 12,
+              color: theme.primaryColor.withValues(alpha: isDark ? 0.05 : 0.2),
+              blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
           border: Border.all(
-            color: theme.primaryColor.withValues(alpha: isDark ? 0.3 : 0.2),
+            color: Colors.white.withValues(alpha: isDark ? 0.1 : 0.2),
             width: 1,
           ),
         ),

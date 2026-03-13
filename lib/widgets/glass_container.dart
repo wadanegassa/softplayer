@@ -14,7 +14,7 @@ class GlassContainer extends StatelessWidget {
     super.key,
     required this.child,
     this.borderRadius = 20,
-    this.blur = 10,
+    this.blur = 6,
     this.opacity = 0.1,
     this.padding = const EdgeInsets.all(16),
     this.width,
