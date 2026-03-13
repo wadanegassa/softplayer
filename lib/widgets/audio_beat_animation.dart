@@ -26,7 +26,7 @@ class _AudioBeatAnimationState extends State<AudioBeatAnimation>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3000),
+      duration: const Duration(milliseconds: 1000),
     );
     if (widget.isPlaying) {
       _controller.repeat();
@@ -55,48 +55,52 @@ class _AudioBeatAnimationState extends State<AudioBeatAnimation>
   Widget build(BuildContext context) {
     final color = widget.color ?? Theme.of(context).colorScheme.primary;
 
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: Size(widget.size, widget.size),
-            painter: _CircularVisualizerPainter(
-              animation: _controller,
-              color: color,
-              isPlaying: widget.isPlaying,
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: Size(widget.size, widget.size),
+              painter: _CircularVisualizerPainter(
+                animation: _controller,
+                color: color,
+                isPlaying: widget.isPlaying,
+              ),
             ),
-          ),
-          // Central icon with a subtle pulse
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) {
-              double scale = 1.0;
-              if (widget.isPlaying) {
-                scale =
-                    1.0 + (math.sin(_controller.value * 4 * math.pi) * 0.05);
-              }
-
-              return Transform.scale(
-                scale: scale,
-                child: Container(
-                  padding: EdgeInsets.all(widget.size * 0.1),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color.withValues(alpha: 0.1),
-                  ),
-                  child: Icon(
-                    Icons.music_note,
-                    size: widget.size * 0.4,
-                    color: color,
+            // Central icon with a subtle pulse
+            if (widget.isPlaying)
+              ScaleTransition(
+                scale: _controller.drive(
+                  Tween<double>(begin: 1.0, end: 1.12).chain(
+                    CurveTween(
+                      curve: const Interval(0.0, 0.5, curve: Curves.easeInOut),
+                    ),
                   ),
                 ),
-              );
-            },
-          ),
-        ],
+                child: _buildCentralIcon(color),
+              )
+            else
+              _buildCentralIcon(color),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCentralIcon(Color color) {
+    return Container(
+      padding: EdgeInsets.all(widget.size * 0.1),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: 0.1),
+      ),
+      child: Icon(
+        Icons.music_note,
+        size: widget.size * 0.4,
+        color: color,
       ),
     );
   }
@@ -116,85 +120,77 @@ class _CircularVisualizerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2.8;
-    final barCount = 64; 
-    final maxBarHeight = size.width / 8;
+    final radius = size.width * 0.35;
+    const barCount = 40; // Reduced from 80
+    final maxBarHeight = size.width * 0.15;
 
-    // Layer 1: Glow effect
+    // Layer 1: Glow effect - Simplified
     final glowPaint = Paint()
-      ..color = color.withValues(alpha: 0.2)
-      ..strokeWidth = 4.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8)
+      ..color = color.withValues(alpha: 0.1)
+      ..strokeWidth = 3.0
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4)
       ..strokeCap = StrokeCap.round;
 
     // Layer 2: Main bars
     final mainPaint = Paint()
       ..color = color
-      ..strokeWidth = 2.5
+      ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round;
 
-    for (int i = 0; i < barCount; i++) {
-      final angle = (i / barCount) * 2 * math.pi;
+    if (isPlaying) {
+      final cycle = animation.value * 2 * math.pi;
+      final beat = math.pow(math.sin(cycle), 4).toDouble();
 
-      double barHeight = 2.0;
+      for (int i = 0; i < barCount; i++) {
+        final angle = (i / barCount) * 2 * math.pi;
 
-      if (isPlaying) {
-        double wave1 = math.sin((angle * 2) + (animation.value * 2 * math.pi));
-        double wave2 = math.cos((angle * 5) - (animation.value * 4 * math.pi));
-        double wave3 = math.sin((angle * 3) + (animation.value * 1.5 * math.pi));
-        double combined = (wave1 + wave2 + wave3) / 3.0;
-        barHeight = (combined.abs() * maxBarHeight) + 2.0;
+        // High-energy rhythmic pattern - Simplified math
+        final combined = (math.sin((angle * 3) + cycle * 2) + 
+                         math.cos((angle * 5) - cycle * 3)) / 2.0;
+        
+        final barHeight = (combined.abs() * maxBarHeight * (0.3 + beat * 1.5)) + 2.0;
+
+        final cosA = math.cos(angle);
+        final sinA = math.sin(angle);
+
+        final startOffset = Offset(
+          center.dx + cosA * radius,
+          center.dy + sinA * radius,
+        );
+
+        final endOffset = Offset(
+          center.dx + cosA * (radius + barHeight),
+          center.dy + sinA * (radius + barHeight),
+        );
+
+        canvas.drawLine(startOffset, endOffset, glowPaint);
+        canvas.drawLine(startOffset, endOffset, mainPaint);
       }
-
-      final startOffset = Offset(
-        center.dx + math.cos(angle) * radius,
-        center.dy + math.sin(angle) * radius,
-      );
-
-      final endOffset = Offset(
-        center.dx + math.cos(angle) * (radius + barHeight),
-        center.dy + math.sin(angle) * (radius + barHeight),
-      );
-
-      // Draw glow
-      canvas.drawLine(startOffset, endOffset, glowPaint);
-      // Draw main bar
-      canvas.drawLine(startOffset, endOffset, mainPaint);
+    } else {
+      // Static state
+      for (int i = 0; i < barCount; i++) {
+        final angle = (i / barCount) * 2 * math.pi;
+        final startOffset = Offset(
+          center.dx + math.cos(angle) * radius,
+          center.dy + math.sin(angle) * radius,
+        );
+        final endOffset = Offset(
+          center.dx + math.cos(angle) * (radius + 2.0),
+          center.dy + math.sin(angle) * (radius + 2.0),
+        );
+        canvas.drawLine(startOffset, endOffset, mainPaint);
+      }
     }
 
-    // Inner secondary bars for complexity
-    final innerPaint = Paint()
-      ..color = color.withValues(alpha: 0.4)
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round;
-
-    for (int i = 0; i < barCount / 2; i++) {
-      final angle = (i / (barCount / 2)) * 2 * math.pi;
-      double innerHeight = 2.0;
-
-      if (isPlaying) {
-        double wave = math.sin((angle * 4) - (animation.value * 3 * math.pi));
-        innerHeight = (wave.abs() * (maxBarHeight / 2)) + 2.0;
-      }
-
-      final startOffset = Offset(
-        center.dx + math.cos(angle) * (radius - 5),
-        center.dy + math.sin(angle) * (radius - 5),
-      );
-
-      final endOffset = Offset(
-        center.dx + math.cos(angle) * (radius - 5 - innerHeight),
-        center.dy + math.sin(angle) * (radius - 5 - innerHeight),
-      );
-
-      canvas.drawLine(startOffset, endOffset, innerPaint);
-    }
-
-    final circlePaint = Paint()
-      ..color = color.withValues(alpha: 0.3)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-    canvas.drawCircle(center, radius, circlePaint);
+    // Inner detail
+    canvas.drawCircle(
+      center, 
+      radius, 
+      Paint()
+        ..color = color.withValues(alpha: 0.2)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.5
+    );
   }
 
   @override

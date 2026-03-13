@@ -36,9 +36,13 @@ void main() async {
     storageService: storageService,
   );
 
+  String? lastArtPath;
   playerProvider.addListener(() {
     final media = playerProvider.currentMedia;
-    themeProvider.updateThemeFromImage(media?.artPath);
+    if (media?.artPath != lastArtPath) {
+      lastArtPath = media?.artPath;
+      themeProvider.updateThemeFromImage(media?.artPath);
+    }
   });
 
   runApp(

@@ -4,6 +4,8 @@ import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/mini_player.dart';
+import '../models/media_model.dart';
+import 'dart:async';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -15,10 +17,12 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  Timer? _debounce;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _debounce?.cancel();
     super.dispose();
   }
 
@@ -100,7 +104,12 @@ class _SearchScreenState extends State<SearchScreen> {
                               ),
                             ),
                             onChanged: (value) {
-                              setState(() => _query = value);
+                              if (_debounce?.isActive ?? false) _debounce!.cancel();
+                              _debounce = Timer(const Duration(milliseconds: 300), () {
+                                if (mounted) {
+                                  setState(() => _query = value);
+                                }
+                              });
                             },
                           ),
                         ),
@@ -111,22 +120,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
                 // Search Results
                 Expanded(
-                  child: Consumer<PlaylistProvider>(
-                    builder: (context, playlist, child) {
-                      final results = _query.isEmpty
-                          ? []
-                          : playlist.allMedia
-                                .where(
-                                  (m) =>
-                                      m.title.toLowerCase().contains(
-                                        _query.toLowerCase(),
-                                      ) ||
-                                      m.artist.toLowerCase().contains(
-                                        _query.toLowerCase(),
-                                      ),
-                                )
-                                .toList();
-
+                  child: Selector<PlaylistProvider, List<MediaModel>>(
+                    selector: (context, playlist) => playlist.allMedia,
+                    builder: (context, allMedia, child) {
                       if (_query.isEmpty) {
                         return Center(
                           child: Column(
@@ -149,6 +145,12 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         );
                       }
+
+                      final lowerQuery = _query.toLowerCase();
+                      final results = allMedia.where((m) {
+                        return m.title.toLowerCase().contains(lowerQuery) ||
+                               m.artist.toLowerCase().contains(lowerQuery);
+                      }).toList();
 
                       if (results.isEmpty) {
                         return Center(
@@ -175,6 +177,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
                       return ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
+                        physics: const BouncingScrollPhysics(),
                         itemCount: results.length,
                         itemBuilder: (context, index) {
                           return MediaTile(media: results[index]);

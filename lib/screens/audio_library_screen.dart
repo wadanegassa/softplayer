@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
+import '../providers/theme_provider.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
 import '../models/media_model.dart';
@@ -13,9 +14,11 @@ class AudioLibraryScreen extends StatefulWidget {
 }
 
 class _AudioLibraryScreenState extends State<AudioLibraryScreen>
-    with SingleTickerProviderStateMixin {
-  bool _isGridView = false;
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   late TabController _tabController;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -31,6 +34,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
@@ -44,17 +48,20 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
           unselectedLabelColor: subColor,
           indicatorColor: theme.primaryColor,
           dividerColor: Colors.transparent,
+          isScrollable: true,
           tabs: const [
-            Tab(text: 'All Songs'),
             Tab(text: 'Folders'),
+            Tab(text: 'All Songs'),
           ],
+          // manage space between them
+          tabAlignment: TabAlignment.start,
         ),
         Expanded(
           child: TabBarView(
             controller: _tabController,
             children: [
-              _buildAllSongsTab(context, iconColor, subColor),
               _buildFoldersTab(context, iconColor, subColor),
+              _buildAllSongsTab(context, iconColor, subColor),
             ],
           ),
         ),
@@ -74,15 +81,17 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
           return _buildEmptyState(context, 'No audio files found', subColor);
         }
 
+        final isGridView = context.watch<ThemeProvider>().isGridView;
+
         return Column(
           children: [
-            _buildViewToggle(iconColor),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
-                child: _isGridView
+                child: isGridView
                     ? GridView.builder(
                         padding: const EdgeInsets.only(
+                          top: 16,
                           bottom: 100,
                           left: 16,
                           right: 16,
@@ -100,7 +109,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
                             MediaGridTile(media: audioList[index]),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 100),
+                        padding: const EdgeInsets.only(bottom: 100, top: 8),
                         physics: const AlwaysScrollableScrollPhysics(),
                         itemExtent: 84.0,
                         itemCount: audioList.length,
@@ -120,21 +129,14 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
     Color iconColor,
     Color subColor,
   ) {
-    return Selector<PlaylistProvider, Map<String, List<MediaModel>>>(
-      selector: (_, provider) {
-        final Map<String, List<MediaModel>> folders = {};
-        for (var media in provider.audioMedia) {
-          final folder = media.folder ?? 'Unknown';
-          folders.putIfAbsent(folder, () => []).add(media);
-        }
-        return folders;
-      },
-      builder: (context, folderMap, child) {
-        if (folderMap.isEmpty) {
+    return Selector<PlaylistProvider, List<String>>(
+      selector: (_, provider) => provider.audioFolderNames,
+      builder: (context, folderNames, child) {
+        if (folderNames.isEmpty) {
           return _buildEmptyState(context, 'No folders found', subColor);
         }
 
-        final folderNames = folderMap.keys.toList()..sort();
+        final folderMap = context.read<PlaylistProvider>().audioFolders;
 
         return RefreshIndicator(
           onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
@@ -176,24 +178,6 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
     );
   }
 
-  Widget _buildViewToggle(Color iconColor) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          IconButton(
-            icon: Icon(
-              _isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded,
-              color: iconColor,
-            ),
-            onPressed: () => setState(() => _isGridView = !_isGridView),
-            tooltip: _isGridView ? 'List View' : 'Grid View',
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildEmptyState(BuildContext context, String message, Color subColor) {
     return RefreshIndicator(

@@ -25,22 +25,6 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _CustomFabLocation extends FloatingActionButtonLocation {
-  final FloatingActionButtonLocation location;
-  final double offsetY;
-
-  const _CustomFabLocation(this.location, this.offsetY);
-
-  @override
-  Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {
-    final Offset standardOffset = location.getOffset(scaffoldGeometry);
-    return Offset(
-      standardOffset.dx,
-      standardOffset.dx == 0 ? standardOffset.dy : standardOffset.dy - offsetY,
-    );
-  }
-}
-
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   late final PageController _pageController;
@@ -59,7 +43,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onItemTapped(int index) {
     if (_selectedIndex == index) return;
-    setState(() => _selectedIndex = index);
     _pageController.animateToPage(
       index,
       duration: const Duration(milliseconds: 300),
@@ -92,14 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     
-    // Use select to prevent rebuilding the entire HomeScreen on minor playback changes
-    final bool isPlayerActive = context.select<PlayerProvider, bool>((p) => p.currentMedia != null) || 
-                                context.select<VideoPlayerProvider, bool>((v) => v.currentMedia != null);
-
-    final fabLocation = isPlayerActive
-        ? const _CustomFabLocation(FloatingActionButtonLocation.endFloat, 80)
-        : FloatingActionButtonLocation.endFloat;
-
+    // Use targeted Selectors instead of top-level select to prevent nuclear rebuilds
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
@@ -126,7 +102,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Builder(
-                          // Wrap with a Builder to get the correct context
                           builder: (context) {
                             return IconButton(
                               icon: Icon(
@@ -167,22 +142,39 @@ class _HomeScreenState extends State<HomeScreen> {
                               },
                             ),
 
+                            if (_selectedIndex != 0)
+                              Selector<ThemeProvider, bool>(
+                                selector: (_, tp) => tp.isGridView,
+                                builder: (context, isGridView, child) {
+                                  return IconButton(
+                                    icon: Icon(
+                                      isGridView
+                                          ? Icons.view_list_rounded
+                                          : Icons.grid_view_rounded,
+                                      color: colorScheme.onSurface,
+                                      size: 28,
+                                    ),
+                                    onPressed: () => context
+                                        .read<ThemeProvider>()
+                                        .toggleViewMode(),
+                                    tooltip: isGridView
+                                        ? 'List View'
+                                        : 'Grid View',
+                                  );
+                                },
+                              ),
+
                             PopupMenuButton<int>(
                               icon: Icon(
                                 Icons.more_vert,
                                 color: colorScheme.onSurface,
                                 size: 28,
                               ),
-                              // Optional: tooltip when long-pressed
                               tooltip: 'Settings & more',
-                              // Position the menu below the button (default is already good)
                               offset: const Offset(0, 50),
-                              // Shape / style (optional - matches modern look)
                               constraints: const BoxConstraints(
-                                minWidth:
-                                    240, // ← start here (default is ~200–220)
-                                maxWidth:
-                                    320, // optional: cap it so it doesn't go too wide on big screens
+                                minWidth: 240,
+                                maxWidth: 320,
                               ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -191,7 +183,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               elevation: 4,
                               iconColor: colorScheme.onSurface,
                               surfaceTintColor: colorScheme.surface,
-                              // The menu items
                               itemBuilder: (BuildContext context) =>
                                   <PopupMenuEntry<int>>[
                                     PopupMenuItem<int>(
@@ -267,7 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // Active Screen
+                  // Active Screen - PageView for sliding navigation as requested
                   Expanded(
                     child: PageView(
                       controller: _pageController,
@@ -281,12 +272,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // Mini Player
-            Consumer2<PlayerProvider, VideoPlayerProvider>(
-              builder: (context, player, video, child) {
-                if (player.currentMedia == null && video.currentMedia == null) {
-                  return const SizedBox.shrink();
-                }
+            // Mini Player - Targeted Selector to avoid broad rebuilds
+            Selector2<PlayerProvider, VideoPlayerProvider, bool>(
+              selector: (_, p, v) => p.currentMedia != null || v.currentMedia != null,
+              builder: (context, isActive, child) {
+                if (!isActive) return const SizedBox.shrink();
                 return const Positioned(
                   bottom: 15,
                   left: 20,
@@ -299,7 +289,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       drawer: const AppDrawer(),
-      floatingActionButtonLocation: fabLocation,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: _selectedIndex == 3
           ? FloatingActionButton(
               onPressed: () => showCreatePlaylistDialog(context),
@@ -312,58 +302,60 @@ class _HomeScreenState extends State<HomeScreen> {
           if (selection.isSelectionMode) {
             return _buildSelectionToolbar(context, selection);
           }
-          return Theme(
-            data: Theme.of(context).copyWith(
-              splashFactory: NoSplash.splashFactory,
-              highlightColor: Colors.transparent,
-            ),
-            child: BottomNavigationBar(
-              currentIndex: _selectedIndex,
-              onTap: _onItemTapped,
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: colorScheme.onSurface.withValues(alpha: 0.03),
-              selectedItemColor: theme.primaryColor,
-              unselectedItemColor: colorScheme.onSurface.withValues(
-                alpha: 0.54,
+          return RepaintBoundary(
+            child: Theme(
+              data: Theme.of(context).copyWith(
+                splashFactory: NoSplash.splashFactory,
+                highlightColor: Colors.transparent,
               ),
-              showSelectedLabels: true,
-              showUnselectedLabels: true,
-              selectedLabelStyle: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
+              child: BottomNavigationBar(
+                currentIndex: _selectedIndex,
+                onTap: _onItemTapped,
+                type: BottomNavigationBarType.fixed,
+                backgroundColor: colorScheme.onSurface.withValues(alpha: 0.03),
+                selectedItemColor: theme.primaryColor,
+                unselectedItemColor: colorScheme.onSurface.withValues(
+                  alpha: 0.54,
+                ),
+                showSelectedLabels: true,
+                showUnselectedLabels: true,
+                selectedLabelStyle: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.normal,
+                ),
+                elevation: 0,
+                items: const [
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.home_outlined),
+                    activeIcon: Icon(Icons.home_filled),
+                    label: 'Home',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.music_note),
+                    activeIcon: Icon(Icons.music_note),
+                    label: 'Audio',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.videocam_outlined),
+                    activeIcon: Icon(Icons.videocam),
+                    label: 'Video',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.playlist_play),
+                    activeIcon: Icon(Icons.playlist_play_outlined),
+                    label: 'Playlist',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.favorite_border),
+                    activeIcon: Icon(Icons.favorite),
+                    label: 'Favorite',
+                  ),
+                ],
               ),
-              unselectedLabelStyle: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.normal,
-              ),
-              elevation: 0,
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.home_outlined),
-                  activeIcon: Icon(Icons.home_filled),
-                  label: 'Home',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.music_note),
-                  activeIcon: Icon(Icons.music_note),
-                  label: 'Audio',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.videocam_outlined),
-                  activeIcon: Icon(Icons.videocam),
-                  label: 'Video',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.playlist_play),
-                  activeIcon: Icon(Icons.playlist_play_outlined),
-                  label: 'Playlist',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.favorite_border),
-                  activeIcon: Icon(Icons.favorite),
-                  label: 'Favorite',
-                ),
-              ],
             ),
           );
         },
@@ -684,223 +676,294 @@ class _HomeViewState extends State<HomeView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
+    final playlist = context.watch<PlaylistProvider>();
 
-    return Consumer<PlaylistProvider>(
-      builder: (context, playlist, child) {
-        return RefreshIndicator(
-          onRefresh: () => playlist.scanMedia(),
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Featured Playlists Section
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 16, 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Featured Playlists',
-                          style: TextStyle(
-                            color: textColor,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _buildPillToggle(
-                        'Audio',
-                        'Video',
-                        _isPlaylistAudio,
-                        (val) => setState(() => _isPlaylistAudio = val),
-                      ),
-                    ],
+    final hasPlaylists = playlist.audioPlaylists.isNotEmpty ||
+        playlist.videoPlaylists.isNotEmpty;
+    final hasFavorites = playlist.audioFavorites.isNotEmpty ||
+        playlist.videoFavorites.isNotEmpty;
+
+    // Logic for ordering:
+    // 1. Playlists (if exist)
+    // 2. Audios
+    // 3. Videos
+    // 4. Favorites (if exist, OR if playlists don't exist and favorites is first)
+    
+    // User requirement:
+    // if playlist or favorite created then first playlist then audios,videos,and favorites 
+    // if both are not created then audios,video 
+    // if only one of them are created like only favorite or only playlist then that specific is gonna be the first one 
+    // and the audios,videos will be following
+
+    List<Widget> sections = [];
+
+    // Adding Spacing at the top
+    sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+
+    if (hasPlaylists && hasFavorites) {
+      // Order: Playlists -> Audios -> Videos -> Favorites
+      sections.add(_buildPlaylistsSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+      sections.add(_buildAudiosSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+      sections.add(_buildVideosSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+      sections.add(_buildFavoritesSection(context, textColor));
+    } else if (hasPlaylists) {
+      // Order: Playlists -> Audios -> Videos
+      sections.add(_buildPlaylistsSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+      sections.add(_buildAudiosSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+      sections.add(_buildVideosSection(context, textColor));
+    } else if (hasFavorites) {
+      // Order: Favorites -> Audios -> Videos
+      sections.add(_buildFavoritesSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+      sections.add(_buildAudiosSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+      sections.add(_buildVideosSection(context, textColor));
+    } else {
+      // Order: Audios -> Videos
+      sections.add(_buildAudiosSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+      sections.add(_buildVideosSection(context, textColor));
+    }
+
+    sections.add(const SliverToBoxAdapter(child: SizedBox(height: 20)));
+
+    return RefreshIndicator(
+      onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
+      child: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: sections,
+      ),
+    );
+  }
+
+  Widget _buildFavoritesSection(BuildContext context, Color textColor) {
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 16, 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Your Favorites',
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 180,
-                  child: (_isPlaylistAudio
-                              ? playlist.audioPlaylists
-                              : playlist.videoPlaylists)
-                          .isEmpty
-                      ? _buildEmptyState(
-                          context,
-                          'No ${_isPlaylistAudio ? 'audio' : 'video'} playlists yet',
-                          Icons.playlist_add_rounded,
-                          () => widget.onNavigate(3),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: _isPlaylistAudio
-                              ? playlist.audioPlaylists.length
-                              : playlist.videoPlaylists.length,
-                          itemBuilder: (context, index) {
-                            final playlists = _isPlaylistAudio
-                                ? playlist.audioPlaylists
-                                : playlist.videoPlaylists;
-                            final name = playlists.keys.elementAt(index);
-                            final count = playlists[name]?.length ?? 0;
-                            return HomePlaylistCard(
-                              playlistName: name,
-                              trackCount: count,
-                              isAudio: _isPlaylistAudio,
-                            );
-                          },
-                        ),
+                const SizedBox(width: 8),
+                _buildPillToggle(
+                  'Audio',
+                  'Video',
+                  _isFavoriteAudio,
+                  (val) => setState(() => _isFavoriteAudio = val),
                 ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
-
-              // Your Favorites Section
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 16, 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Your Favorites',
-                          style: TextStyle(
-                            color: textColor,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _buildPillToggle(
-                        'Audio',
-                        'Video',
-                        _isFavoriteAudio,
-                        (val) => setState(() => _isFavoriteAudio = val),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 220,
-                  child:
-                      (_isFavoriteAudio
-                              ? playlist.audioFavorites
-                              : playlist.videoFavorites)
-                          .isEmpty
-                      ? _buildEmptyState(
-                          context,
-                          'No ${_isFavoriteAudio ? 'audio' : 'video'} favorites yet',
-                          Icons.favorite_rounded,
-                          () => widget.onNavigate(4),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount:
-                              (_isFavoriteAudio
-                                      ? playlist.audioFavorites
-                                      : playlist.videoFavorites)
-                                  .length,
-                          itemBuilder: (context, index) {
-                            final favorite = (_isFavoriteAudio
-                                ? playlist.audioFavorites
-                                : playlist.videoFavorites)[index];
-                            return HomeMediaCard(
-                              media: favorite,
-                              heroTag: 'fav-${favorite.id}',
-                            );
-                          },
-                        ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
-
-              _buildSectionHeader(
-                context,
-                'Your Audio',
-                textColor,
-                () => widget.onNavigate(1),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 220,
-                  child: playlist.audioMedia.isEmpty
-                      ? _buildEmptyState(
-                          context,
-                          'No audio found',
-                          Icons.music_note_rounded,
-                          () => widget.onNavigate(1),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: playlist.audioMedia.length > 15
-                              ? 15
-                              : playlist.audioMedia.length,
-                          itemBuilder: (context, index) {
-                            final media = playlist.audioMedia[index];
-                            return HomeMediaCard(
-                              media: media,
-                              heroTag: 'audio-${media.id}',
-                            );
-                          },
-                        ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
-
-              _buildSectionHeader(
-                context,
-                'Your Videos',
-                textColor,
-                () => widget.onNavigate(2),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 220,
-                  child: playlist.videoMedia.isEmpty
-                      ? _buildEmptyState(
-                          context,
-                          'No videos found',
-                          Icons.videocam_rounded,
-                          () => widget.onNavigate(2),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: playlist.videoMedia.length > 15
-                              ? 15
-                              : playlist.videoMedia.length,
-                          itemBuilder: (context, index) {
-                            final media = playlist.videoMedia[index];
-                            return HomeMediaCard(
-                              media: media,
-                              heroTag: 'video-${media.id}',
-                            );
-                          },
-                        ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 120)),
-            ],
+              ],
+            ),
           ),
-        );
-      },
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 220,
+            child: Selector<PlaylistProvider, List<MediaModel>>(
+              selector: (context, playlist) => _isFavoriteAudio
+                  ? playlist.audioFavorites
+                  : playlist.videoFavorites,
+              builder: (context, favorites, child) {
+                if (favorites.isEmpty) {
+                  return _buildEmptyState(
+                    context,
+                    'No ${_isFavoriteAudio ? 'audio' : 'video'} favorites yet',
+                    Icons.favorite_rounded,
+                    () => widget.onNavigate(4),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: favorites.length,
+                  itemBuilder: (context, index) {
+                    final favorite = favorites[index];
+                    return HomeMediaCard(
+                      media: favorite,
+                      heroTag: 'fav-${favorite.id}',
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAudiosSection(BuildContext context, Color textColor) {
+    return SliverMainAxisGroup(
+      slivers: [
+        _buildSectionHeader(
+          context,
+          'Your Audios',
+          textColor,
+          () => widget.onNavigate(1),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 220,
+            child: Selector<PlaylistProvider, List<MediaModel>>(
+              selector: (context, playlist) => playlist.audioMedia,
+              builder: (context, audioMedia, child) {
+                if (audioMedia.isEmpty) {
+                  return _buildEmptyState(
+                    context,
+                    'No audio found',
+                    Icons.music_note_rounded,
+                    () => widget.onNavigate(1),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: audioMedia.length > 15 ? 15 : audioMedia.length,
+                  itemBuilder: (context, index) {
+                    final media = audioMedia[index];
+                    return HomeMediaCard(
+                      media: media,
+                      heroTag: 'audio-${media.id}',
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVideosSection(BuildContext context, Color textColor) {
+    return SliverMainAxisGroup(
+      slivers: [
+        _buildSectionHeader(
+          context,
+          'Your Videos',
+          textColor,
+          () => widget.onNavigate(2),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 220,
+            child: Selector<PlaylistProvider, List<MediaModel>>(
+              selector: (context, playlist) => playlist.videoMedia,
+              builder: (context, videoMedia, child) {
+                if (videoMedia.isEmpty) {
+                  return _buildEmptyState(
+                    context,
+                    'No videos found',
+                    Icons.videocam_rounded,
+                    () => widget.onNavigate(2),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: videoMedia.length > 15 ? 15 : videoMedia.length,
+                  itemBuilder: (context, index) {
+                    final media = videoMedia[index];
+                    return HomeMediaCard(
+                      media: media,
+                      heroTag: 'video-${media.id}',
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPlaylistsSection(BuildContext context, Color textColor) {
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 16, 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Featured Playlists',
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _buildPillToggle(
+                  'Audio',
+                  'Video',
+                  _isPlaylistAudio,
+                  (val) => setState(() => _isPlaylistAudio = val),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 180,
+            child: Selector<PlaylistProvider, Map<String, List<String>>>(
+              selector: (context, playlist) => _isPlaylistAudio
+                  ? playlist.audioPlaylists
+                  : playlist.videoPlaylists,
+              builder: (context, playlists, child) {
+                if (playlists.isEmpty) {
+                  return _buildEmptyState(
+                    context,
+                    'No ${_isPlaylistAudio ? 'audio' : 'video'} playlists yet',
+                    Icons.playlist_add_rounded,
+                    () => widget.onNavigate(3),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: playlists.length,
+                  itemBuilder: (context, index) {
+                    final name = playlists.keys.elementAt(index);
+                    final count = playlists[name]?.length ?? 0;
+                    return HomePlaylistCard(
+                      playlistName: name,
+                      trackCount: count,
+                      isAudio: _isPlaylistAudio,
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 

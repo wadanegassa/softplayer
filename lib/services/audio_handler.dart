@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -23,9 +24,21 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
       _broadcastState();
     });
 
-    // Broadcast position periodically so the progress bar updates continuously
+    // Broadcast position only if significant (e.g., every 500ms or on seek)
+    // Actually, we don't need to broadcast position manually every tick if playbackState
+    // includes a timestamp and speed, audio_service can estimate position.
+    // But for UI accuracy, we'll throttle it.
     _player.positionStream.listen((position) {
-      _broadcastState();
+      if (!_player.playing) {
+        _broadcastState(); // Broadcast on seek while paused
+      }
+    });
+
+    // Use a periodic timer for state updates when playing to reduce message passing
+    Timer.periodic(const Duration(milliseconds: 500), (timer) {
+      if (_player.playing) {
+        _broadcastState();
+      }
     });
 
     // Watch for track changes
@@ -64,11 +77,24 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> updateQueue(List<MediaItem> queue) async {
+  Future<void> updateQueue(List<MediaItem> newQueue) async {
     try {
-      this.queue.add(queue);
+      // REDUNDANCY CHECK: Compare the new queue with the current one.
+      // Rebuilding a ConcatenatingAudioSource with hundreds of items is expensive.
+      if (queue.value.length == newQueue.length) {
+        bool isSame = true;
+        for (int i = 0; i < newQueue.length; i++) {
+          if (queue.value[i].id != newQueue[i].id) {
+            isSame = false;
+            break;
+          }
+        }
+        if (isSame) return; // Skip update if the queue is identical
+      }
+
+      queue.add(newQueue);
       await _playlist.clear();
-      final audioSources = queue.map(_createAudioSource).toList();
+      final audioSources = newQueue.map(_createAudioSource).toList();
       await _playlist.addAll(audioSources);
     } catch (e) {
       debugPrint("Error updating queue: $e");

@@ -25,11 +25,17 @@ class MediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final playerProvider = context.watch<PlayerProvider>();
-    final isPlaying = playerProvider.currentMedia?.id == media.id;
-    final selectionProvider = context.watch<SelectionProvider>();
-    final isSelected = selectionProvider.isSelected(media.id);
-    final isSelectionMode = selectionProvider.isSelectionMode;
+    final isPlaying = context.select<PlayerProvider, bool>(
+      (p) => p.currentMedia?.id == media.id,
+    );
+    final selectionProvider = context.read<SelectionProvider>();
+    final isSelected = context.select<SelectionProvider, bool>(
+      (s) => s.isSelected(media.id),
+    );
+    final isSelectionMode = context.select<SelectionProvider, bool>(
+      (s) => s.isSelectionMode,
+    );
+    final playerProvider = context.read<PlayerProvider>();
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -85,30 +91,14 @@ class MediaTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: isSelected
-            ? theme.primaryColor.withValues(alpha: isDark ? 0.08 : 0.12)
-            : (isDark ? colorScheme.surface : Colors.transparent),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: isDark 
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: theme.primaryColor.withValues(alpha: 0.03),
-                  blurRadius: 15,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-        border: Border.all(
-           color: isSelected
-              ? theme.primaryColor.withValues(alpha: 0.5)
-              : (isDark ? theme.dividerColor.withValues(alpha: 0.06) : theme.primaryColor.withValues(alpha: 0.1)),
-        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.02 : 0.01),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -145,19 +135,11 @@ class MediaTile extends StatelessWidget {
                   size: 20,
                 ),
               ),
-              // Selection overlay
-              if (isSelectionMode && isSelected)
-                Container(
-                  color: theme.primaryColor.withValues(alpha: 0.4),
-                  child: const Center(
-                    child: Icon(Icons.check, color: Colors.white, size: 24),
-                  ),
-                ),
             ],
           ),
         ),
       ),
-      selectedTileColor: Colors.transparent, // Handled by container
+      selectedTileColor: Colors.transparent, 
       title: Text(
         media.title,
         style: TextStyle(
@@ -236,49 +218,35 @@ class MediaTile extends StatelessWidget {
     bool isDark,
   ) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
       decoration: BoxDecoration(
-        color: isSelected
-            ? theme.primaryColor.withValues(alpha: isDark ? 0.08 : 0.12)
-            : (isDark ? colorScheme.surface : Colors.transparent),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: isDark 
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: theme.primaryColor.withValues(alpha: 0.03),
-                  blurRadius: 15,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-        border: Border.all(
-           color: isSelected
-              ? theme.primaryColor.withValues(alpha: 0.5)
-              : (isDark ? theme.dividerColor.withValues(alpha: 0.06) : theme.primaryColor.withValues(alpha: 0.1)),
-        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.02 : 0.01),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         leading: Hero(
           tag: 'tile-art-${media.id}',
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(100),
             child: Stack(
             alignment: Alignment.center,
             children: [
               media.artPath != null
                   ? Image.file(
                       File(media.artPath!),
-                      width: 80,
-                      height: 100,
+                      width: 60,
+                      height: 80,
                       fit: BoxFit.cover,
+                      cacheWidth: 200,
+                      cacheHeight: 250,
                       errorBuilder: (context, error, stackTrace) =>
                           _buildPlaceholder(context),
                     )
@@ -287,7 +255,7 @@ class MediaTile extends StatelessWidget {
           ),
         ),
       ),
-      selectedTileColor: Colors.transparent, // Handled by container
+      selectedTileColor: Colors.transparent, 
       title: Text(
         media.title,
         style: TextStyle(
@@ -347,17 +315,6 @@ class MediaTile extends StatelessWidget {
               ),
             )
           else
-            IconButton(
-              icon: const Icon(Icons.play_arrow_rounded),
-              color: subColor.withValues(alpha: 0.7),
-              onPressed: () {
-                context.read<VideoPlayerProvider>().stop();
-                context.read<PlayerProvider>().playMedia(
-                  media,
-                  context.read<PlaylistProvider>().audioMedia,
-                );
-              },
-            ),
           IconButton(
             icon: Icon(Icons.more_vert, color: subColor),
             onPressed: () => _showMediaOptions(context),
@@ -380,7 +337,8 @@ class MediaTile extends StatelessWidget {
           selectionProvider.enterSelectionMode(media.id);
         }
       },
-    ));
+    ),
+    );
   }
 
   void _playVideo(BuildContext context, PlayerProvider playerProvider) {
@@ -549,12 +507,12 @@ class MediaTile extends StatelessWidget {
   Widget _buildPlaceholder(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      width: 50,
-      height: 50,
-      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+      width: 80,
+      height: 80,
+      // color: theme.colorScheme.primary.withValues(alpha: 0.1),
       child: Icon(
         media.isVideo ? Icons.movie_outlined : Icons.music_note,
-        color: theme.colorScheme.primary.withValues(alpha: 0.4),
+        color: theme.colorScheme.primary.withValues(alpha: 0.8),
       ),
     );
   }

@@ -4,7 +4,20 @@ import 'package:audio_service/audio_service.dart';
 import '../models/media_model.dart';
 import '../services/storage_service.dart';
 import '../services/audio_handler.dart';
+import 'package:flutter/foundation.dart';
 import 'playlist_provider.dart';
+
+// Top-level function for background queue preparation
+List<MediaItem> _convertToMediaItems(List<Map<String, dynamic>> playlistMaps) {
+  return playlistMaps.map((map) => MediaItem(
+    id: map['path'] as String,
+    album: map['album'] as String,
+    title: map['title'] as String,
+    artist: map['artist'] as String,
+    duration: Duration(milliseconds: map['durationMs'] as int),
+    artUri: map['artPath'] != null ? Uri.file(map['artPath'] as String) : null,
+  )).toList();
+}
 
 class PlayerProvider with ChangeNotifier {
   final AudioHandler audioHandler;
@@ -21,6 +34,7 @@ class PlayerProvider with ChangeNotifier {
   double _speed = 1.0;
   double _volume = 1.0;
   DateTime? _sleepTimerEndTime;
+  String? _lastPlaylistId; // Track the current playlist ID/fingerprint
 
   MediaModel? get currentMedia => _currentMedia;
   bool get isPlaying => _isPlaying;
@@ -39,17 +53,14 @@ class PlayerProvider with ChangeNotifier {
   void _init() {
     audioHandler.mediaItem.listen((item) {
       if (item != null) {
-        _currentMedia = storageService.getAllMedia().firstWhere(
-          (m) => m.path == item.id,
-          orElse: () => MediaModel(
+        _currentMedia = storageService.getMediaByPath(item.id) ?? MediaModel(
             id: item.id,
             title: item.title,
             artist: item.artist ?? 'Unknown',
             album: item.album ?? 'Unknown',
             path: item.id,
             durationMs: item.duration?.inMilliseconds ?? 0,
-          ),
-        );
+          );
         _duration = item.duration ?? Duration.zero;
         notifyListeners();
       }
@@ -68,11 +79,19 @@ class PlayerProvider with ChangeNotifier {
     // Listen to continuous position updates
     AudioService.position.listen((position) {
       // Only update if playing, and to avoid extremely high rebuild rates,
-      // it's generally fine to rebuild for slider updates when position changes.
-      // AudioService.position stream emits frequently.
-      if (_isPlaying && position != _position) {
-        _position = position;
-        notifyListeners();
+      // notify listeners only when the second change is significant (e.g., every second).
+      // We use a local state check to avoid calling notifyListeners unnecessarily.
+      if (_isPlaying) {
+        if (position.inSeconds != _position.inSeconds) {
+          _position = position;
+          notifyListeners();
+        }
+      } else {
+        // Still update if not playing (e.g., seeking while paused)
+        if (position != _position) {
+          _position = position;
+          notifyListeners();
+        }
       }
     });
   }
@@ -174,22 +193,21 @@ class PlayerProvider with ChangeNotifier {
   Future<void> playMedia(MediaModel media, List<MediaModel> playlist) async {
     if (playlist.isEmpty) return;
 
-    final mediaItems = playlist
-        .map(
-          (m) => MediaItem(
-            id: m.path,
-            album: m.album,
-            title: m.title,
-            artist: m.artist,
-            duration: m.duration,
-            artUri: m.artPath != null ? Uri.file(m.artPath!) : null,
-          ),
-        )
-        .toList();
-
     try {
-      await audioHandler.updateQueue(mediaItems);
+      // Fingerprint the playlist to avoid redundant Isolate processing
+      // Usually, length + first item path + last item path is a very fast fingerprint.
+      final playlistId = "${playlist.length}_${playlist.first.path}_${playlist.last.path}";
+      
+      if (_lastPlaylistId != playlistId) {
+        // Offload conversion to background isolate ONLY if the playlist changed
+        // We convert to Maps because MediaModel (HiveObject) is not sendable across isolates
+        final playlistMaps = playlist.map((m) => m.toMap()).toList();
+        final mediaItems = await compute(_convertToMediaItems, playlistMaps);
+        await audioHandler.updateQueue(mediaItems);
+        _lastPlaylistId = playlistId;
+      }
 
+      // Fast index lookup in the handler's queue
       final index = playlist.indexWhere((m) => m.path == media.path);
       if (index != -1) {
         await audioHandler.skipToQueueItem(index);
@@ -198,6 +216,7 @@ class PlayerProvider with ChangeNotifier {
       }
     } catch (e) {
       debugPrint("Error in playMedia: $e");
+      _lastPlaylistId = null; // Reset on error
     }
   }
 }

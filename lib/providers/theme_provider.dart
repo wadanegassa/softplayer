@@ -7,10 +7,13 @@ class ThemeProvider with ChangeNotifier {
   Color _primaryColor = const Color(0xFFFF9F0A);
   Brightness _brightness = Brightness.dark;
   Color _dominantColor = const Color(0xFF1E1E1E);
+  String? _lastImagePath;
+  bool _isGridView = false;
 
   Color get primaryColor => _primaryColor;
   Brightness get brightness => _brightness;
   Color get dominantColor => _dominantColor;
+  bool get isGridView => _isGridView;
 
   ThemeData get currentTheme {
     final bool isDark = _brightness == Brightness.dark;
@@ -59,19 +62,40 @@ class ThemeProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void toggleViewMode() {
+    _isGridView = !_isGridView;
+    notifyListeners();
+  }
+
   Future<void> updateThemeFromImage(String? imagePath) async {
+    if (imagePath == _lastImagePath && imagePath != null) return;
+    _lastImagePath = imagePath;
+
     if (imagePath == null) {
-      _dominantColor = const Color(0xFF1E1E1E);
-      notifyListeners();
+      if (_dominantColor != const Color(0xFF1E1E1E)) {
+        _dominantColor = const Color(0xFF1E1E1E);
+        notifyListeners();
+      }
       return;
     }
 
     try {
+      // MASSIVE OPTIMIZATION: Resize image to 50x50 before processing.
+      // This reduces calculation complexity by orders of magnitude (e.g., 500x500 = 250k pixels vs 50x50 = 2.5k pixels).
       final palette = await PaletteGenerator.fromImageProvider(
-        FileImage(File(imagePath)),
+        ResizeImage(FileImage(File(imagePath)), width: 50, height: 50),
+        maximumColorCount: 10,
+        filters: [], // No filters for maximum speed
       );
-      _dominantColor = palette.dominantColor?.color ?? const Color(0xFF1E1E1E);
-      notifyListeners();
+      
+      final newColor = palette.dominantColor?.color ?? const Color(0xFF1E1E1E);
+      
+      // GUARD: Only notify if the color change is perceptible to avoid redundant UI rebuilds.
+      // Simple equality check is usually enough, but we could do more complex delta-E if needed.
+      if (newColor.value != _dominantColor.value) {
+        _dominantColor = newColor;
+        notifyListeners();
+      }
     } catch (e) {
       debugPrint("Error generating palette: $e");
     }

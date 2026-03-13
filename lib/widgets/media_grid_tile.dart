@@ -213,31 +213,6 @@ class MediaGridTile extends StatelessWidget {
                         ),
                       ),
 
-                    // "VIDEO" type badge (top-right)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.primaryColor.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'VIDEO',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ),
-                    ),
-
                     // Selection indicator (top-left)
                     if (selection.isSelectionMode)
                       Positioned(
@@ -373,7 +348,7 @@ class MediaGridTile extends StatelessWidget {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? colorScheme.surface : Colors.white.withValues(alpha: 0.7),
+          // color: isDark ? colorScheme.surface : Colors.white.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(20),
           boxShadow: isDark 
               ? [
