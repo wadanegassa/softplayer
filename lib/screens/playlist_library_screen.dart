@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
+import '../providers/theme_provider.dart';
+import '../models/media_model.dart';
 import '../widgets/media_tile.dart';
+import '../widgets/media_grid_tile.dart';
 import '../widgets/pill_toggle.dart';
 
 class PlaylistLibraryScreen extends StatefulWidget {
@@ -11,20 +14,25 @@ class PlaylistLibraryScreen extends StatefulWidget {
   State<PlaylistLibraryScreen> createState() => _PlaylistLibraryScreenState();
 }
 
-class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen> {
+class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
+    with AutomaticKeepAliveClientMixin {
   bool _isAudio = true;
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
-    final playlistProvider = context.watch<PlaylistProvider>();
+    super.build(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
-    final filteredPlaylists = _isAudio
-        ? playlistProvider.audioPlaylists
-        : playlistProvider.videoPlaylists;
+    final filteredPlaylists = context.select<PlaylistProvider, Map<String, List<String>>>(
+      (p) => _isAudio ? p.audioPlaylists : p.videoPlaylists,
+    );
+    final playlistProvider = context.read<PlaylistProvider>();
 
     return Column(
       children: [
@@ -72,57 +80,135 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen> {
                       ),
                     ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 100),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: filteredPlaylists.keys.length,
-                    itemBuilder: (context, index) {
-                      final playlistName = filteredPlaylists.keys.elementAt(
-                        index,
-                      );
-                      final items = filteredPlaylists[playlistName] ?? [];
-                      final itemsCount = items.length;
+                : context.watch<ThemeProvider>().isGridView
+                    ? GridView.builder(
+                        padding: const EdgeInsets.only(
+                            left: 16, right: 16, top: 0, bottom: 100),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 1.3,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
+                        itemCount: filteredPlaylists.keys.length,
+                        itemBuilder: (context, index) {
+                          final playlistName =
+                              filteredPlaylists.keys.elementAt(index);
+                          final items = filteredPlaylists[playlistName] ?? [];
+                          final itemsCount = items.length;
 
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 32,
-                          vertical: 4,
-                        ),
-                        leading: Container(
-                          width: 45,
-                          height: 45,
-                          decoration: BoxDecoration(
-                            color: theme.primaryColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.playlist_play,
-                            color: theme.primaryColor,
-                            size: 24,
-                          ),
-                        ),
-                        title: Text(
-                          playlistName,
-                          style: TextStyle(
-                            color: textColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        subtitle: Text(
-                          '$itemsCount ${_isAudio ? 'audio tracks' : 'videos'}',
-                          style: TextStyle(color: subColor, fontSize: 12),
-                        ),
-                        trailing: Icon(
-                          Icons.arrow_forward_ios,
-                          color: subColor.withValues(alpha: 0.3),
-                          size: 14,
-                        ),
-                        onTap: () =>
-                            _showPlaylistDetails(context, playlistName),
-                      );
-                    },
-                  ),
+                          return InkWell(
+                            onTap: () =>
+                                _showPlaylistDetails(context, playlistName),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: colorScheme.surface
+                                    .withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: colorScheme.onSurface
+                                      .withValues(alpha: 0.05),
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: 50,
+                                    height: 50,
+                                    decoration: BoxDecoration(
+                                      color: theme.primaryColor
+                                          .withValues(alpha: 0.1),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.playlist_play,
+                                      color: theme.primaryColor,
+                                      size: 28,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8.0),
+                                    child: Text(
+                                      playlistName,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: textColor,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '$itemsCount items',
+                                    style: TextStyle(
+                                        color: subColor, fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 100),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: filteredPlaylists.keys.length,
+                        itemBuilder: (context, index) {
+                          final playlistName = filteredPlaylists.keys.elementAt(
+                            index,
+                          );
+                          final items = filteredPlaylists[playlistName] ?? [];
+                          final itemsCount = items.length;
+
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 4,
+                            ),
+                            leading: Container(
+                              width: 45,
+                              height: 45,
+                              decoration: BoxDecoration(
+                                color: theme.primaryColor.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.playlist_play,
+                                color: theme.primaryColor,
+                                size: 24,
+                              ),
+                            ),
+                            title: Text(
+                              playlistName,
+                              style: TextStyle(
+                                color: textColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '$itemsCount ${_isAudio ? 'audio tracks' : 'videos'}',
+                              style: TextStyle(color: subColor, fontSize: 12),
+                            ),
+                            trailing: Icon(
+                              Icons.arrow_forward_ios,
+                              color: subColor.withValues(alpha: 0.3),
+                              size: 14,
+                            ),
+                            onTap: () =>
+                                _showPlaylistDetails(context, playlistName),
+                          );
+                        },
+                      ),
           ),
         ),
       ],
@@ -187,10 +273,9 @@ class PlaylistDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allItems = context.watch<PlaylistProvider>().getPlaylistMedia(
-      playlistName,
+    final playlist = context.select<PlaylistProvider, List<MediaModel>>(
+      (p) => p.getPlaylistMedia(playlistName).where((m) => m.isVideo == !isAudio).toList(),
     );
-    final playlist = allItems.where((m) => m.isVideo == !isAudio).toList();
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textColor = colorScheme.onSurface;
@@ -220,11 +305,27 @@ class PlaylistDetailScreen extends StatelessWidget {
                 style: TextStyle(color: subColor),
               ),
             )
-          : ListView.builder(
-              itemCount: playlist.length,
-              itemBuilder: (context, index) =>
-                  MediaTile(media: playlist[index], playlistName: playlistName),
-            ),
+          : context.watch<ThemeProvider>().isGridView
+              ? GridView.builder(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 0.85,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: playlist.length,
+                  itemBuilder: (context, index) => MediaGridTile(
+                    media: playlist[index],
+                    playlistName: playlistName,
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: playlist.length,
+                  itemBuilder: (context, index) => MediaTile(
+                      media: playlist[index], playlistName: playlistName),
+                ),
     );
   }
 }

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
+import '../providers/theme_provider.dart';
+import '../models/media_model.dart';
 import '../widgets/media_tile.dart';
+import '../widgets/media_grid_tile.dart';
 import '../widgets/pill_toggle.dart';
 
 class FavoriteLibraryScreen extends StatefulWidget {
@@ -11,11 +14,16 @@ class FavoriteLibraryScreen extends StatefulWidget {
   State<FavoriteLibraryScreen> createState() => _FavoriteLibraryScreenState();
 }
 
-class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen> {
+class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen>
+    with AutomaticKeepAliveClientMixin {
   bool _isAudio = true;
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
@@ -33,12 +41,12 @@ class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen> {
           ),
         ),
         Expanded(
-          child: Consumer<PlaylistProvider>(
-            builder: (context, playlist, child) {
-              final favorites = _isAudio
-                  ? playlist.audioFavorites
-                  : playlist.videoFavorites;
-
+          child: Selector<PlaylistProvider, List<MediaModel>>(
+            selector: (context, playlist) => _isAudio
+                ? playlist.audioFavorites
+                : playlist.videoFavorites,
+            builder: (context, favorites, child) {
+              final playlist = context.read<PlaylistProvider>();
               return RefreshIndicator(
                 onRefresh: () => playlist.scanMedia(),
                 child: favorites.isEmpty
@@ -67,13 +75,29 @@ class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen> {
                           ),
                         ),
                       )
-                    : ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 100),
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: favorites.length,
-                        itemBuilder: (context, index) =>
-                            MediaTile(media: favorites[index]),
-                      ),
+                    : context.watch<ThemeProvider>().isGridView
+                        ? GridView.builder(
+                            padding: const EdgeInsets.only(
+                                left: 16, right: 16, top: 0, bottom: 100),
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              childAspectRatio: 0.85,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                            ),
+                            itemCount: favorites.length,
+                            itemBuilder: (context, index) =>
+                                MediaGridTile(media: favorites[index]),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.only(bottom: 100),
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            itemCount: favorites.length,
+                            itemBuilder: (context, index) =>
+                                MediaTile(media: favorites[index]),
+                          ),
               );
             },
           ),

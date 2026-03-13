@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/playlist_provider.dart';
+import '../providers/theme_provider.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
 import '../models/media_model.dart';
@@ -13,9 +14,11 @@ class VideoLibraryScreen extends StatefulWidget {
 }
 
 class _VideoLibraryScreenState extends State<VideoLibraryScreen>
-    with SingleTickerProviderStateMixin {
-  bool _isGridView = false;
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   late TabController _tabController;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -31,6 +34,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
@@ -44,17 +48,19 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
           unselectedLabelColor: subColor,
           indicatorColor: theme.primaryColor,
           dividerColor: Colors.transparent,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           tabs: const [
-            Tab(text: 'All Videos'),
             Tab(text: 'Folders'),
+            Tab(text: 'All Videos'),
           ],
         ),
         Expanded(
           child: TabBarView(
             controller: _tabController,
             children: [
-              _buildAllVideosTab(context, iconColor, subColor),
               _buildFoldersTab(context, iconColor, subColor),
+              _buildAllVideosTab(context, iconColor, subColor),
             ],
           ),
         ),
@@ -74,15 +80,17 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
           return _buildEmptyState(context, 'No video files found', subColor);
         }
 
+        final isGridView = context.watch<ThemeProvider>().isGridView;
+
         return Column(
           children: [
-            _buildViewToggle(iconColor),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
-                child: _isGridView
+                child: isGridView
                     ? GridView.builder(
                         padding: const EdgeInsets.only(
+                          top: 16,
                           bottom: 100,
                           left: 16,
                           right: 16,
@@ -100,7 +108,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
                             MediaGridTile(media: videoList[index]),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 100),
+                        padding: const EdgeInsets.only(bottom: 100, top: 8),
                         physics: const AlwaysScrollableScrollPhysics(),
                         itemExtent: 84.0,
                         itemCount: videoList.length,
@@ -120,21 +128,14 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
     Color iconColor,
     Color subColor,
   ) {
-    return Selector<PlaylistProvider, Map<String, List<MediaModel>>>(
-      selector: (_, provider) {
-        final Map<String, List<MediaModel>> folders = {};
-        for (var media in provider.videoMedia) {
-          final folder = media.folder ?? 'Unknown';
-          folders.putIfAbsent(folder, () => []).add(media);
-        }
-        return folders;
-      },
-      builder: (context, folderMap, child) {
-        if (folderMap.isEmpty) {
+    return Selector<PlaylistProvider, List<String>>(
+      selector: (_, provider) => provider.videoFolderNames,
+      builder: (context, folderNames, child) {
+        if (folderNames.isEmpty) {
           return _buildEmptyState(context, 'No folders found', subColor);
         }
 
-        final folderNames = folderMap.keys.toList()..sort();
+        final folderMap = context.read<PlaylistProvider>().videoFolders;
 
         return RefreshIndicator(
           onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
@@ -176,24 +177,6 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
     );
   }
 
-  Widget _buildViewToggle(Color iconColor) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          IconButton(
-            icon: Icon(
-              _isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded,
-              color: iconColor,
-            ),
-            onPressed: () => setState(() => _isGridView = !_isGridView),
-            tooltip: _isGridView ? 'List View' : 'Grid View',
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildEmptyState(BuildContext context, String message, Color subColor) {
     return RefreshIndicator(
