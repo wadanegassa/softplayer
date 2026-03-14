@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:palette_generator/palette_generator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:io';
+import '../services/storage_service.dart';
 
 class ThemeProvider with ChangeNotifier {
   Color _primaryColor = const Color(0xFFFF9F0A);
@@ -9,6 +10,30 @@ class ThemeProvider with ChangeNotifier {
   Color _dominantColor = const Color(0xFF1E1E1E);
   String? _lastImagePath;
   bool _isGridView = false;
+  
+  final StorageService _storageService;
+
+  ThemeProvider(this._storageService) {
+    _loadSettings();
+  }
+
+  void _loadSettings() {
+    final savedColor = _storageService.getPrimaryColor();
+    if (savedColor != null) {
+      _primaryColor = Color(savedColor);
+    }
+
+    final savedTheme = _storageService.getThemeMode();
+    if (savedTheme != null) {
+      _brightness = savedTheme ? Brightness.dark : Brightness.light;
+    }
+
+    final savedGridView = _storageService.getGridView();
+    if (savedGridView != null) {
+      _isGridView = savedGridView;
+    }
+    notifyListeners();
+  }
 
   Color get primaryColor => _primaryColor;
   Brightness get brightness => _brightness;
@@ -54,16 +79,19 @@ class ThemeProvider with ChangeNotifier {
 
   void toggleBrightness() {
     _brightness = _brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+    _storageService.setThemeMode(_brightness == Brightness.dark);
     notifyListeners();
   }
 
   void setPrimaryColor(Color color) {
     _primaryColor = color;
+    _storageService.setPrimaryColor(color.toARGB32());
     notifyListeners();
   }
 
   void toggleViewMode() {
     _isGridView = !_isGridView;
+    _storageService.setGridView(_isGridView);
     notifyListeners();
   }
 
@@ -92,7 +120,7 @@ class ThemeProvider with ChangeNotifier {
       
       // GUARD: Only notify if the color change is perceptible to avoid redundant UI rebuilds.
       // Simple equality check is usually enough, but we could do more complex delta-E if needed.
-      if (newColor.value != _dominantColor.value) {
+      if (newColor.toARGB32() != _dominantColor.toARGB32()) {
         _dominantColor = newColor;
         notifyListeners();
       }
