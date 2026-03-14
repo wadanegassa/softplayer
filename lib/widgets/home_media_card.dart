@@ -9,6 +9,7 @@ import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
 import '../providers/selection_provider.dart';
 import '../screens/playlist_library_screen.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class HomeMediaCard extends StatelessWidget {
   final MediaModel media;
@@ -237,20 +238,39 @@ class HomeMediaCard extends StatelessWidget {
 
 class HomePlaylistCard extends StatelessWidget {
   final String playlistName;
-  final int trackCount;
   final bool isAudio;
 
   const HomePlaylistCard({
     super.key,
     required this.playlistName,
-    required this.trackCount,
     required this.isAudio,
   });
+
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return h > 0 ? '${h}h ${m}m' : '${m}m ${s}s';
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final playlistProvider = context.watch<PlaylistProvider>();
+    final mediaList = playlistProvider.getPlaylistMedia(playlistName);
+    final validMedia = mediaList.where((m) => m.isVideo == !isAudio).toList();
+    final realTrackCount = validMedia.length;
+
+    int totalMs = 0;
+    for (final m in validMedia) {
+      totalMs += m.durationMs;
+    }
+    final duration = Duration(milliseconds: totalMs);
+
+    // Take first 4 items for collage
+    final collageMedia = validMedia.take(4).toList();
 
     return GestureDetector(
       onTap: () {
@@ -264,90 +284,337 @@ class HomePlaylistCard extends StatelessWidget {
         );
       },
       child: Container(
-        width: 160,
-        margin: const EdgeInsets.only(right: 16),
+        width: 200,
+        margin: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              theme.primaryColor.withValues(alpha: isDark ? 0.25 : 0.6),
-              theme.primaryColor.withValues(alpha: isDark ? 0.15 : 0.45),
-            ],
-          ),
+          borderRadius: BorderRadius.circular(28),
+          color: colorScheme.surface,
           boxShadow: [
             BoxShadow(
-              color: theme.primaryColor.withValues(alpha: isDark ? 0.05 : 0.2),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
             ),
           ],
           border: Border.all(
-            color: Colors.white.withValues(alpha: isDark ? 0.1 : 0.2),
+            color: colorScheme.onSurface.withValues(alpha: 0.05),
             width: 1,
           ),
         ),
-        child: Stack(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Decorative background icon
-            Positioned(
-              right: -20,
-              bottom: -20,
-              child: Icon(
-                Icons.graphic_eq_rounded,
-                size: 100,
-                color: Colors.white.withValues(alpha: 0.1),
+            // Collage Cover
+            Container(
+              height: 140,
+              width: 200,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                color: theme.primaryColor.withValues(alpha: 0.1),
+              ),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                child: collageMedia.isEmpty
+                    ? Center(
+                        child: Icon(
+                          isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+                          color: theme.primaryColor.withValues(alpha: 0.3),
+                          size: 40,
+                        ),
+                      )
+                    : GridView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                        ),
+                        itemCount: 4,
+                        itemBuilder: (context, index) {
+                          if (index >= collageMedia.length) {
+                            return Container(
+                              color: theme.primaryColor.withValues(alpha: 0.05 * (index + 1)),
+                            );
+                          }
+                          final media = collageMedia[index];
+                          return media.artPath != null
+                              ? Image.file(
+                                  File(media.artPath!),
+                                  fit: BoxFit.cover,
+                                )
+                              : Container(
+                                  color: theme.primaryColor.withValues(alpha: 0.1),
+                                  child: Icon(
+                                    isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+                                    color: theme.primaryColor.withValues(alpha: 0.2),
+                                    size: 16,
+                                  ),
+                                );
+                        },
+                      ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        playlistName,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
+            
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          playlistName,
+                          style: TextStyle(
+                            color: colorScheme.onSurface,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -0.3,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$trackCount tracks',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          fontSize: 12,
+                        const SizedBox(height: 4),
+                        Text(
+                          '$realTrackCount items • ${_formatDuration(duration)}',
+                          style: TextStyle(
+                            color: colorScheme.onSurface.withValues(alpha: 0.5),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Material(
+                          color: theme.primaryColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: () {
+                              if (mediaList.isNotEmpty) {
+                                if (isAudio) {
+                                  context.read<PlayerProvider>().playMedia(mediaList.first, mediaList);
+                                } else {
+                                  context.read<VideoPlayerProvider>().playMedia(
+                                    mediaList.first,
+                                    context.read<PlayerProvider>(),
+                                  );
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
+                                  );
+                                }
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Icon(
+                                Icons.play_arrow_rounded,
+                                color: theme.primaryColor,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
       ),
-    );
+    ).animate().fadeIn(duration: 400.ms).slideX(begin: 0.2, end: 0);
+  }
+}
+
+class HomeFavoritesOverviewCard extends StatelessWidget {
+  final bool isAudio;
+
+  const HomeFavoritesOverviewCard({
+    super.key,
+    required this.isAudio,
+  });
+
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return h > 0 ? '${h}h ${m}m' : '${m}m ${s}s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final playlistProvider = context.watch<PlaylistProvider>();
+    final favorites = isAudio ? playlistProvider.audioFavorites : playlistProvider.videoFavorites;
+    final duration = playlistProvider.getTotalFavoritesDuration(isAudio);
+    
+    // Take first 4 items for collage
+    final collageMedia = favorites.take(4).toList();
+
+    return GestureDetector(
+      onTap: () {
+        // Handled by the Home screen navigation if needed, 
+        // but this card also shows the summary.
+      },
+      child: Container(
+        width: 200,
+        margin: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              theme.primaryColor.withValues(alpha: isDark ? 0.2 : 0.4),
+              theme.primaryColor.withValues(alpha: isDark ? 0.1 : 0.2),
+            ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: theme.primaryColor.withValues(alpha: isDark ? 0.1 : 0.2),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.1),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Collage Cover
+            Container(
+              height: 140,
+              width: 200,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                color: Colors.black.withValues(alpha: 0.1),
+              ),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                child: collageMedia.isEmpty
+                    ? const Center(
+                        child: Icon(
+                          Icons.favorite_rounded,
+                          color: Colors.white,
+                          size: 40,
+                        ),
+                      )
+                    : GridView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                        ),
+                        itemCount: 4,
+                        itemBuilder: (context, index) {
+                          if (index >= collageMedia.length) {
+                            return Container(
+                              color: Colors.white.withValues(alpha: 0.05 * (index + 1)),
+                            );
+                          }
+                          final media = collageMedia[index];
+                          return media.artPath != null
+                              ? Image.file(
+                                  File(media.artPath!),
+                                  fit: BoxFit.cover,
+                                )
+                              : Container(
+                                  color: Colors.white.withValues(alpha: 0.1),
+                                  child: Icon(
+                                    isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                    size: 16,
+                                  ),
+                                );
+                        },
+                      ),
+              ),
+            ),
+            
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Your Favorites',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -0.3,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${favorites.length} items • ${_formatDuration(duration)}',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Material(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: () {
+                              if (favorites.isNotEmpty) {
+                                if (isAudio) {
+                                  context.read<PlayerProvider>().playMedia(favorites.first, favorites);
+                                } else {
+                                  context.read<VideoPlayerProvider>().playMedia(
+                                    favorites.first,
+                                    context.read<PlayerProvider>(),
+                                  );
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
+                                  );
+                                }
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: const Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Icon(
+                                Icons.play_arrow_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().fadeIn(duration: 400.ms).slideX(begin: 0.2, end: 0);
   }
 }

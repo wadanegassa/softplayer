@@ -6,6 +6,7 @@ import '../providers/theme_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/mini_video_player.dart';
 import '../widgets/home_media_card.dart';
 import 'package:share_plus/share_plus.dart';
 import 'audio_library_screen.dart';
@@ -141,6 +142,37 @@ class _HomeScreenState extends State<HomeScreen> {
                                 );
                               },
                             ),
+                            if (_selectedIndex == 1 || _selectedIndex == 2)
+                              Consumer<PlaylistProvider>(
+                                builder: (context, playlist, child) {
+                                  return PopupMenuButton<SortMode>(
+                                    icon: Icon(
+                                      Icons.sort_rounded,
+                                      color: colorScheme.onSurface,
+                                      size: 28,
+                                    ),
+                                    onSelected: (mode) => playlist.sortMode = mode,
+                                    itemBuilder: (context) => [
+                                      const PopupMenuItem(
+                                        value: SortMode.alphabetical,
+                                        child: Text('Alphabetical'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: SortMode.recent,
+                                        child: Text('Recently Added'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: SortMode.size,
+                                        child: Text('File Size'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: SortMode.duration,
+                                        child: Text('Duration'),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
 
                             if (_selectedIndex != 0)
                               Selector<ThemeProvider, bool>(
@@ -274,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // Mini Player - Targeted Selector to avoid broad rebuilds
             Selector2<PlayerProvider, VideoPlayerProvider, bool>(
-              selector: (_, p, v) => p.currentMedia != null || v.currentMedia != null,
+              selector: (_, p, v) => (p.currentMedia != null || v.currentMedia != null) && !v.isMiniPlayer,
               builder: (context, isActive, child) {
                 if (!isActive) return const SizedBox.shrink();
                 return const Positioned(
@@ -285,16 +317,27 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
+
+            // Mini Video Player Overlay
+            const MiniVideoPlayer(),
           ],
         ),
       ),
       drawer: const AppDrawer(),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: _selectedIndex == 3
-          ? FloatingActionButton(
-              onPressed: () => showCreatePlaylistDialog(context),
-              backgroundColor: theme.primaryColor,
-              child: const Icon(Icons.add, color: Colors.white),
+          ? Selector2<PlayerProvider, VideoPlayerProvider, bool>(
+              selector: (_, p, v) => (p.currentMedia != null || v.currentMedia != null) && !v.isMiniPlayer,
+              builder: (context, hasMiniPlayer, child) {
+                return Padding(
+                  padding: EdgeInsets.only(bottom: hasMiniPlayer ? 60.0 : 0.0),
+                  child: FloatingActionButton(
+                    onPressed: () => showCreatePlaylistDialog(context, initialIsAudio: true),
+                    backgroundColor: theme.primaryColor,
+                    child: const Icon(Icons.add, color: Colors.white),
+                  ),
+                );
+              },
             )
           : null,
       bottomNavigationBar: Consumer<SelectionProvider>(
@@ -490,7 +533,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: const Text('Create New Playlist'),
                 onTap: () {
                   Navigator.pop(context);
-                  showCreatePlaylistDialog(context);
+                  showCreatePlaylistDialog(context, initialIsAudio: context.read<PlaylistProvider>().audioPlaylists.isNotEmpty || context.read<PlaylistProvider>().audioMedia.isNotEmpty);
                 },
               ),
             ],
@@ -673,6 +716,21 @@ class _HomeViewState extends State<HomeView> {
   bool _isFavoriteAudio = true;
 
   @override
+  void initState() {
+    super.initState();
+    // Smart default: If only video playlists or favorites exist, set toggle to video
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final playlist = context.read<PlaylistProvider>();
+      if (playlist.audioPlaylists.isEmpty && playlist.videoPlaylists.isNotEmpty) {
+        setState(() => _isPlaylistAudio = false);
+      }
+      if (playlist.audioFavorites.isEmpty && playlist.videoFavorites.isNotEmpty) {
+        setState(() => _isFavoriteAudio = false);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
@@ -683,52 +741,25 @@ class _HomeViewState extends State<HomeView> {
     final hasFavorites = playlist.audioFavorites.isNotEmpty ||
         playlist.videoFavorites.isNotEmpty;
 
-    // Logic for ordering:
-    // 1. Playlists (if exist)
-    // 2. Audios
-    // 3. Videos
-    // 4. Favorites (if exist, OR if playlists don't exist and favorites is first)
-    
-    // User requirement:
-    // if playlist or favorite created then first playlist then audios,videos,and favorites 
-    // if both are not created then audios,video 
-    // if only one of them are created like only favorite or only playlist then that specific is gonna be the first one 
-    // and the audios,videos will be following
-
     List<Widget> sections = [];
 
     // Adding Spacing at the top
     sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
 
-    if (hasPlaylists && hasFavorites) {
-      // Order: Playlists -> Audios -> Videos -> Favorites
+    // Dynamic ordering: Playlists -> Favorites -> Audios -> Videos
+    if (hasPlaylists) {
       sections.add(_buildPlaylistsSection(context, textColor));
       sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-      sections.add(_buildAudiosSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-      sections.add(_buildVideosSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-      sections.add(_buildFavoritesSection(context, textColor));
-    } else if (hasPlaylists) {
-      // Order: Playlists -> Audios -> Videos
-      sections.add(_buildPlaylistsSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-      sections.add(_buildAudiosSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-      sections.add(_buildVideosSection(context, textColor));
-    } else if (hasFavorites) {
-      // Order: Favorites -> Audios -> Videos
-      sections.add(_buildFavoritesSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-      sections.add(_buildAudiosSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-      sections.add(_buildVideosSection(context, textColor));
-    } else {
-      // Order: Audios -> Videos
-      sections.add(_buildAudiosSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-      sections.add(_buildVideosSection(context, textColor));
     }
+    
+    if (hasFavorites) {
+      sections.add(_buildFavoritesSection(context, textColor));
+      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+    }
+
+    sections.add(_buildAudiosSection(context, textColor));
+    sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+    sections.add(_buildVideosSection(context, textColor));
 
     sections.add(const SliverToBoxAdapter(child: SizedBox(height: 20)));
 
@@ -774,7 +805,7 @@ class _HomeViewState extends State<HomeView> {
         ),
         SliverToBoxAdapter(
           child: SizedBox(
-            height: 220,
+            height: 250,
             child: Selector<PlaylistProvider, List<MediaModel>>(
               selector: (context, playlist) => _isFavoriteAudio
                   ? playlist.audioFavorites
@@ -792,9 +823,12 @@ class _HomeViewState extends State<HomeView> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
-                  itemCount: favorites.length,
+                  itemCount: favorites.length + 1,
                   itemBuilder: (context, index) {
-                    final favorite = favorites[index];
+                    if (index == 0) {
+                      return HomeFavoritesOverviewCard(isAudio: _isFavoriteAudio);
+                    }
+                    final favorite = favorites[index - 1];
                     return HomeMediaCard(
                       media: favorite,
                       heroTag: 'fav-${favorite.id}',
@@ -930,7 +964,7 @@ class _HomeViewState extends State<HomeView> {
         ),
         SliverToBoxAdapter(
           child: SizedBox(
-            height: 180,
+            height: 250,
             child: Selector<PlaylistProvider, Map<String, List<String>>>(
               selector: (context, playlist) => _isPlaylistAudio
                   ? playlist.audioPlaylists
@@ -951,10 +985,8 @@ class _HomeViewState extends State<HomeView> {
                   itemCount: playlists.length,
                   itemBuilder: (context, index) {
                     final name = playlists.keys.elementAt(index);
-                    final count = playlists[name]?.length ?? 0;
                     return HomePlaylistCard(
                       playlistName: name,
-                      trackCount: count,
                       isAudio: _isPlaylistAudio,
                     );
                   },

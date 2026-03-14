@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import '../models/media_model.dart';
 import '../services/storage_service.dart';
 import '../services/audio_handler.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:flutter/foundation.dart';
 import 'playlist_provider.dart';
 
@@ -34,7 +35,9 @@ class PlayerProvider with ChangeNotifier {
   double _speed = 1.0;
   double _volume = 1.0;
   DateTime? _sleepTimerEndTime;
-  String? _lastPlaylistId; // Track the current playlist ID/fingerprint
+  String? _lastPlaylistId;
+  bool _equalizerEnabled = false;
+  List<AndroidEqualizerBand> _equalizerBands = [];
 
   MediaModel? get currentMedia => _currentMedia;
   bool get isPlaying => _isPlaying;
@@ -45,6 +48,8 @@ class PlayerProvider with ChangeNotifier {
   double get speed => _speed;
   double get volume => _volume;
   Duration? get sleepTimerRemaining => _sleepTimerEndTime?.difference(DateTime.now());
+  bool get equalizerEnabled => _equalizerEnabled;
+  List<AndroidEqualizerBand> get equalizerBands => _equalizerBands;
 
   PlayerProvider({required this.audioHandler, required this.storageService}) {
     _init();
@@ -94,6 +99,16 @@ class PlayerProvider with ChangeNotifier {
         }
       }
     });
+
+    _initEqualizer();
+  }
+
+  Future<void> _initEqualizer() async {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      _equalizerEnabled = await _softAudioHandler.equalizer.enabled;
+      _equalizerBands = (await _softAudioHandler.equalizer.parameters).bands;
+      notifyListeners();
+    }
   }
 
   Future<void> play() => audioHandler.play();
@@ -188,6 +203,17 @@ class PlayerProvider with ChangeNotifier {
         ? AudioServiceShuffleMode.none
         : AudioServiceShuffleMode.all;
     await audioHandler.setShuffleMode(newMode);
+  }
+
+  Future<void> toggleEqualizer(bool enabled) async {
+    _equalizerEnabled = enabled;
+    await _softAudioHandler.setEqualizerEnabled(enabled);
+    notifyListeners();
+  }
+
+  Future<void> setBandGain(int index, double gain) async {
+    await _softAudioHandler.setEqualizerBandGain(index, gain);
+    notifyListeners();
   }
 
   Future<void> playMedia(MediaModel media, List<MediaModel> playlist) async {

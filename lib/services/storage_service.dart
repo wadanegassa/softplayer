@@ -6,11 +6,13 @@ class StorageService {
   static const String mediaBoxName = 'media';
   static const String recentBoxName = 'recent';
   static const String playlistsBoxName = 'playlists';
+  static const String playlistsMetadataBoxName = 'playlists_metadata';
 
   late Box _settingsBox;
   late Box<MediaModel> _mediaBox;
   late Box<String> _recentBox;
   late Box<List<String>> _playlistsBox;
+  late Box<bool> _playlistsMetadataBox;
 
   bool _initialized = false;
   final Map<String, MediaModel> _mediaCache = {};
@@ -27,6 +29,7 @@ class StorageService {
     _mediaBox = await Hive.openBox<MediaModel>(mediaBoxName);
     _recentBox = await Hive.openBox<String>(recentBoxName);
     _playlistsBox = await Hive.openBox<List<String>>(playlistsBoxName);
+    _playlistsMetadataBox = await Hive.openBox<bool>(playlistsMetadataBoxName);
 
     // Warm up the cache
     _mediaCache.clear();
@@ -47,6 +50,18 @@ class StorageService {
   Future<void> setLastTimestamp(int ms) async =>
       await _settingsBox.put('lastTimestamp', ms);
   int getLastTimestamp() => _settingsBox.get('lastTimestamp', defaultValue: 0);
+
+  Future<void> setPrimaryColor(int colorValue) async =>
+      await _settingsBox.put('primaryColor', colorValue);
+  int? getPrimaryColor() => _settingsBox.get('primaryColor');
+
+  Future<void> setThemeMode(bool isDark) async =>
+      await _settingsBox.put('isDarkTheme', isDark);
+  bool? getThemeMode() => _settingsBox.get('isDarkTheme');
+
+  Future<void> setGridView(bool isGrid) async =>
+      await _settingsBox.put('isGridView', isGrid);
+  bool? getGridView() => _settingsBox.get('isGridView');
 
   // Media (Metadata cache)
   Future<void> saveMedia(MediaModel media) async {
@@ -109,19 +124,24 @@ class StorageService {
     return ids.map((id) => _mediaCache[id]).whereType<MediaModel>().toList();
   }
 
-  // Smart Playlists
   // Playlists
   Map<String, List<String>> getAllPlaylists() =>
       Map<String, List<String>>.from(_playlistsBox.toMap());
 
-  Future<void> createPlaylist(String name) async {
+  Map<String, bool> getAllPlaylistsMetadata() =>
+      Map<String, bool>.from(_playlistsMetadataBox.toMap());
+
+  Future<void> createPlaylist(String name, bool isAudio) async {
     if (!_playlistsBox.containsKey(name)) {
       await _playlistsBox.put(name, []);
+      await _playlistsMetadataBox.put(name, isAudio);
     }
   }
 
-  Future<void> deletePlaylist(String name) async =>
-      await _playlistsBox.delete(name);
+  Future<void> deletePlaylist(String name) async {
+    await _playlistsBox.delete(name);
+    await _playlistsMetadataBox.delete(name);
+  }
 
   Future<void> addToPlaylist(String playlistName, String mediaId) async {
     final list = _playlistsBox.get(playlistName) ?? [];

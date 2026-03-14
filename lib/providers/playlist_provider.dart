@@ -9,6 +9,8 @@ import 'package:flutter/foundation.dart';
 import '../models/media_model.dart';
 import '../services/storage_service.dart';
 
+enum SortMode { alphabetical, recent, size, duration }
+
 // Top-level function for Isolate offloading
 Future<String?> _generateVideoThumbnail(Map<String, dynamic> args) async {
   final String videoPath = args['videoPath'];
@@ -30,8 +32,6 @@ Future<String?> _generateVideoThumbnail(Map<String, dynamic> args) async {
   }
   return null;
 }
-
-
 
 // Background processor for audio media - Returns Maps for safe Isolate transfer
 List<Map<String, dynamic>> _processAudioBatch(Map<String, dynamic> args) {
@@ -68,8 +68,8 @@ List<Map<String, dynamic>> _processAudioBatch(Map<String, dynamic> args) {
       'isVideo': false,
       'isFavorite': existing?['isFavorite'] ?? false,
       'playCount': existing?['playCount'] ?? 0,
-      'lastPlayed': existing?['lastPlayed'] != null ? DateTime.parse(existing!['lastPlayed']).millisecondsSinceEpoch : null,
       'folder': folderName,
+      'size': songMap['_size'] ?? songMap['size'] ?? 0,
     };
   }).toList();
 }
@@ -101,8 +101,9 @@ List<Map<String, dynamic>> _processVideoBatch(Map<String, dynamic> args) {
       'isVideo': true,
       'isFavorite': existing?['isFavorite'] ?? false,
       'playCount': existing?['playCount'] ?? 0,
-      'lastPlayed': existing?['lastPlayed'],
+      'lastPlayed': existing?['lastPlayed'] != null ? DateTime.parse(existing!['lastPlayed']).millisecondsSinceEpoch : null,
       'folder': videoMap['folder'] ?? 'Unknown',
+      'size': videoMap['size'] ?? 0,
     };
   }).toList();
 }
@@ -132,6 +133,7 @@ List<Map<String, String>> _findMediaFiles(Map<String, dynamic> args) {
               'ext': ext,
               'name': filePath.split('/').last,
               'folder': entity.parent.path.split('/').last,
+              'size': entity.lengthSync().toString(),
             });
           }
         }
@@ -153,6 +155,7 @@ class PlaylistProvider with ChangeNotifier {
   List<MediaModel> _videoFavorites = [];
 
   Map<String, List<String>> _playlists = {};
+  Map<String, bool> _playlistsMetadata = {};
   Map<String, List<String>> _audioPlaylists = {};
   Map<String, List<String>> _videoPlaylists = {};
   Map<String, List<MediaModel>> _audioFolders = {};
@@ -190,6 +193,14 @@ class PlaylistProvider with ChangeNotifier {
   List<String> get videoFolderNames => _videoFolderNames;
 
   bool get isScanning => _isScanning;
+  SortMode _sortMode = SortMode.alphabetical;
+
+  SortMode get sortMode => _sortMode;
+  set sortMode(SortMode mode) {
+    if (_sortMode == mode) return;
+    _sortMode = mode;
+    _updateFilteredLists();
+  }
 
   PlaylistProvider({required this.storageService}) {
     _loadFromStorage();
@@ -199,31 +210,56 @@ class PlaylistProvider with ChangeNotifier {
   Future<void> _updateFilteredLists() async {
     // Perform filtering and grouping on the main thread.
     // O(N) filtering of ~2000-5000 items is negligible (< 10ms).
-    // Avoiding 'compute' here eliminates complex serialization jitter.
     
-    _audioMedia = List.unmodifiable(_allMedia.where((m) => !m.isVideo));
-    _videoMedia = List.unmodifiable(_allMedia.where((m) => m.isVideo));
-    _favorites = List.unmodifiable(_allMedia.where((m) => m.isFavorite));
+    // Create a copy to sort
+    List<MediaModel> sortedMedia = List.from(_allMedia);
+    
+    if (_sortMode == SortMode.alphabetical) {
+      sortedMedia.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    } else if (_sortMode == SortMode.recent) {
+      // Sort by lastPlayed if available, otherwise stay as is (already reversed sometimes)
+      sortedMedia.sort((a, b) {
+        if (a.lastPlayed == null && b.lastPlayed == null) return 0;
+        if (a.lastPlayed == null) return 1;
+        if (b.lastPlayed == null) return -1;
+        return b.lastPlayed!.compareTo(a.lastPlayed!);
+      });
+    } else if (_sortMode == SortMode.size) {
+      sortedMedia.sort((a, b) => b.size.compareTo(a.size));
+    } else if (_sortMode == SortMode.duration) {
+      sortedMedia.sort((a, b) => b.durationMs.compareTo(a.durationMs));
+    }
+
+    _audioMedia = List.unmodifiable(sortedMedia.where((m) => !m.isVideo));
+    _videoMedia = List.unmodifiable(sortedMedia.where((m) => m.isVideo));
+    _favorites = List.unmodifiable(sortedMedia.where((m) => m.isFavorite));
     _audioFavorites = List.unmodifiable(_audioMedia.where((m) => m.isFavorite));
     _videoFavorites = List.unmodifiable(_videoMedia.where((m) => m.isFavorite));
 
     final Map<String, List<MediaModel>> audioFoldersMap = {};
+    final List<String> audioOrder = [];
     for (var media in _audioMedia) {
       final folder = media.folder ?? 'Unknown';
+      if (!audioFoldersMap.containsKey(folder)) {
+        audioOrder.add(folder);
+      }
       audioFoldersMap.putIfAbsent(folder, () => []).add(media);
     }
     _audioFolders = audioFoldersMap;
+    _audioFolderNames = audioOrder;
 
     final Map<String, List<MediaModel>> videoFoldersMap = {};
+    final List<String> videoOrder = [];
     for (var media in _videoMedia) {
       final folder = media.folder ?? 'Unknown';
+      if (!videoFoldersMap.containsKey(folder)) {
+        videoOrder.add(folder);
+      }
       videoFoldersMap.putIfAbsent(folder, () => []).add(media);
     }
     _videoFolders = videoFoldersMap;
+    _videoFolderNames = videoOrder;
 
-    _audioFolderNames = List.unmodifiable(audioFoldersMap.keys.toList()..sort());
-    _videoFolderNames = List.unmodifiable(videoFoldersMap.keys.toList()..sort());
-    
     _updateFilteredPlaylists();
     notifyListeners();
   }
@@ -233,23 +269,12 @@ class PlaylistProvider with ChangeNotifier {
     final Map<String, List<String>> videoResults = {};
 
     _playlists.forEach((name, ids) {
-      bool hasAudio = false;
-      bool hasVideo = false;
-
-      for (final id in ids) {
-        final media = storageService.getMedia(id);
-        if (media != null) {
-          if (media.isVideo) {
-            hasVideo = true;
-          } else {
-            hasAudio = true;
-          }
-        }
-        if (hasAudio && hasVideo) break;
+      final isAudio = _playlistsMetadata[name] ?? true;
+      if (isAudio) {
+        audioResults[name] = ids;
+      } else {
+        videoResults[name] = ids;
       }
-
-      if (hasAudio) audioResults[name] = ids;
-      if (hasVideo) videoResults[name] = ids;
     });
 
     _audioPlaylists = audioResults;
@@ -259,6 +284,7 @@ class PlaylistProvider with ChangeNotifier {
   Future<void> _loadFromStorage() async {
     _allMedia = storageService.getAllMedia();
     _playlists = storageService.getAllPlaylists();
+    _playlistsMetadata = storageService.getAllPlaylistsMetadata();
     await _updateFilteredLists();
   }
 
@@ -274,101 +300,175 @@ class PlaylistProvider with ChangeNotifier {
 
       await [
         Permission.storage,
+        Permission.manageExternalStorage, // Essential for full local file access on some Android versions
         Permission.audio,
         Permission.videos,
         Permission.photos,
       ].request();
 
       // 2. Audio Query (on_audio_query)
-      debugPrint("Querying songs...");
-      final songs = await _audioQuery.querySongs(
-        sortType: SongSortType.DATE_ADDED,
-        orderType: OrderType.DESC_OR_GREATER,
-        uriType: UriType.EXTERNAL,
-      );
-      debugPrint("Found ${songs.length} songs.");
+      try {
+        debugPrint("Querying songs...");
+        final songs = await _audioQuery.querySongs(
+          sortType: SongSortType.DATE_ADDED,
+          orderType: OrderType.DESC_OR_GREATER,
+          uriType: UriType.EXTERNAL,
+        );
+        debugPrint("Found ${songs.length} songs.");
 
-      final Directory appDocDir = await getApplicationDocumentsDirectory();
-      final String audioThumbsPath = '${appDocDir.path}/audio_thumbs';
-      final Directory audioThumbsDir = Directory(audioThumbsPath);
-      if (!await audioThumbsDir.exists()) {
-        await audioThumbsDir.create(recursive: true);
-      }
+        final Directory appDocDir = await getApplicationDocumentsDirectory();
+        final String audioThumbsPath = '${appDocDir.path}/audio_thumbs';
+        final Directory audioThumbsDir = Directory(audioThumbsPath);
+        if (!await audioThumbsDir.exists()) {
+          await audioThumbsDir.create(recursive: true);
+        }
 
-      final List<Map<String, dynamic>> rawSongs = songs.map((s) => Map<String, dynamic>.from(s.getMap)).toList();
-      final Map<String, Map<String, dynamic>> existingAudioData = {
-        for (var m in _allMedia.where((m) => !m.isVideo))
-          m.id: {
-            'artPath': m.artPath,
-            'isFavorite': m.isFavorite,
-            'playCount': m.playCount,
-            'lastPlayed': m.lastPlayed?.toIso8601String(),
-          }
-      };
-
-      final List<Map<String, dynamic>> processedAudioData = await compute(_processAudioBatch, {
-        'songs': rawSongs,
-        'existingData': existingAudioData,
-        'audioThumbsPath': audioThumbsPath,
-      });
-
-      _allMedia = processedAudioData.map((data) => MediaModel.fromMap(data)).toList();
-
-      // 3. Video Query (photo_manager)
-      debugPrint("Requesting photo_manager permissions...");
-      final PermissionState ps = await PhotoManager.requestPermissionExtend();
-      
-      if (ps.isAuth || ps == PermissionState.limited) {
-        final List<AssetPathEntity> videoPaths = await PhotoManager.getAssetPathList(type: RequestType.video);
-
-        final String videoThumbsPath = '${appDocDir.path}/video_thumbs';
-        final Directory videoThumbsDir = Directory(videoThumbsPath);
-        if (!await videoThumbsDir.exists()) await videoThumbsDir.create(recursive: true);
-
-        final Map<String, Map<String, dynamic>> existingVideoData = {
-          for (var m in _allMedia.where((m) => m.isVideo))
-            m.id: m.toMap()
+        final List<Map<String, dynamic>> rawSongs = songs.map((s) => Map<String, dynamic>.from(s.getMap)).toList();
+        final Map<String, Map<String, dynamic>> existingAudioData = {
+          for (var m in _allMedia.where((m) => !m.isVideo))
+            m.id: {
+              'artPath': m.artPath,
+              'isFavorite': m.isFavorite,
+              'playCount': m.playCount,
+              'lastPlayed': m.lastPlayed?.toIso8601String(),
+            }
         };
 
-        final List<Map<String, dynamic>> rawVideos = [];
-        for (final path in videoPaths) {
-          final int assetCount = await path.assetCountAsync;
-          if (assetCount == 0 || path.isAll) continue;
-
-          final List<AssetEntity> videoAssets = await path.getAssetListRange(start: 0, end: assetCount);
-          for (final video in videoAssets) {
-            final file = await video.file;
-            if (file != null) {
-              rawVideos.add({
-                'id': video.id,
-                'title': video.title ?? 'Video ${video.id}',
-                'path': file.path,
-                'durationMs': video.duration * 1000,
-                'folder': path.name,
-              });
-            }
-          }
-        }
-
-        final List<Map<String, dynamic>> processedVideoData = await compute(_processVideoBatch, {
-          'videos': rawVideos,
-          'existingData': existingVideoData,
-          'videoThumbsPath': videoThumbsPath,
+        final List<Map<String, dynamic>> processedAudioData = await compute(_processAudioBatch, {
+          'songs': rawSongs,
+          'existingData': existingAudioData,
+          'audioThumbsPath': audioThumbsPath,
         });
 
-        final List<MediaModel> processedVideo = processedVideoData.map((data) => MediaModel.fromMap(data)).toList();
+        // Retain existing videos while updating audio
+        final List<MediaModel> existingVideosForAudioScan = _allMedia.where((m) => m.isVideo).toList();
+        _allMedia = processedAudioData.map((data) => MediaModel.fromMap(data)).toList();
+        _allMedia.addAll(existingVideosForAudioScan);
 
-        // Combine and deduplicate
-        final Set<String> audioPaths = _allMedia.map((m) => m.path).toSet();
-        for (var v in processedVideo) {
-          if (!audioPaths.contains(v.path)) {
-            _allMedia.add(v);
+        // ---- Extract artwork for each audio file ----
+        for (final song in songs) {
+          try {
+            final String id = song.id.toString().replaceAll('/', '_');
+            final String thumbPath = '$audioThumbsPath/$id.jpg';
+            if (!await File(thumbPath).exists()) {
+              final artwork = await _audioQuery.queryArtwork(song.id, ArtworkType.AUDIO, quality: 75, size: 300);
+              if (artwork != null && artwork.isNotEmpty) {
+                await File(thumbPath).writeAsBytes(artwork);
+              }
+            }
+          } catch (artE) {
+            // silently ignore artwork failures
           }
         }
-      } else {
-        debugPrint("PhotoManager permission NOT authorized.");
+        debugPrint("Audio artwork extraction complete.");
+      } catch (e) {
+        debugPrint("Audio query failed: $e");
       }
 
+
+      // 3. Video Query (photo_manager)
+      try {
+        debugPrint("Requesting photo_manager permissions...");
+        final PermissionState ps = await PhotoManager.requestPermissionExtend();
+        
+        if (ps.isAuth || ps == PermissionState.limited) {
+          final filterOption = FilterOptionGroup(
+            orders: [
+              const OrderOption(
+                type: OrderOptionType.createDate,
+                asc: false,
+              ),
+            ],
+          );
+          final List<AssetPathEntity> videoPaths = await PhotoManager.getAssetPathList(
+            type: RequestType.video,
+            filterOption: filterOption,
+          );
+
+          final Directory appDocDir = await getApplicationDocumentsDirectory();
+          final String videoThumbsPath = '${appDocDir.path}/video_thumbs';
+          final Directory videoThumbsDir = Directory(videoThumbsPath);
+          if (!await videoThumbsDir.exists()) await videoThumbsDir.create(recursive: true);
+
+          final Map<String, Map<String, dynamic>> existingVideoData = {
+            for (var m in _allMedia.where((m) => m.isVideo))
+              m.id: m.toMap()
+          };
+
+          final List<Map<String, dynamic>> rawVideos = [];
+          final Set<String> seenIds = {};
+          
+          for (final path in videoPaths) {
+            try {
+              final int assetCount = await path.assetCountAsync;
+              if (assetCount == 0) continue;
+
+              final List<AssetEntity> videoAssets = await path.getAssetListPaged(page: 0, size: assetCount.clamp(1, 10000));
+              for (final video in videoAssets) {
+                if (seenIds.contains(video.id)) continue;
+                
+                final file = await video.file;
+                if (file != null) {
+                  seenIds.add(video.id);
+                  rawVideos.add({
+                    'id': video.id,
+                    'title': video.title ?? 'Video ${video.id}',
+                    'path': file.path,
+                    'durationMs': video.duration * 1000,
+                    'folder': path.name,
+                    'size': await file.length(),
+                  });
+                }
+              }
+            } catch (innerE) {
+              debugPrint("Failed to load path ${path.name}: $innerE");
+            }
+          }
+          debugPrint("Found ${rawVideos.length} unique videos.");
+
+          final List<Map<String, dynamic>> processedVideoData = await compute(_processVideoBatch, {
+            'videos': rawVideos,
+            'existingData': existingVideoData,
+            'videoThumbsPath': videoThumbsPath,
+          });
+
+          final List<MediaModel> processedVideo = processedVideoData.map((data) => MediaModel.fromMap(data)).toList();
+
+          // Generate thumbnails for any videos without one - Main Isolate for reliability
+          for (int i = 0; i < processedVideo.length; i++) {
+            final video = processedVideo[i];
+            final String safeId = video.id.replaceAll('/', '_');
+            final thumbPath = '$videoThumbsPath/$safeId.jpg';
+            try {
+              if (!await File(thumbPath).exists()) {
+                final thumbData = await VideoThumbnail.thumbnailData(
+                  video: video.path,
+                  imageFormat: ImageFormat.JPEG,
+                  maxHeight: 300,
+                  quality: 75,
+                );
+                
+                if (thumbData != null) {
+                  await File(thumbPath).writeAsBytes(thumbData);
+                  processedVideo[i] = video.copyWith(artPath: thumbPath);
+                }
+              }
+            } catch (e) {
+              debugPrint("Thumbnail generation failed for ${video.title}: $e");
+            }
+          }
+
+          // Retain existing audios while updating videos
+          final List<MediaModel> existingAudiosForVideoScan = _allMedia.where((m) => !m.isVideo).toList();
+          _allMedia = existingAudiosForVideoScan;
+          _allMedia.addAll(processedVideo);
+          
+        } else {
+          debugPrint("PhotoManager permission NOT authorized.");
+        }
+      } catch (e) {
+        debugPrint("Video query failed: $e");
+      }
       debugPrint("Saving ${_allMedia.length} total media items to storage.");
       await storageService.saveAllMedia(_allMedia);
 
@@ -401,8 +501,8 @@ class PlaylistProvider with ChangeNotifier {
     await _loadFromStorage();
   }
 
-  Future<void> createPlaylist(String name) async {
-    await storageService.createPlaylist(name);
+  Future<void> createPlaylist(String name, bool isAudio) async {
+    await storageService.createPlaylist(name, isAudio);
     await _loadFromStorage();
   }
 
@@ -412,13 +512,22 @@ class PlaylistProvider with ChangeNotifier {
   }
 
   Future<void> addToPlaylist(String playlistName, MediaModel media) async {
+    final isAudioPlaylist = _playlistsMetadata[playlistName] ?? true;
+    if (isAudioPlaylist == media.isVideo) {
+      // Type mismatch: User tried to add video to audio playlist or vice-versa
+      return;
+    }
     await storageService.addToPlaylist(playlistName, media.id);
     await _loadFromStorage();
   }
 
   Future<void> addToPlaylistBatch(String playlistName, List<String> ids) async {
+    final isAudioPlaylist = _playlistsMetadata[playlistName] ?? true;
     for (final id in ids) {
-      await storageService.addToPlaylist(playlistName, id);
+      final media = storageService.getMedia(id);
+      if (media != null && isAudioPlaylist != media.isVideo) {
+        await storageService.addToPlaylist(playlistName, id);
+      }
     }
     await _loadFromStorage();
   }
@@ -430,6 +539,24 @@ class PlaylistProvider with ChangeNotifier {
 
   List<MediaModel> getPlaylistMedia(String name) =>
       storageService.getPlaylistMedia(name);
+
+  Duration getTotalDuration(String playlistName) {
+    final media = getPlaylistMedia(playlistName);
+    int totalMs = 0;
+    for (var m in media) {
+      totalMs += m.durationMs;
+    }
+    return Duration(milliseconds: totalMs);
+  }
+
+  Duration getTotalFavoritesDuration(bool isAudio) {
+    final favorites = isAudio ? audioFavorites : videoFavorites;
+    int totalMs = 0;
+    for (var m in favorites) {
+      totalMs += m.durationMs;
+    }
+    return Duration(milliseconds: totalMs);
+  }
 
   void filterMedia(String query) {
     if (query.isEmpty) {
@@ -443,7 +570,7 @@ class PlaylistProvider with ChangeNotifier {
                 m.artist.toLowerCase().contains(query.toLowerCase()),
           )
           .toList();
-      notifyListeners();
+      _updateFilteredLists(); // Re-apply sorting and update other lists after filtering
     }
   }
 
@@ -510,10 +637,16 @@ class PlaylistProvider with ChangeNotifier {
         if (await thumbFile.exists()) {
           artPath = thumbFile.path;
         } else {
-          artPath = await compute(_generateVideoThumbnail, {
-            'videoPath': path,
-            'thumbPath': thumbFile.path,
-          });
+          final thumbData = await VideoThumbnail.thumbnailData(
+            video: path,
+            imageFormat: ImageFormat.JPEG,
+            maxHeight: 300,
+            quality: 75,
+          );
+          if (thumbData != null) {
+            await thumbFile.writeAsBytes(thumbData);
+            artPath = thumbFile.path;
+          }
         }
       }
 
@@ -530,6 +663,7 @@ class PlaylistProvider with ChangeNotifier {
         playCount: existing?.playCount ?? 0,
         lastPlayed: existing?.lastPlayed,
         folder: fileInfo['folder'],
+        size: int.tryParse(fileInfo['size'] ?? '0') ?? 0,
       ));
     }
   }

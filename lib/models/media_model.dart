@@ -40,6 +40,9 @@ class MediaModel extends HiveObject {
   @HiveField(11)
   final String? folder;
 
+  @HiveField(12)
+  final int size;
+
   MediaModel({
     required this.id,
     required this.title,
@@ -53,6 +56,7 @@ class MediaModel extends HiveObject {
     this.lastPlayed,
     this.isFavorite = false,
     this.folder,
+    this.size = 0,
   });
 
   Duration get duration => Duration(milliseconds: durationMs);
@@ -71,6 +75,7 @@ class MediaModel extends HiveObject {
       lastPlayed: map['lastPlayed'] != null ? DateTime.fromMillisecondsSinceEpoch(map['lastPlayed'] as int) : null,
       isFavorite: map['isFavorite'] as bool? ?? false,
       folder: map['folder'] as String?,
+      size: map['size'] as int? ?? 0,
     );
   }
 
@@ -88,6 +93,39 @@ class MediaModel extends HiveObject {
       'lastPlayed': lastPlayed?.millisecondsSinceEpoch,
       'isFavorite': isFavorite,
       'folder': folder,
+      'size': size,
     };
   }
+  MediaModel copyWith({
+    String? id,
+    String? title,
+    String? artist,
+    String? album,
+    String? path,
+    String? artPath,
+    int? durationMs,
+    bool? isVideo,
+    int? playCount,
+    DateTime? lastPlayed,
+    bool? isFavorite,
+    String? folder,
+    int? size,
+  }) {
+    return MediaModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      album: album ?? this.album,
+      path: path ?? this.path,
+      artPath: artPath ?? this.artPath,
+      durationMs: durationMs ?? this.durationMs,
+      isVideo: isVideo ?? this.isVideo,
+      playCount: playCount ?? this.playCount,
+      lastPlayed: lastPlayed ?? this.lastPlayed,
+      isFavorite: isFavorite ?? this.isFavorite,
+      folder: folder ?? this.folder,
+      size: size ?? this.size,
+    );
+  }
+
 }

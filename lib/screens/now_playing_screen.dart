@@ -5,9 +5,11 @@ import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/audio_beat_animation.dart';
+import '../widgets/equalizer_sheet.dart';
 import '../models/media_model.dart';
 
 class NowPlayingScreen extends StatefulWidget {
@@ -20,6 +22,7 @@ class NowPlayingScreen extends StatefulWidget {
 class _NowPlayingScreenState extends State<NowPlayingScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _rotationController;
+  bool _showPlaylistOptions = false;
 
   @override
   void initState() {
@@ -57,35 +60,52 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               const _DynamicBackground(),
 
               SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Column(
-                    children: [
-                      _buildTopBar(context, media, textColor, colorScheme),
+                child: Stack(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      child: Column(
+                        children: [
+                          _buildTopBar(context, media, textColor, colorScheme),
 
-                      const Spacer(flex: 2),
+                          const Spacer(flex: 2),
 
-                      // Album Art with transitions
-                      _RotatingArtwork(media: media),
+                          // Album Art with transitions
+                          _RotatingArtwork(media: media),
 
-                      const Spacer(flex: 1),
+                          const Spacer(flex: 1),
 
-                      // Song Info
-                      _SongInfo(media: media, textColor: textColor),
+                          // Song Info
+                          _SongInfo(media: media, textColor: textColor),
 
-                      const Spacer(flex: 1),
+                          const Spacer(flex: 1),
 
-                      // Progress Bar
-                      const _ProgressBar(),
+                          // Progress Bar
+                          const _ProgressBar(),
 
-                      const SizedBox(height: 16),
+                          const SizedBox(height: 16),
 
-                      // Controls
-                      const _PlaybackControls(),
+                          // Controls
+                          _PlaybackControls(
+                            onTogglePlaylistOptions: () {
+                              setState(() {
+                                _showPlaylistOptions = !_showPlaylistOptions;
+                              });
+                            },
+                          ),
 
-                      const Spacer(flex: 2),
-                    ],
-                  ),
+                          const Spacer(flex: 2),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      top: 60, // Just below top bar
+                      right: 16,
+                      child: _buildFloatingSleepTimer(context),
+                    ),
+                    if (_showPlaylistOptions)
+                      _buildVerticalPlaylistControls(context),
+                  ],
                 ),
               ),
             ],
@@ -95,13 +115,80 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
+  Widget _buildVerticalPlaylistControls(BuildContext context) {
+    return Positioned(
+      bottom: 120, // Above playback controls
+      left: 32,    // Aligned with the playlist icon
+      child: Column(
+        children: [
+          _buildCircularOption(
+            context,
+            icon: Icons.shuffle_rounded,
+            isActive: context.watch<PlayerProvider>().shuffleMode,
+            onTap: () {
+              context.read<PlayerProvider>().toggleShuffle();
+              setState(() => _showPlaylistOptions = false);
+            },
+          ),
+          const SizedBox(height: 16),
+          _buildCircularOption(
+            context,
+            icon: context.watch<PlayerProvider>().repeatMode == AudioServiceRepeatMode.one 
+                ? Icons.repeat_one_rounded 
+                : Icons.repeat_rounded,
+            isActive: context.watch<PlayerProvider>().repeatMode != AudioServiceRepeatMode.none,
+            onTap: () {
+              context.read<PlayerProvider>().toggleRepeat();
+              setState(() => _showPlaylistOptions = false);
+            },
+          ),
+        ],
+      ).animate().slideY(begin: 0.2, end: 0).fadeIn(),
+    );
+  }
+
+  Widget _buildCircularOption(BuildContext context, {
+    required IconData icon,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.mediumImpact();
+        onTap();
+      },
+      child: Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isActive ? colorScheme.primary : colorScheme.surfaceContainerHighest,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.2),
+              blurRadius: 10,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: Icon(
+          icon,
+          color: isActive ? Colors.black : colorScheme.onSurface,
+          size: 26,
+        ),
+      ),
+    );
+  }
+
   Widget _buildTopBar(BuildContext context, MediaModel media, Color textColor,
       ColorScheme colorScheme) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         IconButton(
-          icon: Icon(Icons.keyboard_arrow_down, color: textColor, size: 30),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 22),
           onPressed: () => Navigator.pop(context),
         ),
         Expanded(
@@ -137,24 +224,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
           icon: Icon(Icons.more_vert, color: textColor),
           onSelected: (value) {
             if (value == 0) {
-              _showSleepTimerDialog(context);
-            } else if (value == 1) {
               _showSpeedDialog(context);
             }
           },
           itemBuilder: (context) => [
             PopupMenuItem(
               value: 0,
-              child: _buildPopupItem(
-                context,
-                Icons.nights_stay,
-                'Sleep Timer',
-                context.read<PlayerProvider>().sleepTimerRemaining != null,
-              ),
-            ),
-            PopupMenuItem(
-              value: 1,
-              child: _buildPopupItem(context, Icons.speed, 'Playback Speed', false),
+              child: _buildPopupItem(context, Icons.speed_rounded, 'Playback Speed', false),
             ),
           ],
         ),
@@ -162,22 +238,42 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
-  Widget _buildPopupItem(
-      BuildContext context, IconData icon, String title, bool isActive) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(
-          icon,
-          color: isActive ? theme.colorScheme.primary : theme.colorScheme.onSurface,
-          size: 20,
-        ),
-        const SizedBox(width: 12),
-        Text(title),
-      ],
+  Widget _buildFloatingSleepTimer(BuildContext context) {
+    final player = context.watch<PlayerProvider>();
+    final colorScheme = Theme.of(context).colorScheme;
+    final isActive = player.sleepTimerRemaining != null;
+
+    return IconButton(
+      icon: Stack(
+        alignment: Alignment.topRight,
+        children: [
+          Icon(
+            Icons.timer_outlined,
+            color: isActive ? colorScheme.primary : colorScheme.onSurface.withValues(alpha: 0.6),
+            size: 24,
+          ),
+          if (isActive)
+            Positioned(
+              right: 0,
+              top: 0,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(color: colorScheme.primary, shape: BoxShape.circle),
+                constraints: const BoxConstraints(minWidth: 10, minHeight: 10),
+                child: Text(
+                  '${player.sleepTimerRemaining!.inMinutes}m',
+                  style: const TextStyle(color: Colors.black, fontSize: 6, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+        ],
+      ),
+      onPressed: () => _showSleepTimerDialog(context),
     );
   }
 }
+
+
 
 class _DynamicBackground extends StatelessWidget {
   const _DynamicBackground();
@@ -445,7 +541,8 @@ class _ProgressBar extends StatelessWidget {
 }
 
 class _PlaybackControls extends StatelessWidget {
-  const _PlaybackControls();
+  final VoidCallback onTogglePlaylistOptions;
+  const _PlaybackControls({required this.onTogglePlaylistOptions});
 
   @override
   Widget build(BuildContext context) {
@@ -453,14 +550,13 @@ class _PlaybackControls extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final textColor = colorScheme.onSurface;
 
-    return Selector<PlayerProvider,
-        (bool, bool, AudioServiceRepeatMode, bool, double)>(
-      selector: (_, p) =>
-          (p.isPlaying, p.shuffleMode, p.repeatMode, p.isPlaying, p.speed),
+    return Selector<PlayerProvider, (bool, bool, AudioServiceRepeatMode, bool)>(
+      selector: (_, p) => (p.isPlaying, p.shuffleMode, p.repeatMode, p.equalizerEnabled),
       builder: (context, data, _) {
         final isPlaying = data.$1;
         final shuffleMode = data.$2;
         final repeatMode = data.$3;
+        final eqEnabled = data.$4;
 
         final inverseTextColor =
             theme.brightness == Brightness.dark ? Colors.black : Colors.white;
@@ -470,11 +566,12 @@ class _PlaybackControls extends StatelessWidget {
           children: [
             _buildAnimatedIconButton(
               context,
-              icon: Icons.shuffle,
-              color: shuffleMode
+              icon: _getPlaylistModeIcon(shuffleMode, repeatMode),
+              color: (shuffleMode || repeatMode != AudioServiceRepeatMode.none)
                   ? colorScheme.primary
                   : textColor.withValues(alpha: 0.5),
-              onPressed: () => context.read<PlayerProvider>().toggleShuffle(),
+              badge: repeatMode == AudioServiceRepeatMode.one ? '1' : null,
+              onPressed: onTogglePlaylistOptions,
             ),
             _buildAnimatedIconButton(
               context,
@@ -485,13 +582,13 @@ class _PlaybackControls extends StatelessWidget {
             ),
             GestureDetector(
               onTap: () {
-                Feedback.forTap(context);
+                HapticFeedback.mediumImpact();
                 final p = context.read<PlayerProvider>();
                 p.isPlaying ? p.pause() : p.play();
               },
               child: Container(
-                width: 80,
-                height: 80,
+                width: 76,
+                height: 76,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: colorScheme.primary,
@@ -505,7 +602,7 @@ class _PlaybackControls extends StatelessWidget {
                 ),
                 child: Icon(
                   isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  size: 50,
+                  size: 48,
                   color: inverseTextColor,
                 ),
               ),
@@ -524,16 +621,23 @@ class _PlaybackControls extends StatelessWidget {
             ),
             _buildAnimatedIconButton(
               context,
-              icon: _getRepeatIcon(repeatMode),
-              color: repeatMode != AudioServiceRepeatMode.none
+              icon: Icons.graphic_eq_rounded,
+              color: eqEnabled
                   ? colorScheme.primary
                   : textColor.withValues(alpha: 0.5),
-              onPressed: () => context.read<PlayerProvider>().toggleRepeat(),
+              onPressed: () => _showEqualizer(context),
             ),
           ],
-        ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.2);
+        );
       },
-    );
+    ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.2);
+  }
+
+  IconData _getPlaylistModeIcon(bool shuffle, AudioServiceRepeatMode repeat) {
+    if (shuffle) return Icons.shuffle_rounded;
+    if (repeat == AudioServiceRepeatMode.one) return Icons.repeat_one_rounded;
+    if (repeat == AudioServiceRepeatMode.all) return Icons.repeat_rounded;
+    return Icons.playlist_play_rounded;
   }
 }
 
@@ -544,14 +648,48 @@ Widget _buildAnimatedIconButton(
   required IconData icon,
   required Color color,
   double size = 24,
+  String? badge,
   required VoidCallback onPressed,
 }) {
-  return IconButton(
-    icon: Icon(icon, color: color, size: size),
-    onPressed: () {
-      Feedback.forTap(context);
-      onPressed();
-    },
+  final theme = Theme.of(context);
+  final colorScheme = theme.colorScheme;
+
+  return Stack(
+    alignment: Alignment.topRight,
+    children: [
+      IconButton(
+        icon: Icon(icon, color: color, size: size),
+        onPressed: () {
+          HapticFeedback.lightImpact();
+          onPressed();
+        },
+      ).animate().scale(
+            begin: const Offset(1, 1),
+            end: const Offset(1.1, 1.1),
+            duration: 200.ms,
+            curve: Curves.easeOut,
+          ),
+      if (badge != null)
+        Positioned(
+          right: 4,
+          top: 4,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            decoration: BoxDecoration(
+              color: colorScheme.primary,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              badge,
+              style: const TextStyle(
+                color: Colors.black,
+                fontSize: 8,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+    ],
   );
 }
 
@@ -765,3 +903,30 @@ void _showQueueBottomSheet(BuildContext context) {
     },
   );
 }
+
+void _showEqualizer(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (context) => const EqualizerSheet(),
+  );
+}
+
+Widget _buildPopupItem(
+    BuildContext context, IconData icon, String title, bool isActive) {
+  final theme = Theme.of(context);
+  return Row(
+    children: [
+      Icon(
+        icon,
+        color: isActive ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+        size: 20,
+      ),
+      const SizedBox(width: 12),
+      Text(title),
+    ],
+  );
+}
+
+

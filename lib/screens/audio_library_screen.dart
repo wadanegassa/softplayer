@@ -38,7 +38,6 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
-    final iconColor = colorScheme.onSurface.withValues(alpha: 0.26);
 
     return Column(
       children: [
@@ -49,19 +48,18 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
           indicatorColor: theme.primaryColor,
           dividerColor: Colors.transparent,
           isScrollable: true,
-          tabs: const [
-            Tab(text: 'Folders'),
-            Tab(text: 'All Songs'),
-          ],
-          // manage space between them
           tabAlignment: TabAlignment.start,
+          tabs: const [
+            Tab(text: 'All Songs'),
+            Tab(text: 'Folders'),
+          ],
         ),
         Expanded(
           child: TabBarView(
             controller: _tabController,
             children: [
-              _buildFoldersTab(context, iconColor, subColor),
-              _buildAllSongsTab(context, iconColor, subColor),
+              _buildAllSongsTab(context, subColor),
+              _buildFoldersTab(context, subColor),
             ],
           ),
         ),
@@ -69,11 +67,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
     );
   }
 
-  Widget _buildAllSongsTab(
-    BuildContext context,
-    Color iconColor,
-    Color subColor,
-  ) {
+  Widget _buildAllSongsTab(BuildContext context, Color subColor) {
     return Selector<PlaylistProvider, List<MediaModel>>(
       selector: (_, provider) => provider.audioMedia,
       builder: (context, audioList, child) {
@@ -83,52 +77,34 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
 
         final isGridView = context.watch<ThemeProvider>().isGridView;
 
-        return Column(
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
-                child: isGridView
-                    ? GridView.builder(
-                        padding: const EdgeInsets.only(
-                          top: 16,
-                          bottom: 100,
-                          left: 16,
-                          right: 16,
-                        ),
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 16,
-                          childAspectRatio: 0.85,
-                        ),
-                        itemCount: audioList.length,
-                        itemBuilder: (context, index) =>
-                            MediaGridTile(media: audioList[index]),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 100, top: 8),
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemExtent: 84.0,
-                        itemCount: audioList.length,
-                        itemBuilder: (context, index) =>
-                            MediaTile(media: audioList[index]),
-                      ),
-              ),
-            ),
-          ],
+        return RefreshIndicator(
+          onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
+          child: isGridView
+              ? GridView.builder(
+                  padding: const EdgeInsets.only(top: 16, bottom: 100, left: 16, right: 16),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: 0.85,
+                  ),
+                  itemCount: audioList.length,
+                  itemBuilder: (context, index) => MediaGridTile(media: audioList[index]),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 100, top: 8),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemExtent: 84.0,
+                  itemCount: audioList.length,
+                  itemBuilder: (context, index) => MediaTile(media: audioList[index]),
+                ),
         );
       },
     );
   }
 
-  Widget _buildFoldersTab(
-    BuildContext context,
-    Color iconColor,
-    Color subColor,
-  ) {
+  Widget _buildFoldersTab(BuildContext context, Color subColor) {
     return Selector<PlaylistProvider, List<String>>(
       selector: (_, provider) => provider.audioFolderNames,
       builder: (context, folderNames, child) {
@@ -177,7 +153,6 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
       },
     );
   }
-
 
   Widget _buildEmptyState(BuildContext context, String message, Color subColor) {
     return RefreshIndicator(
