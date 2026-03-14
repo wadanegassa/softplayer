@@ -6,6 +6,7 @@ import '../providers/playlist_provider.dart';
 import '../providers/selection_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
+import '../screens/playlist_library_screen.dart';
 import 'dart:io';
 
 class MediaGridTile extends StatelessWidget {
@@ -138,7 +139,7 @@ class MediaGridTile extends StatelessWidget {
                     // Thumbnail
                     Hero(
                       tag: 'grid-art-${media.id}',
-                      child: media.artPath != null
+                      child: media.artPath != null && File(media.artPath!).existsSync()
                           ? Image.file(
                               File(media.artPath!),
                               fit: BoxFit.cover,
@@ -383,7 +384,7 @@ class MediaGridTile extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      media.artPath != null
+                      media.artPath != null && File(media.artPath!).existsSync()
                           ? Image.file(
                               File(media.artPath!),
                               fit: BoxFit.cover,
@@ -517,25 +518,45 @@ class MediaGridTile extends StatelessWidget {
               ),
               if (playlists.isEmpty)
                 ListTile(
+                  leading: Icon(Icons.add_rounded, color: theme.primaryColor),
                   title: Text(
-                    'No playlists yet',
-                    style: TextStyle(color: subColor.withValues(alpha: 0.5)),
+                    'Create New Playlist',
+                    style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.bold),
                   ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showCreatePlaylistDialog(context, initialIsAudio: !media.isVideo);
+                  },
                 )
-              else
-                ...playlists.map(
-                  (name) => ListTile(
+              else ...[
+                ...context.watch<PlaylistProvider>().playlists.entries
+                    .where((entry) => (context.read<PlaylistProvider>().audioPlaylists.containsKey(entry.key) && !media.isVideo) ||
+                                     (context.read<PlaylistProvider>().videoPlaylists.containsKey(entry.key) && media.isVideo))
+                    .map(
+                  (entry) => ListTile(
                     leading: Icon(Icons.playlist_add, color: subColor),
-                    title: Text(name, style: TextStyle(color: textColor)),
+                    title: Text(entry.key, style: TextStyle(color: textColor)),
                     onTap: () {
                       context.read<PlaylistProvider>().addToPlaylist(
-                        name,
+                        entry.key,
                         media,
                       );
                       Navigator.pop(context);
                     },
                   ),
                 ),
+                ListTile(
+                  leading: Icon(Icons.add_rounded, color: theme.primaryColor),
+                  title: Text(
+                    'Create New Playlist',
+                    style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.bold),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showCreatePlaylistDialog(context, initialIsAudio: !media.isVideo);
+                  },
+                ),
+              ],
               if (playlistName != null) ...[
                 Divider(color: textColor.withValues(alpha: 0.1)),
                 ListTile(
