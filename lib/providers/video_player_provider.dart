@@ -19,6 +19,7 @@ class VideoPlayerProvider extends ChangeNotifier {
   BoxFit _aspectRatio = BoxFit.contain;
   int? _sleepTimerMinutes;
   Timer? _sleepTimer;
+  bool _isMiniPlayer = false;
 
   VideoPlayerController? get controller => _controller;
   MediaModel? get currentMedia => _currentMedia;
@@ -31,6 +32,8 @@ class VideoPlayerProvider extends ChangeNotifier {
   bool get isLocked => _isLocked;
   BoxFit get aspectRatio => _aspectRatio;
   int? get sleepTimerMinutes => _sleepTimerMinutes;
+  bool get isMiniPlayer => _isMiniPlayer;
+  bool get isBuffering => _controller?.value.isBuffering ?? false;
 
   void playMedia(MediaModel media, PlayerProvider audioPlayer, [List<MediaModel>? playlist]) {
     if (playlist != null) {
@@ -79,9 +82,8 @@ class VideoPlayerProvider extends ChangeNotifier {
         _handleVideoEnd(audioPlayer);
       }
       
-      // Only notify if play/pause state or buffering state changes, 
-      // or if it's the first initialization.
-      // Progress updates should be handled by ValueListenableBuilder in the UI.
+      // Notify on significant state changes
+      notifyListeners();
     });
   }
 
@@ -185,6 +187,11 @@ class VideoPlayerProvider extends ChangeNotifier {
     } else {
       _sleepTimer = null;
     }
+    notifyListeners();
+  }
+
+  void toggleMiniPlayer([bool? value]) {
+    _isMiniPlayer = value ?? !_isMiniPlayer;
     notifyListeners();
   }
 

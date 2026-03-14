@@ -29,7 +29,7 @@ void main() async {
     ),
   );
 
-  final themeProvider = ThemeProvider();
+  final themeProvider = ThemeProvider(storageService);
   final playlistProvider = PlaylistProvider(storageService: storageService);
   final playerProvider = PlayerProvider(
     audioHandler: audioHandler,
