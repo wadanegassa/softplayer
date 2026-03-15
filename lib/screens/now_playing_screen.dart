@@ -497,17 +497,17 @@ class _ProgressBar extends StatelessWidget {
                 thumbColor: colorScheme.primary,
               ),
               child: Slider(
-                value: position.inSeconds.toDouble().clamp(
+                value: position.inMilliseconds.toDouble().clamp(
                       0.0,
-                      duration.inSeconds.toDouble() > 0
-                          ? duration.inSeconds.toDouble()
+                      duration.inMilliseconds.toDouble() > 0
+                          ? duration.inMilliseconds.toDouble()
                           : 1.0,
                     ),
-                max: duration.inSeconds.toDouble() > 0
-                    ? duration.inSeconds.toDouble()
+                max: duration.inMilliseconds.toDouble() > 0
+                    ? duration.inMilliseconds.toDouble()
                     : 1.0,
                 onChanged: (value) {
-                  context.read<PlayerProvider>().seek(Duration(seconds: value.toInt()));
+                  context.read<PlayerProvider>().seek(Duration(milliseconds: value.toInt()));
                 },
               ),
             ),
@@ -694,10 +694,17 @@ Widget _buildAnimatedIconButton(
 }
 
 String _formatDuration(Duration d) {
+  final hours = d.inHours;
+  final minutes = d.inMinutes.remainder(60);
+  final seconds = d.inSeconds.remainder(60);
+
   String twoDigits(int n) => n.toString().padLeft(2, "0");
-  String twoDigitMinutes = twoDigits(d.inMinutes.remainder(60));
-  String twoDigitSeconds = twoDigits(d.inSeconds.remainder(60));
-  return "$twoDigitMinutes:$twoDigitSeconds";
+
+  if (hours > 0) {
+    return "$hours:${twoDigits(minutes)}:${twoDigits(seconds)}";
+  } else {
+    return "$minutes:${twoDigits(seconds)}";
+  }
 }
 
 IconData _getRepeatIcon(AudioServiceRepeatMode mode) {

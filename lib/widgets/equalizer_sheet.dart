@@ -16,39 +16,80 @@ class EqualizerSheet extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       decoration: BoxDecoration(
         color: theme.scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 20,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Equalizer',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Equalizer',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  Text(
+                    player.currentPreset,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              Switch.adaptive(
-                value: player.equalizerEnabled,
-                activeColor: colorScheme.primary,
-                onChanged: (value) => player.toggleEqualizer(value),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => player.resetEQ(),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Reset'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colorScheme.onSurface.withValues(alpha: 0.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Switch.adaptive(
+                    value: player.equalizerEnabled,
+                    activeTrackColor: colorScheme.primary,
+                    onChanged: (value) => player.toggleEqualizer(value),
+                  ),
+                ],
               ),
             ],
           ),
+          
           const SizedBox(height: 32),
+          
+          // Frequency Bands
           if (player.equalizerBands.isEmpty)
-            const Center(child: Text('Connecting to audio engine...'))
+            const SizedBox(
+              height: 200,
+              child: Center(child: CircularProgressIndicator()),
+            )
           else
             SizedBox(
-              height: 250,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: player.equalizerBands.length,
-                itemBuilder: (context, index) {
+              height: 220,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(player.equalizerBands.length, (index) {
                   final band = player.equalizerBands[index];
                   return _EqualizerSlider(
                     index: index,
@@ -57,28 +98,38 @@ class EqualizerSheet extends StatelessWidget {
                     enabled: player.equalizerEnabled,
                     onChanged: (newGain) => player.setBandGain(index, newGain),
                   );
-                },
+                }),
               ),
             ),
+          
           const SizedBox(height: 32),
-          // Presets row (Simple implementation)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+          
+          // Presets
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
               children: [
-                'Normal', 'Pop', 'Rock', 'Jazz', 'Classical', 'Dance'
+                'Normal', 'Pop', 'Rock', 'Jazz', 'Classical', 'Dance', 'Heavy Metal'
               ].map((preset) => Padding(
                 padding: const EdgeInsets.only(right: 8.0),
                 child: ChoiceChip(
                   label: Text(preset),
-                  selected: false,
-                  onSelected: (_) {
-                    // TODO: Implement actual preset values if needed
+                  selected: player.currentPreset == preset,
+                  selectedColor: colorScheme.primary.withValues(alpha: 0.2),
+                  labelStyle: TextStyle(
+                    color: player.currentPreset == preset ? colorScheme.primary : colorScheme.onSurface,
+                    fontWeight: player.currentPreset == preset ? FontWeight.bold : FontWeight.normal,
+                  ),
+                  onSelected: (selected) {
+                    if (selected) player.applyPreset(preset);
                   },
                 ),
               )).toList(),
             ),
           ),
+          
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -104,13 +155,22 @@ class _EqualizerSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final String freqLabel = freq >= 1000 
-        ? '${(freq / 1000).toStringAsFixed(1)}k' 
+        ? '${(freq / 1000).toStringAsFixed(frequencyLabelPrecision(freq))}k' 
         : '${freq.toInt()}';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+      padding: const EdgeInsets.symmetric(horizontal: 2.0),
       child: Column(
         children: [
+          Text(
+            '${gain > 0 ? '+' : ''}${gain.toInt()}',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: colorScheme.primary.withValues(alpha: enabled ? 0.9 : 0.3),
+            ),
+          ),
+          const SizedBox(height: 8),
           Expanded(
             child: RotatedBox(
               quarterTurns: 3,
@@ -136,20 +196,18 @@ class _EqualizerSlider extends StatelessWidget {
           Text(
             freqLabel,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 9,
               fontWeight: FontWeight.bold,
               color: colorScheme.onSurface.withValues(alpha: enabled ? 0.7 : 0.3),
             ),
           ),
-          Text(
-            '${gain.toInt()}dB',
-            style: TextStyle(
-              fontSize: 10,
-              color: colorScheme.primary.withValues(alpha: enabled ? 0.9 : 0.3),
-            ),
-          ),
         ],
-      ).animate().fadeIn(delay: (index * 50).ms).slideY(begin: 0.2),
+      ).animate().fadeIn(delay: (index * 50).ms).slideY(begin: 0.1),
     );
+  }
+
+  int frequencyLabelPrecision(double freq) {
+      if (freq % 1000 == 0) return 0;
+      return 1;
   }
 }

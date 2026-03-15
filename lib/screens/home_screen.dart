@@ -8,6 +8,7 @@ import '../providers/video_player_provider.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/mini_video_player.dart';
 import '../widgets/home_media_card.dart';
+import '../widgets/home_favorite_card.dart';
 import 'package:share_plus/share_plus.dart';
 import 'audio_library_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -318,6 +319,24 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
 
+            // Manually positioned FAB in Stack for Z-order control
+            if (_selectedIndex == 3)
+              Selector2<PlayerProvider, VideoPlayerProvider, bool>(
+                // Move up ONLY for docked players (audio or non-mini video)
+                selector: (_, p, v) => (p.currentMedia != null || (v.currentMedia != null && !v.isMiniPlayer)),
+                builder: (context, shouldAvoid, child) {
+                  return Positioned(
+                    bottom: shouldAvoid ? 80.0 : 16.0,
+                    right: 16,
+                    child: FloatingActionButton(
+                      onPressed: () => showCreatePlaylistDialog(context, initialIsAudio: true),
+                      backgroundColor: Theme.of(context).primaryColor,
+                      child: const Icon(Icons.add, color: Colors.white),
+                    ).animate().scale(duration: 300.ms, curve: Curves.easeOutBack),
+                  );
+                },
+              ),
+
             // Mini Video Player Overlay
             const MiniVideoPlayer(),
           ],
@@ -325,21 +344,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       drawer: const AppDrawer(),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: _selectedIndex == 3
-          ? Selector2<PlayerProvider, VideoPlayerProvider, bool>(
-              selector: (_, p, v) => (p.currentMedia != null || v.currentMedia != null) && !v.isMiniPlayer,
-              builder: (context, hasMiniPlayer, child) {
-                return Padding(
-                  padding: EdgeInsets.only(bottom: hasMiniPlayer ? 60.0 : 0.0),
-                  child: FloatingActionButton(
-                    onPressed: () => showCreatePlaylistDialog(context, initialIsAudio: true),
-                    backgroundColor: theme.primaryColor,
-                    child: const Icon(Icons.add, color: Colors.white),
-                  ),
-                );
-              },
-            )
-          : null,
       bottomNavigationBar: Consumer<SelectionProvider>(
         builder: (context, selection, child) {
           if (selection.isSelectionMode) {
@@ -829,7 +833,7 @@ class _HomeViewState extends State<HomeView> {
                       return HomeFavoritesOverviewCard(isAudio: _isFavoriteAudio);
                     }
                     final favorite = favorites[index - 1];
-                    return HomeMediaCard(
+                    return HomeFavoriteCard(
                       media: favorite,
                       heroTag: 'fav-${favorite.id}',
                     );

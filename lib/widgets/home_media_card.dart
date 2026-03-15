@@ -322,34 +322,7 @@ class HomePlaylistCard extends StatelessWidget {
                           size: 40,
                         ),
                       )
-                    : GridView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                        ),
-                        itemCount: 4,
-                        itemBuilder: (context, index) {
-                          if (index >= collageMedia.length) {
-                            return Container(
-                              color: theme.primaryColor.withValues(alpha: 0.05 * (index + 1)),
-                            );
-                          }
-                          final media = collageMedia[index];
-                          return media.artPath != null
-                              ? Image.file(
-                                  File(media.artPath!),
-                                  fit: BoxFit.cover,
-                                )
-                              : Container(
-                                  color: theme.primaryColor.withValues(alpha: 0.1),
-                                  child: Icon(
-                                    isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
-                                    color: theme.primaryColor.withValues(alpha: 0.2),
-                                    size: 16,
-                                  ),
-                                );
-                        },
-                      ),
+                    : _buildCollage(context, collageMedia, isAudio),
               ),
             ),
             
@@ -430,6 +403,120 @@ class HomePlaylistCard extends StatelessWidget {
       ),
     ).animate().fadeIn(duration: 400.ms).slideX(begin: 0.2, end: 0);
   }
+
+  Widget _buildCollage(BuildContext context, List<MediaModel> media, bool isAudio) {
+    final count = media.length.clamp(1, 4);
+
+    if (count == 1) {
+      return SizedBox.expand(child: _buildCover(media[0], isAudio, useVignette: true));
+    }
+
+    if (count == 2) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: 13, child: _buildCover(media[0], isAudio)),
+          const SizedBox(width: 1.5),
+          Expanded(flex: 7, child: _buildCover(media[1], isAudio)),
+        ],
+      );
+    }
+
+    if (count == 3) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: 6, child: _buildCover(media[0], isAudio)),
+          const SizedBox(width: 1.5),
+          Expanded(
+            flex: 4,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 6, child: _buildCover(media[1], isAudio)),
+                const SizedBox(height: 1.5),
+                Expanded(flex: 4, child: _buildCover(media[2], isAudio)),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    // 4 Items: Cool "Zig-Zag" Mosaic
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: 5,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 6, child: _buildCover(media[0], isAudio)),
+              const SizedBox(width: 1.5),
+              Expanded(flex: 4, child: _buildCover(media[1], isAudio)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 1.5),
+        Expanded(
+          flex: 5,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 4, child: _buildCover(media[2], isAudio)),
+              const SizedBox(width: 1.5),
+              Expanded(flex: 6, child: _buildCover(media[3], isAudio)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCover(MediaModel media, bool isAudio, {bool useVignette = false}) {
+    final hasArt = media.artPath != null;
+    return Container(
+      foregroundDecoration: BoxDecoration(
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
+        gradient: useVignette 
+          ? LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withValues(alpha: 0.1),
+                Colors.transparent,
+                Colors.black.withValues(alpha: 0.3),
+              ],
+            ) 
+          : null,
+      ),
+      child: hasArt
+          ? Image.file(
+              File(media.artPath!),
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+            )
+          : _buildPlaceholder(isAudio),
+    );
+  }
+
+  Widget _buildPlaceholder(bool isAudio) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.maxWidth * 0.4;
+        return Container(
+          color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+          child: Icon(
+            isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+            color: Theme.of(context).primaryColor.withValues(alpha: 0.2),
+            size: size.clamp(12, 32),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class HomeFavoritesOverviewCard extends StatelessWidget {
@@ -455,158 +542,156 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
     final favorites = isAudio ? playlistProvider.audioFavorites : playlistProvider.videoFavorites;
     final duration = playlistProvider.getTotalFavoritesDuration(isAudio);
     
-    // Take first 4 items for collage
-    final collageMedia = favorites.take(4).toList();
-
     return GestureDetector(
       onTap: () {
-        // Handled by the Home screen navigation if needed, 
-        // but this card also shows the summary.
+        // Navigation handled by broader context or specific screen logic
       },
       child: Container(
         width: 200,
         margin: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              theme.primaryColor.withValues(alpha: isDark ? 0.2 : 0.4),
-              theme.primaryColor.withValues(alpha: isDark ? 0.1 : 0.2),
-            ],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: theme.primaryColor.withValues(alpha: isDark ? 0.1 : 0.2),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
-            ),
-          ],
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.1),
-            width: 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            // Collage Cover
-            Container(
-              height: 140,
-              width: 200,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                color: Colors.black.withValues(alpha: 0.1),
-              ),
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                child: collageMedia.isEmpty
-                    ? const Center(
-                        child: Icon(
-                          Icons.favorite_rounded,
-                          color: Colors.white,
-                          size: 40,
-                        ),
-                      )
-                    : GridView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                        ),
-                        itemCount: 4,
-                        itemBuilder: (context, index) {
-                          if (index >= collageMedia.length) {
-                            return Container(
-                              color: Colors.white.withValues(alpha: 0.05 * (index + 1)),
-                            );
-                          }
-                          final media = collageMedia[index];
-                          return media.artPath != null
-                              ? Image.file(
-                                  File(media.artPath!),
-                                  fit: BoxFit.cover,
-                                )
-                              : Container(
-                                  color: Colors.white.withValues(alpha: 0.1),
-                                  child: Icon(
-                                    isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    size: 16,
-                                  ),
-                                );
-                        },
-                      ),
+            // Decorative background stacks
+            Positioned(
+              right: 10,
+              top: 10,
+              bottom: 10,
+              child: Container(
+                width: 180,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(32),
+                  color: theme.primaryColor.withValues(alpha: 0.1),
+                ),
               ),
             ),
             
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Main Card
+            Container(
+              width: 190,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(32),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    theme.primaryColor,
+                    theme.primaryColor.withValues(alpha: 0.8),
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.primaryColor.withValues(alpha: 0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(32),
+                child: Stack(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Your Favorites',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.3,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${favorites.length} items • ${_formatDuration(duration)}',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.7),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                    // Large Background Heart Icon
+                    Positioned(
+                      right: -20,
+                      top: -20,
+                      child: Icon(
+                        Icons.favorite_rounded,
+                        size: 150,
+                        color: Colors.white.withValues(alpha: 0.15),
+                      ),
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Material(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                          child: InkWell(
-                            onTap: () {
-                              if (favorites.isNotEmpty) {
-                                if (isAudio) {
-                                  context.read<PlayerProvider>().playMedia(favorites.first, favorites);
-                                } else {
-                                  context.read<VideoPlayerProvider>().playMedia(
-                                    favorites.first,
-                                    context.read<PlayerProvider>(),
-                                  );
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
-                                  );
-                                }
-                              }
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: const Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Icon(
-                                Icons.play_arrow_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              ),
+                    
+                    Padding(
+                      padding: const EdgeInsets.all(20.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.favorite_rounded,
+                              color: Colors.white,
+                              size: 24,
                             ),
                           ),
-                        ),
-                      ],
+                          const Spacer(),
+                          const Text(
+                            'Collection',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const Text(
+                            'Favorites',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: -1,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.info_outline_rounded,
+                                    color: Colors.white60,
+                                    size: 14,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${favorites.length} items',
+                                    style: const TextStyle(
+                                      color: Colors.white60,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Material(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(16),
+                                child: InkWell(
+                                  onTap: () {
+                                    if (favorites.isNotEmpty) {
+                                      if (isAudio) {
+                                        context.read<PlayerProvider>().playMedia(favorites.first, favorites);
+                                      } else {
+                                        context.read<VideoPlayerProvider>().playMedia(
+                                          favorites.first,
+                                          context.read<PlayerProvider>(),
+                                        );
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
+                                        );
+                                      }
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(8.0),
+                                    child: Icon(
+                                      Icons.play_arrow_rounded,
+                                      color: Colors.white,
+                                      size: 24,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
