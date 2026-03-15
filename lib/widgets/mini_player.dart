@@ -73,7 +73,7 @@ class MiniPlayer extends StatelessWidget {
 
   Widget _buildArtwork(BuildContext context, MediaModel media) {
     return Hero(
-      tag: 'mini-art-${media.id}',
+      tag: 'art-${media.id}',
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),

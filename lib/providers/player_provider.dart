@@ -20,7 +20,7 @@ List<MediaItem> _convertToMediaItems(List<Map<String, dynamic>> playlistMaps) {
   )).toList();
 }
 
-class PlayerProvider with ChangeNotifier {
+class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
   final AudioHandler audioHandler;
   final StorageService storageService;
 
@@ -38,6 +38,17 @@ class PlayerProvider with ChangeNotifier {
   String? _lastPlaylistId;
   bool _equalizerEnabled = false;
   List<AndroidEqualizerBand> _equalizerBands = [];
+  String _currentPreset = 'Normal';
+
+  static const Map<String, List<double>> presets = {
+    'Normal': [0, 0, 0, 0, 0],
+    'Pop': [2, 3, 1, -1, -2],
+    'Rock': [4, 2, -1, 1, 3],
+    'Jazz': [3, 2, 0, 1, 2],
+    'Classical': [4, 3, 2, 3, 4],
+    'Dance': [5, 4, 1, 2, 4],
+    'Heavy Metal': [4, 1, 5, 2, 1],
+  };
 
   MediaModel? get currentMedia => _currentMedia;
   bool get isPlaying => _isPlaying;
@@ -50,9 +61,11 @@ class PlayerProvider with ChangeNotifier {
   Duration? get sleepTimerRemaining => _sleepTimerEndTime?.difference(DateTime.now());
   bool get equalizerEnabled => _equalizerEnabled;
   List<AndroidEqualizerBand> get equalizerBands => _equalizerBands;
+  String get currentPreset => _currentPreset;
 
   PlayerProvider({required this.audioHandler, required this.storageService}) {
     _init();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   void _init() {
@@ -71,6 +84,21 @@ class PlayerProvider with ChangeNotifier {
       }
     });
 
+    // Check for initial media item if it's already there but listener hasn't fired
+    final initialItem = audioHandler.mediaItem.value;
+    if (initialItem != null && _currentMedia == null) {
+       _currentMedia = storageService.getMediaByPath(initialItem.id) ?? MediaModel(
+            id: initialItem.id,
+            title: initialItem.title,
+            artist: initialItem.artist ?? 'Unknown',
+            album: initialItem.album ?? 'Unknown',
+            path: initialItem.id,
+            durationMs: initialItem.duration?.inMilliseconds ?? 0,
+          );
+        _duration = initialItem.duration ?? Duration.zero;
+        notifyListeners();
+    }
+
     audioHandler.playbackState.listen((state) {
       _isPlaying = state.playing;
       _repeatMode = state.repeatMode;
@@ -83,16 +111,14 @@ class PlayerProvider with ChangeNotifier {
 
     // Listen to continuous position updates
     AudioService.position.listen((position) {
-      // Only update if playing, and to avoid extremely high rebuild rates,
-      // notify listeners only when the second change is significant (e.g., every second).
-      // We use a local state check to avoid calling notifyListeners unnecessarily.
       if (_isPlaying) {
-        if (position.inSeconds != _position.inSeconds) {
+        // Notify more frequently for smooth slider (e.g. every ~200ms)
+        // We can just check millisecond difference.
+        if ((position.inMilliseconds - _position.inMilliseconds).abs() > 200) {
           _position = position;
           notifyListeners();
         }
       } else {
-        // Still update if not playing (e.g., seeking while paused)
         if (position != _position) {
           _position = position;
           notifyListeners();
@@ -105,8 +131,26 @@ class PlayerProvider with ChangeNotifier {
 
   Future<void> _initEqualizer() async {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      _equalizerEnabled = await _softAudioHandler.equalizer.enabled;
-      _equalizerBands = (await _softAudioHandler.equalizer.parameters).bands;
+      _equalizerEnabled = storageService.getEqualizerEnabled();
+      _currentPreset = storageService.getEqualizerPreset();
+      
+      final bands = (await _softAudioHandler.equalizer.parameters).bands;
+      _equalizerBands = bands;
+
+      // Apply saved gains or preset
+      if (_currentPreset != 'Custom' && presets.containsKey(_currentPreset)) {
+        await applyPreset(_currentPreset);
+      } else {
+        final savedGains = storageService.getEqualizerGains();
+        if (savedGains != null && savedGains.length == _equalizerBands.length) {
+          for (int i = 0; i < savedGains.length; i++) {
+            await _softAudioHandler.setEqualizerBandGain(i, savedGains[i]);
+          }
+        }
+      }
+
+      await _softAudioHandler.setEqualizerEnabled(_equalizerEnabled);
+      
       notifyListeners();
     }
   }
@@ -208,16 +252,74 @@ class PlayerProvider with ChangeNotifier {
   Future<void> toggleEqualizer(bool enabled) async {
     _equalizerEnabled = enabled;
     await _softAudioHandler.setEqualizerEnabled(enabled);
+    _saveEQSettings();
     notifyListeners();
   }
 
   Future<void> setBandGain(int index, double gain) async {
     await _softAudioHandler.setEqualizerBandGain(index, gain);
+    _currentPreset = 'Custom';
+    _saveEQSettings();
     notifyListeners();
+  }
+
+  Future<void> applyPreset(String presetName) async {
+    if (presetName == 'Normal') {
+        for (int i = 0; i < _equalizerBands.length; i++) {
+            await _softAudioHandler.setEqualizerBandGain(i, 0.0);
+        }
+    } else if (presets.containsKey(presetName)) {
+        final gains = presets[presetName]!;
+        for (int i = 0; i < gains.length && i < _equalizerBands.length; i++) {
+            await _softAudioHandler.setEqualizerBandGain(i, gains[i]);
+        }
+    }
+    
+    _currentPreset = presetName;
+    _saveEQSettings();
+    notifyListeners();
+  }
+
+  void _saveEQSettings() {
+    storageService.setEqualizerSettings(
+      _equalizerEnabled,
+      _equalizerBands.map((b) => b.gain).toList(),
+      _currentPreset,
+    );
+  }
+
+  Future<void> resetEQ() async {
+    for (int i = 0; i < _equalizerBands.length; i++) {
+      await _softAudioHandler.setEqualizerBandGain(i, 0.0);
+    }
+    _currentPreset = 'Normal';
+    _saveEQSettings();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sleepTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached) {
+      // User requested audio to stop when app "closes"
+      stop();
+    }
   }
 
   Future<void> playMedia(MediaModel media, List<MediaModel> playlist) async {
     if (playlist.isEmpty) return;
+
+    // Instant UI reset
+    _position = Duration.zero;
+    _duration = Duration(milliseconds: media.durationMs);
+    _currentMedia = media;
+    notifyListeners();
 
     try {
       // Fingerprint the playlist to avoid redundant Isolate processing

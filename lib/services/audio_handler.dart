@@ -10,7 +10,9 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
 
   SoftAudioHandler() {
     _player = AudioPlayer(
-      audioPipeline: AudioPipeline(androidAudioEffects: [_equalizer]),
+      audioPipeline: AudioPipeline(
+        androidAudioEffects: [_equalizer],
+      ),
     );
     _init();
   }
@@ -81,14 +83,14 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> updateQueue(List<MediaItem> newQueue) async {
+  Future<void> updateQueue(List<MediaItem> queue) async {
     try {
       // REDUNDANCY CHECK: Compare the new queue with the current one.
       // Rebuilding a ConcatenatingAudioSource with hundreds of items is expensive.
-      if (queue.value.length == newQueue.length) {
+      if (this.queue.value.length == queue.length) {
         bool isSame = true;
-        for (int i = 0; i < newQueue.length; i++) {
-          if (queue.value[i].id != newQueue[i].id) {
+        for (int i = 0; i < queue.length; i++) {
+          if (this.queue.value[i].id != queue[i].id) {
             isSame = false;
             break;
           }
@@ -96,9 +98,9 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
         if (isSame) return; // Skip update if the queue is identical
       }
 
-      queue.add(newQueue);
+      this.queue.add(queue);
       await _playlist.clear();
-      final audioSources = newQueue.map(_createAudioSource).toList();
+      final audioSources = queue.map(_createAudioSource).toList();
       await _playlist.addAll(audioSources);
     } catch (e) {
       debugPrint("Error updating queue: $e");
