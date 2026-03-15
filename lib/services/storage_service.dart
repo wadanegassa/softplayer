@@ -170,6 +170,10 @@ class StorageService {
     }
   }
 
+  Future<void> setPlaylist(String playlistName, List<String> ids) async {
+    await _playlistsBox.put(playlistName, ids);
+  }
+
   Future<void> removeFromPlaylist(String playlistName, String mediaId) async {
     final list = _playlistsBox.get(playlistName);
     if (list != null && list.contains(mediaId)) {

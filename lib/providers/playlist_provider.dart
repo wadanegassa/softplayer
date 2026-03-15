@@ -285,7 +285,57 @@ class PlaylistProvider with ChangeNotifier {
     _allMedia = storageService.getAllMedia();
     _playlists = storageService.getAllPlaylists();
     _playlistsMetadata = storageService.getAllPlaylistsMetadata();
+    
+    // Validate that files still exist on disk immediately after loading
+    await _validateMediaExistence();
+    
     await _updateFilteredLists();
+  }
+
+  /// Removes media items from library and playlists if their files no longer exist on disk.
+  Future<void> _validateMediaExistence() async {
+    if (_allMedia.isEmpty) return;
+
+    List<MediaModel> existingMedia = [];
+    List<String> removedIds = [];
+
+    // Check existence of each file
+    for (final media in _allMedia) {
+      if (await File(media.path).exists()) {
+        existingMedia.add(media);
+      } else {
+        removedIds.add(media.id);
+        debugPrint('Ghost file detected and filtered: ${media.path}');
+      }
+    }
+
+    if (removedIds.isNotEmpty) {
+      _allMedia = existingMedia;
+      
+      // Update persistent storage
+      await storageService.saveAllMedia(_allMedia);
+      
+      // Clean up playlists: remove dead IDs from all playlists
+      final allPlaylists = storageService.getAllPlaylists();
+      bool playlistsChanged = false;
+
+      for (final entry in allPlaylists.entries) {
+        final playlistName = entry.key;
+        final ids = entry.value;
+        
+        final filteredIds = ids.where((id) => !removedIds.contains(id)).toList();
+        if (filteredIds.length != ids.length) {
+          await storageService.setPlaylist(playlistName, filteredIds);
+          playlistsChanged = true;
+        }
+      }
+
+      if (playlistsChanged) {
+        _playlists = storageService.getAllPlaylists();
+      }
+      
+      notifyListeners();
+    }
   }
 
   Future<void> scanMedia() async {
@@ -475,6 +525,11 @@ class PlaylistProvider with ChangeNotifier {
       // 4. Deep Scan Fallback for missing file types
       debugPrint("Starting Deep Scan Fallback...");
       await _performDeepScan();
+      
+      await storageService.saveAllMedia(_allMedia);
+
+      // Final validation to ensure any files deleted during scan or "ghosts" are removed
+      await _validateMediaExistence();
       
       await _updateFilteredLists();
       debugPrint("Saving ${_allMedia.length} total media items to storage after deep scan.");
