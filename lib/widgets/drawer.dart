@@ -5,6 +5,9 @@ import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../screens/settings_screen.dart';
 import '../screens/recent_library_screen.dart';
+import '../screens/about_screen.dart';
+import '../screens/terms_of_service_screen.dart';
+import '../screens/privacy_policy_screen.dart';
 import '../models/media_model.dart';
 
 class AppDrawer extends StatelessWidget {
@@ -169,20 +172,6 @@ class AppDrawer extends StatelessWidget {
                       primaryColor: primaryColor,
                       textColor: textColor,
                     ),
-                    _buildDrawerItem(
-                      icon: Icons.equalizer_rounded,
-                      label: 'Sound Settings',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _showSoundSettingsDialog(
-                          context,
-                          primaryColor,
-                          textColor,
-                        );
-                      },
-                      primaryColor: primaryColor,
-                      textColor: textColor,
-                    ),
 
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 20),
@@ -213,7 +202,42 @@ class AppDrawer extends StatelessWidget {
                       label: 'About SoftPlayer',
                       onTap: () {
                         Navigator.pop(context);
-                        _showAboutDialog(context, primaryColor, textColor);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const AboutScreen(),
+                          ),
+                        );
+                      },
+                      primaryColor: primaryColor,
+                      textColor: textColor,
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.gavel_rounded,
+                      label: 'Terms of Service',
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const TermsOfServiceScreen(),
+                          ),
+                        );
+                      },
+                      primaryColor: primaryColor,
+                      textColor: textColor,
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.privacy_tip_rounded,
+                      label: 'Privacy Policy',
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const PrivacyPolicyScreen(),
+                          ),
+                        );
                       },
                       primaryColor: primaryColor,
                       textColor: textColor,
@@ -247,70 +271,6 @@ class AppDrawer extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  void _showSoundSettingsDialog(
-    BuildContext context,
-    Color primaryColor,
-    Color textColor,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sound Settings'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.music_note),
-              title: const Text('Recently Played'),
-              subtitle: const Text('Manage audio frequencies'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Equalizer coming in v1.1')),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.volume_up_rounded),
-              title: const Text('Bass Boost'),
-              subtitle: const Text('Enhance low-end sound'),
-              trailing: Switch(value: false, onChanged: (v) {}),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showAboutDialog(
-    BuildContext context,
-    Color primaryColor,
-    Color textColor,
-  ) {
-    showAboutDialog(
-      context: context,
-      applicationName: 'SoftPlayer',
-      applicationVersion: '1.0.0',
-      applicationIcon: Icon(
-        Icons.play_circle_fill,
-        color: primaryColor,
-        size: 48,
-      ),
-      children: [
-        const Text(
-          'A ultra-modern, high-performance media player built with Flutter.',
-        ),
-        const SizedBox(height: 10),
-        const Text('Features:'),
-        const Text('• Folder-based navigation'),
-        const Text('• Deep scan for all media types'),
-        const Text('• Stylized glassmorphism UI'),
-        const Text('• High-performance video clustering'),
-      ],
     );
   }
 

@@ -139,7 +139,7 @@ class MediaGridTile extends StatelessWidget {
                     // Thumbnail
                     Hero(
                       tag: 'grid-art-${media.id}',
-                      child: media.artPath != null && File(media.artPath!).existsSync()
+                      child: media.artPath != null
                           ? Image.file(
                               File(media.artPath!),
                               fit: BoxFit.cover,
@@ -384,7 +384,7 @@ class MediaGridTile extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      media.artPath != null && File(media.artPath!).existsSync()
+                      media.artPath != null
                           ? Image.file(
                               File(media.artPath!),
                               fit: BoxFit.cover,

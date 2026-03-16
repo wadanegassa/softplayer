@@ -114,7 +114,7 @@ class MediaTile extends StatelessWidget {
               SizedBox(
                 width: 80,
                 height: 50,
-                child: media.artPath != null && File(media.artPath!).existsSync()
+                child: media.artPath != null
                     ? Image.file(
                         File(media.artPath!),
                         fit: BoxFit.cover,
@@ -240,7 +240,7 @@ class MediaTile extends StatelessWidget {
             child: Stack(
             alignment: Alignment.center,
             children: [
-              media.artPath != null && File(media.artPath!).existsSync()
+              media.artPath != null
                   ? Image.file(
                       File(media.artPath!),
                       width: 60,

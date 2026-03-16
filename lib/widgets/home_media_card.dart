@@ -239,11 +239,13 @@ class HomeMediaCard extends StatelessWidget {
 class HomePlaylistCard extends StatelessWidget {
   final String playlistName;
   final bool isAudio;
+  final bool isGrid;
 
   const HomePlaylistCard({
     super.key,
     required this.playlistName,
     required this.isAudio,
+    this.isGrid = false,
   });
 
   String _formatDuration(Duration d) {
@@ -284,8 +286,8 @@ class HomePlaylistCard extends StatelessWidget {
         );
       },
       child: Container(
-        width: 200,
-        margin: const EdgeInsets.only(right: 20),
+        width: isGrid ? double.infinity : 200,
+        margin: isGrid ? EdgeInsets.zero : const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
           color: colorScheme.surface,
@@ -305,97 +307,96 @@ class HomePlaylistCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Collage Cover
-            Container(
-              height: 140,
-              width: 200,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                color: theme.primaryColor.withValues(alpha: 0.1),
-              ),
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                child: collageMedia.isEmpty
-                    ? Center(
-                        child: Icon(
-                          isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
-                          color: theme.primaryColor.withValues(alpha: 0.3),
-                          size: 40,
-                        ),
-                      )
-                    : _buildCollage(context, collageMedia, isAudio),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  color: theme.primaryColor.withValues(alpha: 0.1),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  child: collageMedia.isEmpty
+                      ? Center(
+                          child: Icon(
+                            isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+                            color: theme.primaryColor.withValues(alpha: 0.3),
+                            size: 40,
+                          ),
+                        )
+                      : _buildCollage(context, collageMedia, isAudio),
+                ),
               ),
             ),
             
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          playlistName,
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.3,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        playlistName,
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.3,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$realTrackCount items • ${_formatDuration(duration)}',
-                          style: TextStyle(
-                            color: colorScheme.onSurface.withValues(alpha: 0.5),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$realTrackCount items • ${_formatDuration(duration)}',
+                        style: TextStyle(
+                          color: colorScheme.onSurface.withValues(alpha: 0.5),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
                         ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Material(
-                          color: theme.primaryColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          child: InkWell(
-                            onTap: () {
-                              if (mediaList.isNotEmpty) {
-                                if (isAudio) {
-                                  context.read<PlayerProvider>().playMedia(mediaList.first, mediaList);
-                                } else {
-                                  context.read<VideoPlayerProvider>().playMedia(
-                                    mediaList.first,
-                                    context.read<PlayerProvider>(),
-                                  );
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
-                                  );
-                                }
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Material(
+                        color: theme.primaryColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () {
+                            if (mediaList.isNotEmpty) {
+                              if (isAudio) {
+                                context.read<PlayerProvider>().playMedia(mediaList.first, mediaList);
+                              } else {
+                                context.read<VideoPlayerProvider>().playMedia(
+                                  mediaList.first,
+                                  context.read<PlayerProvider>(),
+                                );
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (context) => const VideoPlayerScreen()),
+                                );
                               }
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Icon(
-                                Icons.play_arrow_rounded,
-                                color: theme.primaryColor,
-                                size: 20,
-                              ),
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Icon(
+                              Icons.play_arrow_rounded,
+                              color: theme.primaryColor,
+                              size: 20,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
@@ -497,6 +498,7 @@ class HomePlaylistCard extends StatelessWidget {
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
+              errorBuilder: (context, error, stackTrace) => _buildPlaceholder(isAudio),
             )
           : _buildPlaceholder(isAudio),
     );

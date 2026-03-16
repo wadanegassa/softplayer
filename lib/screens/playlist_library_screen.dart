@@ -125,6 +125,7 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
         return HomePlaylistCard(
           playlistName: name,
           isAudio: _isAudio,
+          isGrid: true,
         );
       },
     );
@@ -235,7 +236,17 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
         if (index >= media.length) return Container(color: Colors.transparent);
         final item = media[index];
         return item.artPath != null
-            ? Image.file(File(item.artPath!), fit: BoxFit.cover)
+            ? Image.file(
+                File(item.artPath!),
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                  child: Icon(
+                    _isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+                    color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                  ),
+                ),
+              )
             : Container(color: Theme.of(context).primaryColor.withValues(alpha: 0.05));
       },
     );
@@ -333,51 +344,57 @@ class PlaylistDetailScreen extends StatelessWidget {
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(playlistName, style: TextStyle(color: textColor)),
-        iconTheme: IconThemeData(color: textColor),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () {
-              context.read<PlaylistProvider>().deletePlaylist(playlistName);
-              Navigator.pop(context);
-            },
-          ),
-        ],
-      ),
-      body: playlist.isEmpty
-          ? Center(
-              child: Text(
-                'No ${isAudio ? 'audio' : 'video'} items in this playlist',
-                style: TextStyle(color: subColor),
+    return Selector<ThemeProvider, LinearGradient>(
+      selector: (context, themeProvider) => themeProvider.backgroundGradient,
+      builder: (context, gradient, child) => Container(
+        decoration: BoxDecoration(gradient: gradient),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            title: Text(playlistName, style: TextStyle(color: textColor)),
+            iconTheme: IconThemeData(color: textColor),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () {
+                  context.read<PlaylistProvider>().deletePlaylist(playlistName);
+                  Navigator.pop(context);
+                },
               ),
-            )
-          : context.watch<ThemeProvider>().isGridView
-              ? GridView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 0.85,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemCount: playlist.length,
-                  itemBuilder: (context, index) => MediaGridTile(
-                    media: playlist[index],
-                    playlistName: playlistName,
+            ],
+          ),
+          body: playlist.isEmpty
+              ? Center(
+                  child: Text(
+                    'No ${isAudio ? 'audio' : 'video'} items in this playlist',
+                    style: TextStyle(color: subColor),
                   ),
                 )
-              : ListView.builder(
-                  itemCount: playlist.length,
-                  itemBuilder: (context, index) => MediaTile(
-                      media: playlist[index], playlistName: playlistName),
-                ),
+              : context.watch<ThemeProvider>().isGridView
+                  ? GridView.builder(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: 0.85,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
+                      itemCount: playlist.length,
+                      itemBuilder: (context, index) => MediaGridTile(
+                        media: playlist[index],
+                        playlistName: playlistName,
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: playlist.length,
+                      itemBuilder: (context, index) => MediaTile(
+                          media: playlist[index], playlistName: playlistName),
+                    ),
+        ),
+      ),
     );
   }
 }
