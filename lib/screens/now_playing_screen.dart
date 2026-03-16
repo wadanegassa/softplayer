@@ -94,7 +94,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                             },
                           ),
 
-                          const Spacer(flex: 2),
+                          const Spacer(flex: 1),
                         ],
                       ),
                     ),
@@ -621,7 +621,7 @@ class _PlaybackControls extends StatelessWidget {
             ),
             _buildAnimatedIconButton(
               context,
-              icon: Icons.graphic_eq_rounded,
+              icon: Icons.tune,
               color: eqEnabled
                   ? colorScheme.primary
                   : textColor.withValues(alpha: 0.5),
