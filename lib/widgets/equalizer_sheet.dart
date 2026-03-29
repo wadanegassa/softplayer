@@ -10,7 +10,11 @@ class EqualizerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final player = context.watch<PlayerProvider>();
+    context.select<PlayerProvider, String>((p) {
+      final bands = p.equalizerBands.map((b) => b.gain.toStringAsFixed(2)).join(',');
+      return '${p.equalizerEnabled}_${p.currentPreset}_$bands';
+    });
+    final player = context.read<PlayerProvider>();
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
