@@ -44,5 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# FVM Version Cache
-.fvm/
+# FVM — keep .fvm/fvm_config.json in git so everyone uses the same Flutter; ignore local SDK
+.fvm/flutter_sdk
+.fvm/cache
+.fvm/release
+.fvm/version
+.fvm/versions/

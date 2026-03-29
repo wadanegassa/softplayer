@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/layout/library_layout.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../models/media_model.dart';
@@ -7,7 +8,6 @@ import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
 import '../widgets/pill_toggle.dart';
 import 'dart:io';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/home_media_card.dart';
 
 class PlaylistLibraryScreen extends StatefulWidget {
@@ -54,13 +54,20 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
         ),
 
         Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => playlistProvider.scanMedia(),
-            child: filteredPlaylists.isEmpty
-                ? _buildEmptyPlaylists(colorScheme, subColor)
-                : context.watch<ThemeProvider>().isGridView
-                    ? _buildPlaylistGrid(context, filteredPlaylists, theme, colorScheme, textColor, subColor)
-                    : _buildPlaylistList(context, filteredPlaylists, theme, colorScheme, textColor, subColor),
+          child: Selector<ThemeProvider, bool>(
+            selector: (_, t) => t.isGridView,
+            builder: (context, isGridView, _) {
+              return RefreshIndicator(
+                onRefresh: () => playlistProvider.scanMedia(),
+                child: filteredPlaylists.isEmpty
+                    ? _buildEmptyPlaylists(colorScheme, subColor)
+                    : isGridView
+                        ? _buildPlaylistGrid(context, filteredPlaylists,
+                            theme, colorScheme, textColor, subColor)
+                        : _buildPlaylistList(context, filteredPlaylists,
+                            theme, colorScheme, textColor, subColor),
+              );
+            },
           ),
         ),
       ],
@@ -68,37 +75,43 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
   }
 
   Widget _buildEmptyPlaylists(ColorScheme colorScheme, Color subColor) {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height - 300,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                _isAudio ? Icons.music_note_rounded : Icons.videocam_rounded,
-                size: 64,
-                color: colorScheme.primary.withValues(alpha: 0.1),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    _isAudio
+                        ? Icons.music_note_rounded
+                        : Icons.videocam_rounded,
+                    size: 64,
+                    color: colorScheme.primary.withValues(alpha: 0.1),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'No ${_isAudio ? 'audio' : 'video'} playlists',
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Tap + to create your first one',
+                    style: TextStyle(color: subColor, fontSize: 14),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              Text(
-                'No ${_isAudio ? 'audio' : 'video'} playlists',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Tap + to create your first one',
-                style: TextStyle(color: subColor, fontSize: 14),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -113,12 +126,7 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 120), // Increased padding to clear mini-player and FAB
       physics: const AlwaysScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.8,
-        crossAxisSpacing: 20,
-        mainAxisSpacing: 20,
-      ),
+      gridDelegate: libraryPlaylistGridDelegate(context),
       itemCount: filteredPlaylists.keys.length,
       itemBuilder: (context, index) {
         final name = filteredPlaylists.keys.elementAt(index);
@@ -142,6 +150,7 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 120), // Increased padding to clear mini-player and FAB
       physics: const AlwaysScrollableScrollPhysics(),
+      cacheExtent: 400,
       itemCount: filteredPlaylists.keys.length,
       itemBuilder: (context, index) {
         final name = filteredPlaylists.keys.elementAt(index);
@@ -206,7 +215,7 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
               ),
             ),
           ),
-        ).animate().fadeIn(delay: (index * 50).ms).slideX(begin: 0.1, end: 0);
+        );
       },
     );
   }
@@ -372,27 +381,35 @@ class PlaylistDetailScreen extends StatelessWidget {
                     style: TextStyle(color: subColor),
                   ),
                 )
-              : context.watch<ThemeProvider>().isGridView
-                  ? GridView.builder(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.85,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
+              : Selector<ThemeProvider, bool>(
+                  selector: (_, t) => t.isGridView,
+                  builder: (context, isGridView, _) {
+                    if (isGridView) {
+                      return GridView.builder(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        gridDelegate: libraryMediaGridDelegate(context),
+                        cacheExtent: 400,
+                        itemCount: playlist.length,
+                        itemBuilder: (context, index) => MediaGridTile(
+                          key: ValueKey(playlist[index].id),
+                          media: playlist[index],
+                          playlistName: playlistName,
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      cacheExtent: 400,
+                      itemExtent: 84,
                       itemCount: playlist.length,
-                      itemBuilder: (context, index) => MediaGridTile(
+                      itemBuilder: (context, index) => MediaTile(
+                        key: ValueKey(playlist[index].id),
                         media: playlist[index],
                         playlistName: playlistName,
                       ),
-                    )
-                  : ListView.builder(
-                      itemCount: playlist.length,
-                      itemBuilder: (context, index) => MediaTile(
-                          media: playlist[index], playlistName: playlistName),
-                    ),
+                    );
+                  },
+                ),
         ),
       ),
     );

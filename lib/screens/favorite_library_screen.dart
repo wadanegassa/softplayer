@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../core/layout/library_layout.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../models/media_model.dart';
@@ -42,18 +42,22 @@ class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen>
         ),
         Expanded(
           child: Selector<PlaylistProvider, List<MediaModel>>(
-            selector: (context, playlist) => _isAudio
-                ? playlist.audioFavorites
-                : playlist.videoFavorites,
-            builder: (context, favorites, child) {
-              final playlist = context.read<PlaylistProvider>();
-              return RefreshIndicator(
-                onRefresh: () => playlist.scanMedia(),
-                child: favorites.isEmpty
-                    ? _buildEmptyFavorites(colorScheme, subColor)
-                    : context.watch<ThemeProvider>().isGridView
-                        ? _buildFavoritesGrid(favorites)
-                        : _buildFavoritesList(favorites),
+            selector: (_, p) =>
+                _isAudio ? p.audioFavorites : p.videoFavorites,
+            builder: (context, favorites, _) {
+              return Selector<ThemeProvider, bool>(
+                selector: (_, t) => t.isGridView,
+                builder: (context, isGridView, _) {
+                  final playlist = context.read<PlaylistProvider>();
+                  return RefreshIndicator(
+                    onRefresh: () => playlist.scanMedia(),
+                    child: favorites.isEmpty
+                        ? _buildEmptyFavorites(colorScheme, subColor)
+                        : isGridView
+                            ? _buildFavoritesGrid(context, favorites)
+                            : _buildFavoritesList(favorites),
+                  );
+                },
               );
             },
           ),
@@ -63,54 +67,54 @@ class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen>
   }
 
   Widget _buildEmptyFavorites(ColorScheme colorScheme, Color subColor) {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height - 300,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                _isAudio ? Icons.favorite_border_rounded : Icons.favorite_border_rounded,
-                size: 64,
-                color: colorScheme.primary.withValues(alpha: 0.1),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.favorite_border_rounded,
+                    size: 64,
+                    color: colorScheme.primary.withValues(alpha: 0.1),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'No ${_isAudio ? 'audio' : 'video'} favorites',
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Add some items to your favorites',
+                    style: TextStyle(color: subColor, fontSize: 14),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              Text(
-                'No ${_isAudio ? 'audio' : 'video'} favorites',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Add some items to your favorites',
-                style: TextStyle(color: subColor, fontSize: 14),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildFavoritesGrid(List<MediaModel> favorites) {
+  Widget _buildFavoritesGrid(BuildContext context, List<MediaModel> favorites) {
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
       physics: const AlwaysScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.85,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
+      gridDelegate: libraryMediaGridDelegate(context),
       itemCount: favorites.length,
       itemBuilder: (context, index) => MediaGridTile(
+        key: ValueKey(favorites[index].id),
         media: favorites[index],
-      ).animate().fadeIn(delay: (index * 30).ms).slideY(begin: 0.1, end: 0),
+      ),
     );
   }
 
@@ -118,13 +122,15 @@ class _FavoriteLibraryScreenState extends State<FavoriteLibraryScreen>
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 100),
       physics: const AlwaysScrollableScrollPhysics(),
+      cacheExtent: 400,
       itemCount: favorites.length,
       itemBuilder: (context, index) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         child: MediaTile(
+          key: ValueKey(favorites[index].id),
           media: favorites[index],
         ),
-      ).animate().fadeIn(delay: (index * 40).ms).slideX(begin: 0.1, end: 0),
+      ),
     );
   }
 }

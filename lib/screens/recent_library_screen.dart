@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/media_model.dart';
 import '../providers/playlist_provider.dart';
 import '../widgets/media_tile.dart';
 
@@ -19,10 +20,9 @@ class RecentLibraryScreen extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
       ),
-      body: Consumer<PlaylistProvider>(
-        builder: (context, provider, child) {
-          final recent = provider.recentMedia;
-
+      body: Selector<PlaylistProvider, List<MediaModel>>(
+        selector: (_, p) => p.recentMedia,
+        builder: (context, recent, child) {
           if (recent.isEmpty) {
             return Center(
               child: Column(
@@ -47,9 +47,14 @@ class RecentLibraryScreen extends StatelessWidget {
 
           return ListView.builder(
             padding: const EdgeInsets.only(bottom: 20),
+            physics: const AlwaysScrollableScrollPhysics(),
+            cacheExtent: 400,
             itemExtent: 84.0,
             itemCount: recent.length,
-            itemBuilder: (context, index) => MediaTile(media: recent[index]),
+            itemBuilder: (context, index) {
+              final m = recent[index];
+              return MediaTile(key: ValueKey(m.id), media: m);
+            },
           );
         },
       ),

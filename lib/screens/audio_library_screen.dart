@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/layout/library_layout.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/media_tile.dart';
@@ -49,6 +50,9 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
           dividerColor: Colors.transparent,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
+          enableFeedback: true,
+          splashBorderRadius: BorderRadius.circular(12),
+          physics: const BouncingScrollPhysics(),
           tabs: const [
             Tab(text: 'All Songs'),
             Tab(text: 'Folders'),
@@ -57,6 +61,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
         Expanded(
           child: TabBarView(
             controller: _tabController,
+            physics: const BouncingScrollPhysics(),
             children: [
               _buildAllSongsTab(context, subColor),
               _buildFoldersTab(context, subColor),
@@ -68,36 +73,40 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
   }
 
   Widget _buildAllSongsTab(BuildContext context, Color subColor) {
-    return Selector<PlaylistProvider, List<MediaModel>>(
-      selector: (_, provider) => provider.audioMedia,
-      builder: (context, audioList, child) {
+    return Selector2<PlaylistProvider, ThemeProvider, (List<MediaModel>, bool)>(
+      selector: (_, provider, theme) =>
+          (provider.audioMedia, theme.isGridView),
+      builder: (context, data, child) {
+        final audioList = data.$1;
+        final isGridView = data.$2;
         if (audioList.isEmpty) {
           return _buildEmptyState(context, 'No audio files found', subColor);
         }
-
-        final isGridView = context.watch<ThemeProvider>().isGridView;
 
         return RefreshIndicator(
           onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
           child: isGridView
               ? GridView.builder(
-                  padding: const EdgeInsets.only(top: 16, bottom: 100, left: 16, right: 16),
+                  padding: const EdgeInsets.only(
+                      top: 16, bottom: 100, left: 16, right: 16),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 0.85,
-                  ),
+                  gridDelegate: libraryMediaGridDelegate(context),
                   itemCount: audioList.length,
-                  itemBuilder: (context, index) => MediaGridTile(media: audioList[index]),
+                  itemBuilder: (context, index) => MediaGridTile(
+                    key: ValueKey(audioList[index].id),
+                    media: audioList[index],
+                  ),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(bottom: 100, top: 8),
                   physics: const AlwaysScrollableScrollPhysics(),
+                  cacheExtent: 400,
                   itemExtent: 84.0,
                   itemCount: audioList.length,
-                  itemBuilder: (context, index) => MediaTile(media: audioList[index]),
+                  itemBuilder: (context, index) => MediaTile(
+                    key: ValueKey(audioList[index].id),
+                    media: audioList[index],
+                  ),
                 ),
         );
       },
@@ -118,6 +127,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
           onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
           child: ListView.builder(
             padding: const EdgeInsets.only(bottom: 100, top: 8),
+            cacheExtent: 400,
             itemCount: folderNames.length,
             itemBuilder: (context, index) {
               final folderName = folderNames[index];
@@ -155,17 +165,28 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
   }
 
   Widget _buildEmptyState(BuildContext context, String message, Color subColor) {
-    return RefreshIndicator(
-      onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height - 250,
-          child: Center(
-            child: Text(message, style: TextStyle(color: subColor)),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return RefreshIndicator(
+          onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: subColor),
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
