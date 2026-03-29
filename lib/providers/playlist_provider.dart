@@ -11,28 +11,6 @@ import '../services/storage_service.dart';
 
 enum SortMode { alphabetical, recent, size, duration }
 
-// Top-level function for Isolate offloading
-Future<String?> _generateVideoThumbnail(Map<String, dynamic> args) async {
-  final String videoPath = args['videoPath'];
-  final String thumbPath = args['thumbPath'];
-  
-  try {
-    final thumbData = await VideoThumbnail.thumbnailData(
-      video: videoPath,
-      imageFormat: ImageFormat.JPEG,
-      maxHeight: 400,
-      quality: 75,
-    );
-
-    final thumbFile = File(thumbPath);
-    await thumbFile.writeAsBytes(thumbData);
-    return thumbPath;
-  } catch (e) {
-    debugPrint('VideoThumbnail fallback error in Isolate: $e');
-  }
-  return null;
-}
-
 // Background processor for audio media - Returns Maps for safe Isolate transfer
 List<Map<String, dynamic>> _processAudioBatch(Map<String, dynamic> args) {
   final List<dynamic> rawSongs = args['songs'];
@@ -497,11 +475,8 @@ class PlaylistProvider with ChangeNotifier {
                   maxHeight: 300,
                   quality: 75,
                 );
-                
-                if (thumbData != null) {
-                  await File(thumbPath).writeAsBytes(thumbData);
-                  processedVideo[i] = video.copyWith(artPath: thumbPath);
-                }
+                await File(thumbPath).writeAsBytes(thumbData);
+                processedVideo[i] = video.copyWith(artPath: thumbPath);
               }
             } catch (e) {
               debugPrint("Thumbnail generation failed for ${video.title}: $e");
@@ -698,10 +673,8 @@ class PlaylistProvider with ChangeNotifier {
             maxHeight: 300,
             quality: 75,
           );
-          if (thumbData != null) {
-            await thumbFile.writeAsBytes(thumbData);
-            artPath = thumbFile.path;
-          }
+          await thumbFile.writeAsBytes(thumbData);
+          artPath = thumbFile.path;
         }
       }
 
