@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:softplayer/screens/search_screen.dart';
 import '../providers/playlist_provider.dart';
@@ -45,24 +46,31 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onItemTapped(int index) {
     if (_selectedIndex == index) return;
+    HapticFeedback.selectionClick();
+    setState(() => _selectedIndex = index);
     _pageController.animateToPage(
       index,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
     );
   }
 
-  late final List<Widget> _screens = [
-    HomeView(
-      onNavigate: (index) {
-        _onItemTapped(index);
-      },
-    ),
-    const AudioLibraryScreen(),
-    const VideoLibraryScreen(),
-    const PlaylistLibraryScreen(),
-    const FavoriteLibraryScreen(),
-  ];
+  Widget _pageForIndex(int index) {
+    switch (index) {
+      case 0:
+        return HomeView(onNavigate: _onItemTapped);
+      case 1:
+        return const AudioLibraryScreen();
+      case 2:
+        return const VideoLibraryScreen();
+      case 3:
+        return const PlaylistLibraryScreen();
+      case 4:
+        return const FavoriteLibraryScreen();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
 
   final List<String> _titles = [
     'Home',
@@ -91,8 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            SafeArea(
-              child: Column(
+            Column(
                 children: [
                   // Top App Bar
                   Padding(
@@ -118,12 +125,33 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
 
-                        Text(
-                          _titles[_selectedIndex],
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 240),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) {
+                            return FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, 0.08),
+                                  end: Offset.zero,
+                                ).animate(CurvedAnimation(
+                                  parent: animation,
+                                  curve: Curves.easeOutCubic,
+                                )),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: Text(
+                            _titles[_selectedIndex],
+                            key: ValueKey<int>(_selectedIndex),
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         Row(
@@ -144,35 +172,33 @@ class _HomeScreenState extends State<HomeScreen> {
                               },
                             ),
                             if (_selectedIndex == 1 || _selectedIndex == 2)
-                              Consumer<PlaylistProvider>(
-                                builder: (context, playlist, child) {
-                                  return PopupMenuButton<SortMode>(
-                                    icon: Icon(
-                                      Icons.sort_rounded,
-                                      color: colorScheme.onSurface,
-                                      size: 28,
-                                    ),
-                                    onSelected: (mode) => playlist.sortMode = mode,
-                                    itemBuilder: (context) => [
-                                      const PopupMenuItem(
-                                        value: SortMode.alphabetical,
-                                        child: Text('Alphabetical'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: SortMode.recent,
-                                        child: Text('Recently Added'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: SortMode.size,
-                                        child: Text('File Size'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: SortMode.duration,
-                                        child: Text('Duration'),
-                                      ),
-                                    ],
-                                  );
-                                },
+                              PopupMenuButton<SortMode>(
+                                icon: Icon(
+                                  Icons.sort_rounded,
+                                  color: colorScheme.onSurface,
+                                  size: 28,
+                                ),
+                                onSelected: (mode) =>
+                                    context.read<PlaylistProvider>().sortMode =
+                                        mode,
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: SortMode.alphabetical,
+                                    child: Text('Alphabetical'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: SortMode.recent,
+                                    child: Text('Recently Added'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: SortMode.size,
+                                    child: Text('File Size'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: SortMode.duration,
+                                    child: Text('Duration'),
+                                  ),
+                                ],
                               ),
 
                             if (_selectedIndex != 0)
@@ -293,17 +319,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   // Active Screen - PageView for sliding navigation as requested
                   Expanded(
-                    child: PageView(
+                    child: PageView.builder(
                       controller: _pageController,
+                      physics: const BouncingScrollPhysics(),
                       onPageChanged: (index) {
                         setState(() => _selectedIndex = index);
                       },
-                      children: _screens,
+                      itemCount: 5,
+                      itemBuilder: (context, index) => _pageForIndex(index),
                     ),
                   ),
                 ],
               ),
-            ),
 
             // Mini Player - Targeted Selector to avoid broad rebuilds
             Selector2<PlayerProvider, VideoPlayerProvider, bool>(
@@ -344,21 +371,25 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       drawer: const AppDrawer(),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: Consumer<SelectionProvider>(
-        builder: (context, selection, child) {
-          if (selection.isSelectionMode) {
+      bottomNavigationBar: Selector<SelectionProvider, (bool, int)>(
+        selector: (_, s) => (s.isSelectionMode, s.selectedCount),
+        builder: (context, sel, child) {
+          final selection = context.read<SelectionProvider>();
+          if (sel.$1) {
             return _buildSelectionToolbar(context, selection);
           }
           return RepaintBoundary(
             child: Theme(
               data: Theme.of(context).copyWith(
-                splashFactory: NoSplash.splashFactory,
-                highlightColor: Colors.transparent,
+                splashFactory: InkRipple.splashFactory,
+                splashColor: theme.primaryColor.withValues(alpha: 0.14),
+                highlightColor: theme.primaryColor.withValues(alpha: 0.06),
               ),
               child: BottomNavigationBar(
                 currentIndex: _selectedIndex,
                 onTap: _onItemTapped,
                 type: BottomNavigationBarType.fixed,
+                enableFeedback: true,
                 backgroundColor: colorScheme.onSurface.withValues(alpha: 0.03),
                 selectedItemColor: theme.primaryColor,
                 unselectedItemColor: colorScheme.onSurface.withValues(
@@ -375,6 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   fontWeight: FontWeight.normal,
                 ),
                 elevation: 0,
+                mouseCursor: SystemMouseCursors.click,
                 items: const [
                   BottomNavigationBarItem(
                     icon: Icon(Icons.home_outlined),
@@ -738,41 +770,45 @@ class _HomeViewState extends State<HomeView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
-    final playlist = context.watch<PlaylistProvider>();
 
-    final hasPlaylists = playlist.audioPlaylists.isNotEmpty ||
-        playlist.videoPlaylists.isNotEmpty;
-    final hasFavorites = playlist.audioFavorites.isNotEmpty ||
-        playlist.videoFavorites.isNotEmpty;
-
-    List<Widget> sections = [];
-
-    // Adding Spacing at the top
-    sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-
-    // Dynamic ordering: Playlists -> Favorites -> Audios -> Videos
-    if (hasPlaylists) {
-      sections.add(_buildPlaylistsSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-    }
-    
-    if (hasFavorites) {
-      sections.add(_buildFavoritesSection(context, textColor));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-    }
-
-    sections.add(_buildAudiosSection(context, textColor));
-    sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
-    sections.add(_buildVideosSection(context, textColor));
-
-    sections.add(const SliverToBoxAdapter(child: SizedBox(height: 20)));
-
-    return RefreshIndicator(
-      onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
-      child: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: sections,
+    return Selector<PlaylistProvider, ({bool hasPlaylists, bool hasFavorites})>(
+      selector: (_, playlist) => (
+        hasPlaylists: playlist.audioPlaylists.isNotEmpty ||
+            playlist.videoPlaylists.isNotEmpty,
+        hasFavorites: playlist.audioFavorites.isNotEmpty ||
+            playlist.videoFavorites.isNotEmpty,
       ),
+      builder: (context, flags, _) {
+        final hasPlaylists = flags.hasPlaylists;
+        final hasFavorites = flags.hasFavorites;
+
+        final sections = <Widget>[
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+        ];
+
+        if (hasPlaylists) {
+          sections.add(_buildPlaylistsSection(context, textColor));
+          sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+        }
+
+        if (hasFavorites) {
+          sections.add(_buildFavoritesSection(context, textColor));
+          sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+        }
+
+        sections.add(_buildAudiosSection(context, textColor));
+        sections.add(const SliverToBoxAdapter(child: SizedBox(height: 32)));
+        sections.add(_buildVideosSection(context, textColor));
+        sections.add(const SliverToBoxAdapter(child: SizedBox(height: 20)));
+
+        return RefreshIndicator(
+          onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: sections,
+          ),
+        );
+      },
     );
   }
 
@@ -827,6 +863,7 @@ class _HomeViewState extends State<HomeView> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
+                  cacheExtent: 400,
                   itemCount: favorites.length + 1,
                   itemBuilder: (context, index) {
                     if (index == 0) {
@@ -874,6 +911,7 @@ class _HomeViewState extends State<HomeView> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
+                  cacheExtent: 400,
                   itemCount: audioMedia.length > 15 ? 15 : audioMedia.length,
                   itemBuilder: (context, index) {
                     final media = audioMedia[index];
@@ -918,6 +956,7 @@ class _HomeViewState extends State<HomeView> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
+                  cacheExtent: 400,
                   itemCount: videoMedia.length > 15 ? 15 : videoMedia.length,
                   itemBuilder: (context, index) {
                     final media = videoMedia[index];
@@ -986,6 +1025,7 @@ class _HomeViewState extends State<HomeView> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
+                  cacheExtent: 400,
                   itemCount: playlists.length,
                   itemBuilder: (context, index) {
                     final name = playlists.keys.elementAt(index);
