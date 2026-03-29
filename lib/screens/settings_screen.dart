@@ -11,7 +11,6 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final playlist = context.watch<PlaylistProvider>();
     final isDark = theme.brightness == Brightness.dark;
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
@@ -20,11 +19,16 @@ class SettingsScreen extends StatelessWidget {
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
-          // Background Gradient
-          Container(
-            decoration: BoxDecoration(
-              gradient: context.watch<ThemeProvider>().backgroundGradient,
-            ),
+          Selector<ThemeProvider, int>(
+            selector: (_, t) =>
+                Object.hash(t.dominantColor, t.brightness, t.primaryColor),
+            builder: (context, _, child) {
+              return Container(
+                decoration: BoxDecoration(
+                  gradient: context.read<ThemeProvider>().backgroundGradient,
+                ),
+              );
+            },
           ),
           
           SafeArea(
@@ -93,23 +97,34 @@ class SettingsScreen extends StatelessWidget {
                     
                     const SizedBox(height: 24),
                     _buildSectionHeader('Library', subColor),
-                    _buildSettingTile(
-                      context,
-                      isDark: isDark,
-                      icon: Icons.refresh_rounded,
-                      title: 'Scan Media',
-                      subtitle: playlist.isScanning ? 'Scanning...' : 'Refresh your library',
-                      onTap: () => playlist.scanMedia(),
-                      trailing: playlist.isScanning 
-                        ? SizedBox(
-                            width: 20, 
-                            height: 20, 
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2, 
-                              valueColor: AlwaysStoppedAnimation<Color>(theme.primaryColor),
-                            )
-                          )
-                        : Icon(Icons.refresh, color: theme.colorScheme.primary.withValues(alpha: 0.5)),
+                    Selector<PlaylistProvider, bool>(
+                      selector: (_, p) => p.isScanning,
+                      builder: (context, scanning, _) {
+                        return _buildSettingTile(
+                          context,
+                          isDark: isDark,
+                          icon: Icons.refresh_rounded,
+                          title: 'Scan Media',
+                          subtitle: scanning
+                              ? 'Scanning...'
+                              : 'Refresh your library',
+                          onTap: () =>
+                              context.read<PlaylistProvider>().scanMedia(),
+                          trailing: scanning
+                              ? SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        theme.primaryColor),
+                                  ),
+                                )
+                              : Icon(Icons.refresh,
+                                  color: theme.colorScheme.primary
+                                      .withValues(alpha: 0.5)),
+                        );
+                      },
                     ),
                     _buildSettingTile(
                       context,
