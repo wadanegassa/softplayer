@@ -7,7 +7,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../providers/theme_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../models/media_model.dart';
@@ -114,7 +113,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Widget build(BuildContext context) {
     final videoProvider = context.read<VideoPlayerProvider>();
     final playerProvider = context.read<PlayerProvider>();
-    final theme = context.watch<ThemeProvider>();
+    final accent = Theme.of(context).colorScheme.primary;
     final controller = videoProvider.controller;
 
     final isInitialized = context.select<VideoPlayerProvider, bool>(
@@ -129,7 +128,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         backgroundColor: Colors.black,
         body: Center(
           child: CircularProgressIndicator(
-            color: context.watch<ThemeProvider>().primaryColor,
+            color: accent,
           ),
         ),
       );
@@ -193,7 +192,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                   center: Alignment.center,
                   radius: 1.2,
                   colors: [
-                    theme.primaryColor.withValues(alpha: 0.2),
+                    accent.withValues(alpha: 0.2),
                     Colors.black,
                   ],
                 ),
@@ -213,7 +212,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                         decoration: BoxDecoration(
                           boxShadow: [
                             BoxShadow(
-                              color: theme.primaryColor.withValues(alpha: 0.3),
+                              color: accent.withValues(alpha: 0.3),
                               blurRadius: 100,
                               spreadRadius: 20,
                             ),
@@ -285,13 +284,13 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           ),
                           _buildIconButton(
                             icon: media.isFavorite ? Icons.favorite : Icons.favorite_border,
-                            color: media.isFavorite ? theme.primaryColor : Colors.white,
+                            color: media.isFavorite ? accent : Colors.white,
                             onPressed: () => context.read<PlaylistProvider>().toggleFavorite(media),
                           ),
                           _buildIconButton(icon: Icons.fullscreen, onPressed: _toggleOrientation),
                           _buildIconButton(
                             icon: videoProvider.isLocked ? Icons.lock : Icons.lock_open,
-                            color: videoProvider.isLocked ? theme.primaryColor : Colors.white,
+                            color: videoProvider.isLocked ? accent : Colors.white,
                             onPressed: () {
                               videoProvider.toggleLock();
                               if (!videoProvider.isLocked) _startHideTimer();
@@ -389,7 +388,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                 allowScrubbing: true,
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 colors: VideoProgressColors(
-                                  playedColor: theme.primaryColor,
+                                  playedColor: accent,
                                   bufferedColor: Colors.white24,
                                   backgroundColor: Colors.white12,
                                 ),
@@ -471,7 +470,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               ),
 
             // HUD Overlays
-            if (_showHud) _buildHudOverlay(theme),
+            if (_showHud) _buildHudOverlay(accent),
           ],
         ),
       ),
@@ -493,12 +492,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Widget _buildFeatureIcon({required IconData icon, required bool isActive, required VoidCallback onPressed, String? badge}) {
-    final theme = context.watch<ThemeProvider>();
+    final primary = Theme.of(context).colorScheme.primary;
     return Stack(
       alignment: Alignment.topRight,
       children: [
         IconButton(
-          icon: Icon(icon, color: isActive ? theme.primaryColor : Colors.white70, size: 20),
+          icon: Icon(icon, color: isActive ? primary : Colors.white70, size: 20),
           onPressed: () {
             HapticFeedback.selectionClick();
             onPressed();
@@ -511,7 +510,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             top: 8,
             child: Container(
               padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(color: theme.primaryColor, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: primary, shape: BoxShape.circle),
               constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
               child: Text(badge, style: const TextStyle(color: Colors.black, fontSize: 6, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
             ),
@@ -540,17 +539,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Widget _buildPlayPause({required VoidCallback onPressed}) {
-    final theme = context.watch<ThemeProvider>();
+    final primary = Theme.of(context).colorScheme.primary;
     final isPlaying = context.select<VideoPlayerProvider, bool>((v) => v.controller?.value.isPlaying ?? false);
     
     return Container(
       width: 76, // Slightly larger
       height: 76,
       decoration: BoxDecoration(
-        color: theme.primaryColor,
+        color: primary,
         shape: BoxShape.circle,
         boxShadow: [
-          BoxShadow(color: theme.primaryColor.withValues(alpha: 0.6), blurRadius: 30, spreadRadius: 4),
+          BoxShadow(color: primary.withValues(alpha: 0.6), blurRadius: 30, spreadRadius: 4),
         ],
       ),
       child: IconButton(
@@ -569,7 +568,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
      .scale(begin: const Offset(0.9, 0.9), end: const Offset(1.1, 1.1), duration: 400.ms, curve: Curves.elasticOut);
   }
 
-  Widget _buildHudOverlay(ThemeProvider theme) {
+  Widget _buildHudOverlay(Color accent) {
     return Positioned(
       left: _hudType == "brightness" ? 32 : null,
       right: _hudType == "volume" ? 32 : null,
@@ -588,7 +587,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             children: [
               Padding(
                 padding: const EdgeInsets.all(8.0),
-                child: Icon(_hudType == "volume" ? (_hudValue == 0 ? Icons.volume_off : Icons.volume_up) : Icons.brightness_6, color: theme.primaryColor, size: 20),
+                child: Icon(_hudType == "volume" ? (_hudValue == 0 ? Icons.volume_off : Icons.volume_up) : Icons.brightness_6, color: accent, size: 20),
               ),
               Expanded(
                 child: Padding(
@@ -597,7 +596,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                     alignment: Alignment.bottomCenter,
                     children: [
                       Container(width: 4, decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(2))),
-                      FractionallySizedBox(heightFactor: _hudValue, child: Container(width: 4, decoration: BoxDecoration(color: theme.primaryColor, borderRadius: BorderRadius.circular(2)))),
+                      FractionallySizedBox(heightFactor: _hudValue, child: Container(width: 4, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)))),
                     ],
                   ),
                 ),
