@@ -26,9 +26,13 @@ class MediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPlaying = context.select<PlayerProvider, bool>(
-      (p) => p.currentMedia?.id == media.id,
+    final nowPlaying = context.select<PlayerProvider, ({bool current, bool active})>(
+      (p) => (
+        current: p.currentMedia?.id == media.id,
+        active: p.currentMedia?.id == media.id && p.isPlaying,
+      ),
     );
+    final isPlaying = nowPlaying.current;
     final selectionProvider = context.read<SelectionProvider>();
     final isSelected = context.select<SelectionProvider, bool>(
       (s) => s.isSelected(media.id),
@@ -67,6 +71,7 @@ class MediaTile extends StatelessWidget {
       textColor,
       subColor,
       isPlaying,
+      nowPlaying.active,
       isSelected,
       isSelectionMode,
       selectionProvider,
@@ -89,7 +94,8 @@ class MediaTile extends StatelessWidget {
     PlayerProvider playerProvider,
     bool isDark,
   ) {
-    return Container(
+    return RepaintBoundary(
+      child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
@@ -119,6 +125,8 @@ class MediaTile extends StatelessWidget {
                         File(media.artPath!),
                         fit: BoxFit.cover,
                         cacheWidth: 300,
+                        gaplessPlayback: true,
+                        filterQuality: FilterQuality.low,
                         errorBuilder: (ctx, err, st) =>
                             _buildVideoPlaceholder(context),
                       )
@@ -201,7 +209,8 @@ class MediaTile extends StatelessWidget {
       onLongPress: () {
         if (!isSelectionMode) selectionProvider.enterSelectionMode(media.id);
       },
-    ));
+    )),
+    );
   }
 
   // ── Audio list tile (unchanged look) ────────────────────────────────────────
@@ -212,13 +221,15 @@ class MediaTile extends StatelessWidget {
     Color textColor,
     Color subColor,
     bool isPlaying,
+    bool showPlayingBars,
     bool isSelected,
     bool isSelectionMode,
     SelectionProvider selectionProvider,
     PlayerProvider playerProvider,
     bool isDark,
   ) {
-    return Container(
+    return RepaintBoundary(
+      child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
@@ -248,6 +259,8 @@ class MediaTile extends StatelessWidget {
                       fit: BoxFit.cover,
                       cacheWidth: 200,
                       cacheHeight: 250,
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.low,
                       errorBuilder: (context, error, stackTrace) =>
                           _buildPlaceholder(context),
                     )
@@ -284,7 +297,7 @@ class MediaTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
             )
-          else if (isPlaying && playerProvider.isPlaying)
+          else if (showPlayingBars)
             Container(
               height: 20,
               margin: const EdgeInsets.only(right: 12),
@@ -339,6 +352,7 @@ class MediaTile extends StatelessWidget {
         }
       },
     ),
+    ),
     );
   }
 
@@ -368,15 +382,32 @@ class MediaTile extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) {
-        final playlists = context.watch<PlaylistProvider>().playlists.keys;
+      builder: (sheetContext) {
+        sheetContext.select<PlaylistProvider, String>((p) {
+          final keys = p.playlists.entries
+              .where((e) =>
+                  (!media.isVideo && p.audioPlaylists.containsKey(e.key)) ||
+                  (media.isVideo && p.videoPlaylists.containsKey(e.key)))
+              .map((e) => e.key)
+              .toList()
+            ..sort();
+          return keys.join('\u0001');
+        });
+        final playlistProv = sheetContext.read<PlaylistProvider>();
+        final filteredEntries = playlistProv.playlists.entries
+            .where((entry) =>
+                (playlistProv.audioPlaylists.containsKey(entry.key) &&
+                    !media.isVideo) ||
+                (playlistProv.videoPlaylists.containsKey(entry.key) &&
+                    media.isVideo))
+            .toList();
         return Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.7,
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.7,
             ),
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -395,8 +426,8 @@ class MediaTile extends StatelessWidget {
                   style: TextStyle(color: textColor),
                 ),
                 onTap: () {
-                  context.read<PlaylistProvider>().toggleFavorite(media);
-                  Navigator.pop(context);
+                  sheetContext.read<PlaylistProvider>().toggleFavorite(media);
+                  Navigator.pop(sheetContext);
                 },
               ),
               Divider(color: textColor.withValues(alpha: 0.1)),
@@ -414,7 +445,7 @@ class MediaTile extends StatelessWidget {
                   ),
                 ),
               ),
-              if (playlists.isEmpty)
+              if (filteredEntries.isEmpty)
                 ListTile(
                   leading: Icon(Icons.add_rounded, color: theme.primaryColor),
                   title: Text(
@@ -422,24 +453,21 @@ class MediaTile extends StatelessWidget {
                     style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.bold),
                   ),
                   onTap: () {
-                    Navigator.pop(context);
-                    showCreatePlaylistDialog(context, initialIsAudio: !media.isVideo);
+                    Navigator.pop(sheetContext);
+                    showCreatePlaylistDialog(sheetContext, initialIsAudio: !media.isVideo);
                   },
                 )
               else ...[
-                ...context.watch<PlaylistProvider>().playlists.entries
-                    .where((entry) => (context.read<PlaylistProvider>().audioPlaylists.containsKey(entry.key) && !media.isVideo) ||
-                                     (context.read<PlaylistProvider>().videoPlaylists.containsKey(entry.key) && media.isVideo))
-                    .map(
+                ...filteredEntries.map(
                   (entry) => ListTile(
                     leading: Icon(Icons.playlist_add, color: subColor),
                     title: Text(entry.key, style: TextStyle(color: textColor)),
                     onTap: () {
-                      context.read<PlaylistProvider>().addToPlaylist(
+                      sheetContext.read<PlaylistProvider>().addToPlaylist(
                         entry.key,
                         media,
                       );
-                      Navigator.pop(context);
+                      Navigator.pop(sheetContext);
                     },
                   ),
                 ),
@@ -450,8 +478,8 @@ class MediaTile extends StatelessWidget {
                     style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.bold),
                   ),
                   onTap: () {
-                    Navigator.pop(context);
-                    showCreatePlaylistDialog(context, initialIsAudio: !media.isVideo);
+                    Navigator.pop(sheetContext);
+                    showCreatePlaylistDialog(sheetContext, initialIsAudio: !media.isVideo);
                   },
                 ),
               ],
@@ -464,11 +492,11 @@ class MediaTile extends StatelessWidget {
                     style: TextStyle(color: Colors.orange),
                   ),
                   onTap: () {
-                    context.read<PlaylistProvider>().removeFromPlaylist(
+                    sheetContext.read<PlaylistProvider>().removeFromPlaylist(
                       playlistName!,
                       media,
                     );
-                    Navigator.pop(context);
+                    Navigator.pop(sheetContext);
                   },
                 ),
               ],
@@ -480,7 +508,7 @@ class MediaTile extends StatelessWidget {
                   style: TextStyle(color: Colors.red),
                 ),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
                   _showDeleteConfirmation(context);
                 },
               ),
@@ -538,10 +566,9 @@ class MediaTile extends StatelessWidget {
 
   Widget _buildPlaceholder(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return SizedBox(
       width: 80,
       height: 80,
-      // color: theme.colorScheme.primary.withValues(alpha: 0.1),
       child: Icon(
         media.isVideo ? Icons.movie_outlined : Icons.music_note,
         color: theme.colorScheme.primary.withValues(alpha: 0.8),
