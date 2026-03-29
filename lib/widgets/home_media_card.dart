@@ -260,7 +260,21 @@ class HomePlaylistCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final playlistProvider = context.watch<PlaylistProvider>();
+    context.select<PlaylistProvider, String>((p) {
+      final list = p
+          .getPlaylistMedia(playlistName)
+          .where((m) => m.isVideo == !isAudio)
+          .toList();
+      var ms = 0;
+      final b = StringBuffer('${list.length}');
+      for (final m in list) {
+        ms += m.durationMs;
+        b.write('|${m.id}|${m.durationMs}');
+      }
+      b.write('|t$ms');
+      return b.toString();
+    });
+    final playlistProvider = context.read<PlaylistProvider>();
     final mediaList = playlistProvider.getPlaylistMedia(playlistName);
     final validMedia = mediaList.where((m) => m.isVideo == !isAudio).toList();
     final realTrackCount = validMedia.length;
@@ -529,20 +543,16 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
     required this.isAudio,
   });
 
-  String _formatDuration(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return h > 0 ? '${h}h ${m}m' : '${m}m ${s}s';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final playlistProvider = context.watch<PlaylistProvider>();
-    final favorites = isAudio ? playlistProvider.audioFavorites : playlistProvider.videoFavorites;
-    final duration = playlistProvider.getTotalFavoritesDuration(isAudio);
+    context.select<PlaylistProvider, String>((p) {
+      final favs = isAudio ? p.audioFavorites : p.videoFavorites;
+      return '${favs.length}_${p.getTotalFavoritesDuration(isAudio).inMilliseconds}';
+    });
+    final playlistProvider = context.read<PlaylistProvider>();
+    final favorites =
+        isAudio ? playlistProvider.audioFavorites : playlistProvider.videoFavorites;
     
     return GestureDetector(
       onTap: () {
@@ -702,6 +712,6 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
           ],
         ),
       ),
-    ).animate().fadeIn(duration: 400.ms).slideX(begin: 0.2, end: 0);
+    );
   }
 }
