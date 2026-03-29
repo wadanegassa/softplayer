@@ -9,6 +9,7 @@ import 'providers/theme_provider.dart';
 import 'providers/video_player_provider.dart';
 import 'providers/selection_provider.dart';
 import 'screens/home_screen.dart';
+import 'core/ui/app_scroll_behavior.dart';
 
 late AudioHandler audioHandler;
 final storageService = StorageService();
@@ -64,12 +65,22 @@ class SoftPlayerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ThemeProvider>(
-      builder: (context, themeProvider, child) {
+    return Selector<ThemeProvider, int>(
+      selector: (_, t) => Object.hash(
+        t.primaryColor.toARGB32(),
+        t.brightness.index,
+        t.dominantColor.toARGB32(),
+        t.isGridView,
+      ),
+      builder: (context, _, child) {
+        final themeProvider = context.read<ThemeProvider>();
         return MaterialApp(
           title: 'SoftPlayer',
           debugShowCheckedModeBanner: false,
           theme: themeProvider.currentTheme,
+          themeAnimationDuration: const Duration(milliseconds: 140),
+          themeAnimationCurve: Curves.easeOutCubic,
+          scrollBehavior: const AppScrollBehavior(),
           home: const HomeScreen(),
         );
       },

@@ -50,6 +50,9 @@ class ThemeProvider with ChangeNotifier {
       brightness: _brightness,
       scaffoldBackgroundColor: scaffoldColor,
       primaryColor: _primaryColor,
+      splashFactory: InkRipple.splashFactory,
+      splashColor: _primaryColor.withValues(alpha: 0.12),
+      highlightColor: _primaryColor.withValues(alpha: 0.05),
       textTheme: isDark 
         ? GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme)
         : GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
@@ -64,6 +67,15 @@ class ThemeProvider with ChangeNotifier {
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+        },
       ),
     );
   }
