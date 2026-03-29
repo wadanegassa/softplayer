@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
@@ -101,7 +102,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                     Positioned(
                       top: 60, // Just below top bar
                       right: 16,
-                      child: _buildFloatingSleepTimer(context),
+                      child: _SleepTimerIconButton(
+                        onPressed: () => _showSleepTimerDialog(context),
+                      ),
                     ),
                     if (_showPlaylistOptions)
                       _buildVerticalPlaylistControls(context),
@@ -116,34 +119,47 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   }
 
   Widget _buildVerticalPlaylistControls(BuildContext context) {
-    return Positioned(
-      bottom: 120, // Above playback controls
-      left: 32,    // Aligned with the playlist icon
-      child: Column(
-        children: [
-          _buildCircularOption(
-            context,
-            icon: Icons.shuffle_rounded,
-            isActive: context.watch<PlayerProvider>().shuffleMode,
-            onTap: () {
-              context.read<PlayerProvider>().toggleShuffle();
-              setState(() => _showPlaylistOptions = false);
-            },
-          ),
-          const SizedBox(height: 16),
-          _buildCircularOption(
-            context,
-            icon: context.watch<PlayerProvider>().repeatMode == AudioServiceRepeatMode.one 
-                ? Icons.repeat_one_rounded 
-                : Icons.repeat_rounded,
-            isActive: context.watch<PlayerProvider>().repeatMode != AudioServiceRepeatMode.none,
-            onTap: () {
-              context.read<PlayerProvider>().toggleRepeat();
-              setState(() => _showPlaylistOptions = false);
-            },
-          ),
-        ],
-      ).animate().slideY(begin: 0.2, end: 0).fadeIn(),
+    return Selector<PlayerProvider, (bool, int)>(
+      selector: (_, p) {
+        final r = p.repeatMode;
+        final repeatCode = r == AudioServiceRepeatMode.one
+            ? 2
+            : (r != AudioServiceRepeatMode.none ? 1 : 0);
+        return (p.shuffleMode, repeatCode);
+      },
+      builder: (context, data, _) {
+        final shuffle = data.$1;
+        final repeatCode = data.$2;
+        return Positioned(
+          bottom: 120,
+          left: 32,
+          child: Column(
+            children: [
+              _buildCircularOption(
+                context,
+                icon: Icons.shuffle_rounded,
+                isActive: shuffle,
+                onTap: () {
+                  context.read<PlayerProvider>().toggleShuffle();
+                  setState(() => _showPlaylistOptions = false);
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildCircularOption(
+                context,
+                icon: repeatCode == 2
+                    ? Icons.repeat_one_rounded
+                    : Icons.repeat_rounded,
+                isActive: repeatCode != 0,
+                onTap: () {
+                  context.read<PlayerProvider>().toggleRepeat();
+                  setState(() => _showPlaylistOptions = false);
+                },
+              ),
+            ],
+          ).animate().slideY(begin: 0.2, end: 0).fadeIn(),
+        );
+      },
     );
   }
 
@@ -238,37 +254,97 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
-  Widget _buildFloatingSleepTimer(BuildContext context) {
-    final player = context.watch<PlayerProvider>();
+}
+
+/// Sleep timer UI without subscribing to every playback position tick.
+class _SleepTimerIconButton extends StatefulWidget {
+  final VoidCallback onPressed;
+
+  const _SleepTimerIconButton({required this.onPressed});
+
+  @override
+  State<_SleepTimerIconButton> createState() => _SleepTimerIconButtonState();
+}
+
+class _SleepTimerIconButtonState extends State<_SleepTimerIconButton> {
+  Timer? _minuteRefresh;
+  late final VoidCallback _listener;
+  PlayerProvider? _player;
+
+  @override
+  void initState() {
+    super.initState();
+    _player = context.read<PlayerProvider>();
+    _listener = _onPlayerTick;
+    _player!.addListener(_listener);
+    _syncTimer(_player!);
+  }
+
+  void _onPlayerTick() {
+    _syncTimer(context.read<PlayerProvider>());
+  }
+
+  void _syncTimer(PlayerProvider player) {
+    _minuteRefresh?.cancel();
+    if (player.sleepTimerEndTime != null) {
+      _minuteRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _minuteRefresh?.cancel();
+    _player?.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = context.read<PlayerProvider>();
     final colorScheme = Theme.of(context).colorScheme;
-    final isActive = player.sleepTimerRemaining != null;
+    final end = player.sleepTimerEndTime;
+    final isActive = end != null;
+    final remaining = player.sleepTimerRemaining;
 
     return IconButton(
       icon: Stack(
         alignment: Alignment.topRight,
+        clipBehavior: Clip.none,
         children: [
           Icon(
             Icons.timer_outlined,
-            color: isActive ? colorScheme.primary : colorScheme.onSurface.withValues(alpha: 0.6),
+            color: isActive
+                ? colorScheme.primary
+                : colorScheme.onSurface.withValues(alpha: 0.6),
             size: 24,
           ),
-          if (isActive)
+          if (isActive && remaining != null)
             Positioned(
               right: 0,
               top: 0,
               child: Container(
                 padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(color: colorScheme.primary, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: colorScheme.primary,
+                  shape: BoxShape.circle,
+                ),
                 constraints: const BoxConstraints(minWidth: 10, minHeight: 10),
                 child: Text(
-                  '${player.sleepTimerRemaining!.inMinutes}m',
-                  style: const TextStyle(color: Colors.black, fontSize: 6, fontWeight: FontWeight.bold),
+                  '${remaining.inMinutes.clamp(0, 999)}m',
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 6,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
         ],
       ),
-      onPressed: () => _showSleepTimerDialog(context),
+      onPressed: widget.onPressed,
     );
   }
 }
@@ -704,15 +780,6 @@ String _formatDuration(Duration d) {
     return "$hours:${twoDigits(minutes)}:${twoDigits(seconds)}";
   } else {
     return "$minutes:${twoDigits(seconds)}";
-  }
-}
-
-IconData _getRepeatIcon(AudioServiceRepeatMode mode) {
-  switch (mode) {
-    case AudioServiceRepeatMode.one:
-      return Icons.repeat_one;
-    default:
-      return Icons.repeat;
   }
 }
 
