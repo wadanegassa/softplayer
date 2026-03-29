@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/layout/library_layout.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/media_tile.dart';
@@ -49,6 +50,9 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
           dividerColor: Colors.transparent,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
+          enableFeedback: true,
+          splashBorderRadius: BorderRadius.circular(12),
+          physics: const BouncingScrollPhysics(),
           tabs: const [
             Tab(text: 'All Videos'),
             Tab(text: 'Folders'),
@@ -57,6 +61,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
         Expanded(
           child: TabBarView(
             controller: _tabController,
+            physics: const BouncingScrollPhysics(),
             children: [
               _buildAllVideosTab(context, subColor),
               _buildFoldersTab(context, subColor),
@@ -68,36 +73,40 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
   }
 
   Widget _buildAllVideosTab(BuildContext context, Color subColor) {
-    return Selector<PlaylistProvider, List<MediaModel>>(
-      selector: (_, provider) => provider.videoMedia,
-      builder: (context, videoList, child) {
+    return Selector2<PlaylistProvider, ThemeProvider, (List<MediaModel>, bool)>(
+      selector: (_, provider, theme) =>
+          (provider.videoMedia, theme.isGridView),
+      builder: (context, data, child) {
+        final videoList = data.$1;
+        final isGridView = data.$2;
         if (videoList.isEmpty) {
           return _buildEmptyState(context, 'No video files found', subColor);
         }
-
-        final isGridView = context.watch<ThemeProvider>().isGridView;
 
         return RefreshIndicator(
           onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
           child: isGridView
               ? GridView.builder(
-                  padding: const EdgeInsets.only(top: 16, bottom: 100, left: 16, right: 16),
+                  padding: const EdgeInsets.only(
+                      top: 16, bottom: 100, left: 16, right: 16),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 0.85,
-                  ),
+                  gridDelegate: libraryMediaGridDelegate(context),
                   itemCount: videoList.length,
-                  itemBuilder: (context, index) => MediaGridTile(media: videoList[index]),
+                  itemBuilder: (context, index) => MediaGridTile(
+                    key: ValueKey(videoList[index].id),
+                    media: videoList[index],
+                  ),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(bottom: 100, top: 8),
                   physics: const AlwaysScrollableScrollPhysics(),
+                  cacheExtent: 400,
                   itemExtent: 84.0,
                   itemCount: videoList.length,
-                  itemBuilder: (context, index) => MediaTile(media: videoList[index]),
+                  itemBuilder: (context, index) => MediaTile(
+                    key: ValueKey(videoList[index].id),
+                    media: videoList[index],
+                  ),
                 ),
         );
       },
@@ -118,6 +127,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
           onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
           child: ListView.builder(
             padding: const EdgeInsets.only(bottom: 100, top: 8),
+            cacheExtent: 400,
             itemCount: folderNames.length,
             itemBuilder: (context, index) {
               final folderName = folderNames[index];
@@ -155,17 +165,28 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
   }
 
   Widget _buildEmptyState(BuildContext context, String message, Color subColor) {
-    return RefreshIndicator(
-      onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height - 250,
-          child: Center(
-            child: Text(message, style: TextStyle(color: subColor)),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return RefreshIndicator(
+          onRefresh: () => context.read<PlaylistProvider>().scanMedia(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: subColor),
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
