@@ -59,6 +59,9 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
   double get speed => _speed;
   double get volume => _volume;
   Duration? get sleepTimerRemaining => _sleepTimerEndTime?.difference(DateTime.now());
+
+  /// Stable for [Selector]; use with a local timer/ticker for countdown UI.
+  DateTime? get sleepTimerEndTime => _sleepTimerEndTime;
   bool get equalizerEnabled => _equalizerEnabled;
   List<AndroidEqualizerBand> get equalizerBands => _equalizerBands;
   String get currentPreset => _currentPreset;
