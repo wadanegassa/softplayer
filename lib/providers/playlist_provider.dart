@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:get_thumbnail_video/index.dart';
 import 'package:get_thumbnail_video/video_thumbnail.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../models/media_model.dart';
 import '../services/storage_service.dart';
@@ -182,7 +183,6 @@ class PlaylistProvider with ChangeNotifier {
 
   PlaylistProvider({required this.storageService}) {
     _loadFromStorage();
-    scanMedia();
   }
 
   Future<void> _updateFilteredLists() async {
@@ -323,15 +323,38 @@ class PlaylistProvider with ChangeNotifier {
     debugPrint("Starting media scan...");
 
     try {
-      // 1. Permission Handling using permission_handler
+      // 1. Permission Handling using permission_handler & device_info_plus
       debugPrint("Checking and requesting permissions...");
 
-      await [
-        Permission.storage,
-        Permission.audio,
-        Permission.videos,
-        Permission.photos,
-      ].request();
+      bool permissionsGranted = false;
+      if (Platform.isAndroid) {
+        final androidInfo = await DeviceInfoPlugin().androidInfo;
+        final sdkInt = androidInfo.version.sdkInt;
+        debugPrint("Android SDK Int: $sdkInt");
+
+        if (sdkInt >= 33) {
+          // Android 13+ (API 33+) - request granular media permissions
+          final statuses = await [
+            Permission.audio,
+            Permission.videos,
+            Permission.photos,
+          ].request();
+          
+          permissionsGranted = statuses[Permission.audio]?.isGranted == true ||
+              statuses[Permission.videos]?.isGranted == true ||
+              statuses[Permission.photos]?.isGranted == true;
+        } else {
+          // Android 12 and below (API < 33) - request standard storage permission
+          final status = await Permission.storage.request();
+          permissionsGranted = status.isGranted;
+        }
+      } else {
+        // iOS or other platforms
+        final status = await Permission.photos.request();
+        permissionsGranted = status.isGranted;
+      }
+
+      debugPrint("Permissions check complete. Granted: $permissionsGranted");
 
       // 2. Audio Query (on_audio_query)
       try {
