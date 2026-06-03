@@ -96,14 +96,19 @@ class ThemeProvider with ChangeNotifier {
     return _cachedTheme!;
   }
 
-  LinearGradient get backgroundGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      _dominantColor.withValues(alpha: _brightness == Brightness.dark ? 0.08 : 0.04),
-      _brightness == Brightness.dark ? const Color(0xFF0F0F14) : const Color(0xFFFAF6EE),
-    ],
-  );
+  LinearGradient get backgroundGradient {
+    final scaffoldColor = _brightness == Brightness.dark 
+        ? const Color(0xFF0F0F14) 
+        : const Color(0xFFFAF6EE);
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        scaffoldColor,
+        scaffoldColor,
+      ],
+    );
+  }
 
   void toggleBrightness() {
     _brightness = _brightness == Brightness.dark ? Brightness.light : Brightness.dark;
