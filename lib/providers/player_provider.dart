@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:audio_service/audio_service.dart';
 import '../models/media_model.dart';
@@ -10,14 +11,23 @@ import 'playlist_provider.dart';
 
 // Top-level function for background queue preparation
 List<MediaItem> _convertToMediaItems(List<Map<String, dynamic>> playlistMaps) {
-  return playlistMaps.map((map) => MediaItem(
-    id: map['path'] as String,
-    album: map['album'] as String,
-    title: map['title'] as String,
-    artist: map['artist'] as String,
-    duration: Duration(milliseconds: map['durationMs'] as int),
-    artUri: map['artPath'] != null ? Uri.file(map['artPath'] as String) : null,
-  )).toList();
+  return playlistMaps.map((map) {
+    final artPath = map['artPath'] as String?;
+    Uri? artUri;
+    if (artPath != null && artPath.isNotEmpty) {
+      if (File(artPath).existsSync()) {
+        artUri = Uri.file(artPath);
+      }
+    }
+    return MediaItem(
+      id: map['path'] as String,
+      album: map['album'] as String,
+      title: map['title'] as String,
+      artist: map['artist'] as String,
+      duration: Duration(milliseconds: map['durationMs'] as int),
+      artUri: artUri,
+    );
+  }).toList();
 }
 
 class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
