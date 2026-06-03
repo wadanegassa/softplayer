@@ -42,7 +42,7 @@ fun fixProject(project: Project) {
             // Fix namespace error for AGP 8+
             if (android.namespace == null) {
                 try {
-                    android.namespace = project.group.toString().ifEmpty { "com.example.softplayer" }
+                    android.namespace = project.group.toString().ifEmpty { "com.wadanegassa.softplayer" }
                 } catch (e: Exception) {}
             }
             
