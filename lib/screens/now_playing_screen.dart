@@ -357,27 +357,10 @@ class _DynamicBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
-    return Selector<ThemeProvider, Color>(
-      selector: (_, tp) => tp.dominantColor,
-      builder: (context, dominantColor, _) {
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 800),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                dominantColor.withValues(
-                  alpha: isDark ? 0.6 : 0.3,
-                ),
-                theme.scaffoldBackgroundColor,
-              ],
-            ),
-          ),
-        );
-      },
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 800),
+      color: theme.scaffoldBackgroundColor,
     );
   }
 }
