@@ -50,7 +50,7 @@ class SettingsScreen extends StatelessWidget {
                       subtitle: 'Change accent color',
                       onTap: () {
                         final colors = [
-                          const Color(0xFFFF9F0A),
+                          const Color(0xFFFF3B30),
                           Colors.blueAccent,
                           Colors.purpleAccent,
                           Colors.orangeAccent,
@@ -163,7 +163,7 @@ class SettingsScreen extends StatelessWidget {
                       title: 'Reset Theme',
                       subtitle: 'Restore default appearance',
                       onTap: () {
-                         context.read<ThemeProvider>().setPrimaryColor(const Color(0xFFFF9F0A));
+                         context.read<ThemeProvider>().setPrimaryColor(const Color(0xFFFF3B30));
                          if (!isDark) context.read<ThemeProvider>().toggleBrightness();
                          ScaffoldMessenger.of(context).showSnackBar(
                            const SnackBar(content: Text('Theme reset to default')),
