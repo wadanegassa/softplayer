@@ -9,6 +9,8 @@ import '../screens/video_player_screen.dart';
 import '../screens/playlist_library_screen.dart';
 import '../providers/selection_provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:on_audio_query/on_audio_query.dart';
+import 'lazy_video_thumbnail.dart';
 import 'dart:io';
 
 class MediaTile extends StatelessWidget {
@@ -124,17 +126,10 @@ class MediaTile extends StatelessWidget {
               SizedBox(
                 width: 80,
                 height: 50,
-                child: media.artPath != null
-                    ? Image.file(
-                        File(media.artPath!),
-                        fit: BoxFit.cover,
-                        cacheWidth: 300,
-                        gaplessPlayback: true,
-                        filterQuality: FilterQuality.low,
-                        errorBuilder: (ctx, err, st) =>
-                            _buildVideoPlaceholder(context),
-                      )
-                    : _buildVideoPlaceholder(context),
+                child: LazyVideoThumbnail(
+                  videoPath: media.path,
+                  artPath: media.artPath,
+                ),
               ),
               // Play button overlay
               Container(
@@ -259,20 +254,30 @@ class MediaTile extends StatelessWidget {
             child: Stack(
             alignment: Alignment.center,
             children: [
-              media.artPath != null
-                  ? Image.file(
-                      File(media.artPath!),
-                      width: 60,
-                      height: 80,
-                      fit: BoxFit.cover,
-                      cacheWidth: 200,
-                      cacheHeight: 250,
-                      gaplessPlayback: true,
-                      filterQuality: FilterQuality.low,
-                      errorBuilder: (context, error, stackTrace) =>
-                          _buildPlaceholder(context),
+              int.tryParse(media.id) != null
+                  ? QueryArtworkWidget(
+                      id: int.parse(media.id),
+                      type: ArtworkType.AUDIO,
+                      artworkWidth: 60,
+                      artworkHeight: 80,
+                      artworkFit: BoxFit.cover,
+                      nullArtworkWidget: _buildPlaceholder(context),
+                      keepOldArtwork: true,
                     )
-                  : _buildPlaceholder(context),
+                  : (media.artPath != null
+                      ? Image.file(
+                          File(media.artPath!),
+                          width: 60,
+                          height: 80,
+                          fit: BoxFit.cover,
+                          cacheWidth: 200,
+                          cacheHeight: 250,
+                          gaplessPlayback: true,
+                          filterQuality: FilterQuality.low,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _buildPlaceholder(context),
+                        )
+                      : _buildPlaceholder(context)),
             ],
           ),
         ),
@@ -554,20 +559,6 @@ class MediaTile extends StatelessWidget {
             child: const Text('Delete'),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildVideoPlaceholder(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      color: Colors.black87,
-      child: Center(
-        child: Icon(
-          Icons.movie_outlined,
-          color: theme.primaryColor.withValues(alpha: 0.5),
-          size: 30,
-        ),
       ),
     );
   }
