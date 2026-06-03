@@ -28,6 +28,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Selector<ThemeProvider, int>(
       selector: (_, t) => Object.hash(t.dominantColor, t.brightness),
       builder: (context, _, child) {
@@ -36,7 +37,7 @@ class _SearchScreenState extends State<SearchScreen> {
         final textColor = isDark ? Colors.white : Colors.black;
 
         return Scaffold(
-          backgroundColor: isDark ? const Color(0xFF0F0F14) : Colors.white,
+          backgroundColor: theme.scaffoldBackgroundColor,
           body: Stack(
             children: [
               Container(
