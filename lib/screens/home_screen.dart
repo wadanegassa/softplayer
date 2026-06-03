@@ -96,14 +96,6 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            // Background Gradient
-            Selector<ThemeProvider, LinearGradient>(
-              selector: (context, themeProvider) => themeProvider.backgroundGradient,
-              builder: (context, gradient, child) => Container(
-                decoration: BoxDecoration(gradient: gradient),
-              ),
-            ),
-
             Column(
                 children: [
                   // Top App Bar

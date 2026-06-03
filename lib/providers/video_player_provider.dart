@@ -161,6 +161,7 @@ class VideoPlayerProvider extends ChangeNotifier {
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepTimerMinutes = null;
+    _isMiniPlayer = false;
     notifyListeners();
   }
 

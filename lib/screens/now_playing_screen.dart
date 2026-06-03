@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/audio_beat_animation.dart';
 import '../widgets/equalizer_sheet.dart';
+import '../widgets/sleep_timer_sheet.dart';
 import '../models/media_model.dart';
 
 class NowPlayingScreen extends StatefulWidget {
@@ -357,27 +358,10 @@ class _DynamicBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
-    return Selector<ThemeProvider, Color>(
-      selector: (_, tp) => tp.dominantColor,
-      builder: (context, dominantColor, _) {
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 800),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                dominantColor.withValues(
-                  alpha: isDark ? 0.6 : 0.3,
-                ),
-                theme.scaffoldBackgroundColor,
-              ],
-            ),
-          ),
-        );
-      },
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 800),
+      color: theme.scaffoldBackgroundColor,
     );
   }
 }
@@ -784,6 +768,15 @@ String _formatDuration(Duration d) {
 }
 
 void _showSleepTimerDialog(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (context) => const SleepTimerSheet(),
+  );
+}
+
+void _showSpeedDialog(BuildContext context) {
   final player = context.read<PlayerProvider>();
   final theme = Theme.of(context);
   final colorScheme = theme.colorScheme;
@@ -794,262 +787,80 @@ void _showSleepTimerDialog(BuildContext context) {
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (context) {
-      double selectedMinutes = 30.0;
-      return StatefulBuilder(
-        builder: (context, setSheetState) {
-          final remaining = player.sleepTimerRemaining;
-          final isActive = remaining != null;
-
-          return Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: theme.scaffoldBackgroundColor,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  blurRadius: 20,
-                  offset: const Offset(0, -5),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurface.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.timer_outlined, color: colorScheme.primary, size: 28),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Sleep Timer',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.onSurface,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (isActive)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: colorScheme.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ).animate(onPlay: (c) => c.repeat(reverse: true))
-                             .fadeIn(duration: 500.ms).fadeOut(duration: 500.ms),
-                            const SizedBox(width: 6),
-                            const Text(
-                              'Active',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                if (isActive) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: isDark ? Colors.white.withValues(alpha: 0.05) : colorScheme.primary.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'Player will stop in',
-                          style: TextStyle(
-                            color: colorScheme.onSurface.withValues(alpha: 0.5),
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _formatDuration(remaining),
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                ],
-                Text(
-                  'Set Duration: ${selectedMinutes.toInt()} Minutes',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurface,
-                    fontSize: 14,
-                  ),
-                ),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 4,
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-                    activeTrackColor: colorScheme.primary,
-                    inactiveTrackColor: colorScheme.onSurface.withValues(alpha: 0.1),
-                    thumbColor: colorScheme.primary,
-                  ),
-                  child: Slider(
-                    value: selectedMinutes,
-                    min: 5.0,
-                    max: 120.0,
-                    divisions: 23,
-                    onChanged: (val) {
-                      setSheetState(() {
-                        selectedMinutes = val;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 48,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [15, 30, 45, 60, 90, 120].map((mins) {
-                      final isSelected = selectedMinutes.toInt() == mins;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
-                        child: ChoiceChip(
-                          showCheckmark: false,
-                          label: Text('$mins min'),
-                          selected: isSelected,
-                          selectedColor: colorScheme.primary.withValues(alpha: 0.2),
-                          backgroundColor: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
-                          side: BorderSide(
-                            color: isSelected 
-                                ? colorScheme.primary 
-                                : (isDark ? Colors.white.withValues(alpha: 0.05) : colorScheme.primary.withValues(alpha: 0.08)),
-                          ),
-                          labelStyle: TextStyle(
-                            color: isSelected ? colorScheme.primary : colorScheme.onSurface,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                          ),
-                          onSelected: (_) {
-                            setSheetState(() {
-                              selectedMinutes = mins.toDouble();
-                            });
-                          },
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Row(
-                  children: [
-                    if (isActive) ...[
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () {
-                            player.setSleepTimer(null);
-                            Navigator.pop(context);
-                          },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.red,
-                            side: const BorderSide(color: Colors.redAccent),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          ),
-                          child: const Text('Turn Off', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          player.setSleepTimer(Duration(minutes: selectedMinutes.toInt()));
-                          Navigator.pop(context);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: colorScheme.primary,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          elevation: 0,
-                        ),
-                        child: Text(
-                          isActive ? 'Update Timer' : 'Start Timer',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ],
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-void _showSpeedDialog(BuildContext context) {
-  final player = context.read<PlayerProvider>();
-  showModalBottomSheet(
-    context: context,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (context) {
       return Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: theme.scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.2),
+              blurRadius: 20,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Playback Speed',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-            const SizedBox(height: 20),
-            Wrap(
-              spacing: 10,
-              children: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((speed) => ChoiceChip(
-                label: Text('${speed}x'),
-                selected: player.speed == speed,
-                onSelected: (_) {
-                  player.setSpeed(speed);
-                  Navigator.pop(context);
-                },
-              )).toList(),
+            Row(
+              children: [
+                Icon(Icons.speed_rounded, color: colorScheme.primary, size: 28),
+                const SizedBox(width: 12),
+                Text(
+                  'Playback Speed',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((speed) {
+                  final isSelected = player.speed == speed;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8.0),
+                    child: ChoiceChip(
+                      showCheckmark: false,
+                      label: Text('${speed}x'),
+                      selected: isSelected,
+                      selectedColor: colorScheme.primary.withValues(alpha: 0.2),
+                      backgroundColor: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
+                      side: BorderSide(
+                        color: isSelected 
+                            ? colorScheme.primary 
+                            : (isDark ? Colors.white.withValues(alpha: 0.05) : colorScheme.primary.withValues(alpha: 0.08)),
+                      ),
+                      labelStyle: TextStyle(
+                        color: isSelected ? colorScheme.primary : colorScheme.onSurface,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      ),
+                      onSelected: (_) {
+                        player.setSpeed(speed);
+                        Navigator.pop(context);
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 16),
           ],
         ),
       );

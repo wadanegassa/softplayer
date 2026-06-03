@@ -230,6 +230,10 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
         MediaAction.skipToPrevious,
         MediaAction.setRepeatMode,
         MediaAction.setShuffleMode,
+        MediaAction.play,
+        MediaAction.pause,
+        MediaAction.playPause,
+        MediaAction.stop,
       },
       androidCompactActionIndices: const [0, 1, 2],
       processingState: {

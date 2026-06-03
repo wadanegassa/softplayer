@@ -5,7 +5,7 @@ import 'dart:io';
 import '../services/storage_service.dart';
 
 class ThemeProvider with ChangeNotifier {
-  Color _primaryColor = const Color(0xFFFF9F0A);
+  Color _primaryColor = const Color(0xFFFF3B30);
   Brightness _brightness = Brightness.dark;
   Color _dominantColor = const Color(0xFF1E1E1E);
   String? _lastImagePath;
@@ -52,9 +52,8 @@ class ThemeProvider with ChangeNotifier {
     }
 
     final bool isDark = _brightness == Brightness.dark;
-    // Base scaffold background color uses the exact off-white navbar color in light mode
-    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9);
-    final surfaceColor = isDark ? const Color(0xFF15151A) : Colors.white;
+    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFFAF6EE);
+    final surfaceColor = isDark ? const Color(0xFF15151A) : const Color(0xFFFFFDF9);
 
     final baseTheme = ThemeData(
       useMaterial3: true,
@@ -72,7 +71,7 @@ class ThemeProvider with ChangeNotifier {
         brightness: _brightness,
         primary: _primaryColor,
         surface: surfaceColor,
-        onSurface: isDark ? Colors.white : const Color(0xFF1E293B),
+        onSurface: isDark ? Colors.white : const Color(0xFF2C2520),
         secondary: isDark ? _primaryColor.withValues(alpha: 0.7) : _primaryColor.withValues(alpha: 0.8),
       ),
       appBarTheme: const AppBarTheme(
@@ -97,14 +96,19 @@ class ThemeProvider with ChangeNotifier {
     return _cachedTheme!;
   }
 
-  LinearGradient get backgroundGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      _dominantColor.withValues(alpha: _brightness == Brightness.dark ? 0.08 : 0.04),
-      _brightness == Brightness.dark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9),
-    ],
-  );
+  LinearGradient get backgroundGradient {
+    final scaffoldColor = _brightness == Brightness.dark 
+        ? const Color(0xFF0F0F14) 
+        : const Color(0xFFFAF6EE);
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        scaffoldColor,
+        scaffoldColor,
+      ],
+    );
+  }
 
   void toggleBrightness() {
     _brightness = _brightness == Brightness.dark ? Brightness.light : Brightness.dark;

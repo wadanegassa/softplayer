@@ -353,65 +353,59 @@ class PlaylistDetailScreen extends StatelessWidget {
     final textColor = colorScheme.onSurface;
     final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
 
-    return Selector<ThemeProvider, LinearGradient>(
-      selector: (context, themeProvider) => themeProvider.backgroundGradient,
-      builder: (context, gradient, child) => Container(
-        decoration: BoxDecoration(gradient: gradient),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            title: Text(playlistName, style: TextStyle(color: textColor)),
-            iconTheme: IconThemeData(color: textColor),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () {
-                  context.read<PlaylistProvider>().deletePlaylist(playlistName);
-                  Navigator.pop(context);
-                },
-              ),
-            ],
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text(playlistName, style: TextStyle(color: textColor)),
+        iconTheme: IconThemeData(color: textColor),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () {
+              context.read<PlaylistProvider>().deletePlaylist(playlistName);
+              Navigator.pop(context);
+            },
           ),
-          body: playlist.isEmpty
-              ? Center(
-                  child: Text(
-                    'No ${isAudio ? 'audio' : 'video'} items in this playlist',
-                    style: TextStyle(color: subColor),
-                  ),
-                )
-              : Selector<ThemeProvider, bool>(
-                  selector: (_, t) => t.isGridView,
-                  builder: (context, isGridView, _) {
-                    if (isGridView) {
-                      return GridView.builder(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
-                        gridDelegate: libraryMediaGridDelegate(context),
-                        cacheExtent: 400,
-                        itemCount: playlist.length,
-                        itemBuilder: (context, index) => MediaGridTile(
-                          key: ValueKey(playlist[index].id),
-                          media: playlist[index],
-                          playlistName: playlistName,
-                        ),
-                      );
-                    }
-                    return ListView.builder(
-                      cacheExtent: 400,
-                      itemExtent: 84,
-                      itemCount: playlist.length,
-                      itemBuilder: (context, index) => MediaTile(
-                        key: ValueKey(playlist[index].id),
-                        media: playlist[index],
-                        playlistName: playlistName,
-                      ),
-                    );
-                  },
-                ),
-        ),
+        ],
       ),
+      body: playlist.isEmpty
+          ? Center(
+              child: Text(
+                'No ${isAudio ? 'audio' : 'video'} items in this playlist',
+                style: TextStyle(color: subColor),
+              ),
+            )
+          : Selector<ThemeProvider, bool>(
+              selector: (_, t) => t.isGridView,
+              builder: (context, isGridView, _) {
+                if (isGridView) {
+                  return GridView.builder(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 8),
+                    gridDelegate: libraryMediaGridDelegate(context),
+                    cacheExtent: 400,
+                    itemCount: playlist.length,
+                    itemBuilder: (context, index) => MediaGridTile(
+                      key: ValueKey(playlist[index].id),
+                      media: playlist[index],
+                      playlistName: playlistName,
+                    ),
+                  );
+                }
+                return ListView.builder(
+                  cacheExtent: 400,
+                  itemExtent: 84,
+                  itemCount: playlist.length,
+                  itemBuilder: (context, index) => MediaTile(
+                    key: ValueKey(playlist[index].id),
+                    media: playlist[index],
+                    playlistName: playlistName,
+                  ),
+                );
+              },
+            ),
     );
   }
 }

@@ -27,6 +27,7 @@ void main() async {
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,
       androidShowNotificationBadge: true,
+      androidNotificationIcon: 'mipmap/launcher_icon',
     ),
   );
 

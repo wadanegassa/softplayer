@@ -3,12 +3,13 @@ import 'package:provider/provider.dart';
 import '../models/media_model.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
-import '../providers/theme_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
 import '../screens/playlist_library_screen.dart';
 import '../providers/selection_provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:on_audio_query/on_audio_query.dart';
+import 'lazy_video_thumbnail.dart';
 import 'dart:io';
 
 class MediaTile extends StatelessWidget {
@@ -98,14 +99,16 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? Colors.transparent : Colors.white,
+        color: isDark ? Colors.transparent : colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: isDark 
             ? null 
-            : Border.all(color: theme.primaryColor.withValues(alpha: 0.04), width: 1),
+            : Border.all(color: colorScheme.onSurface.withValues(alpha: 0.05), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.01 : 0.02),
+            color: isDark 
+                ? Colors.black.withValues(alpha: 0.01) 
+                : theme.primaryColor.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -124,17 +127,10 @@ class MediaTile extends StatelessWidget {
               SizedBox(
                 width: 80,
                 height: 50,
-                child: media.artPath != null
-                    ? Image.file(
-                        File(media.artPath!),
-                        fit: BoxFit.cover,
-                        cacheWidth: 300,
-                        gaplessPlayback: true,
-                        filterQuality: FilterQuality.low,
-                        errorBuilder: (ctx, err, st) =>
-                            _buildVideoPlaceholder(context),
-                      )
-                    : _buildVideoPlaceholder(context),
+                child: LazyVideoThumbnail(
+                  videoPath: media.path,
+                  artPath: media.artPath,
+                ),
               ),
               // Play button overlay
               Container(
@@ -236,14 +232,16 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
       decoration: BoxDecoration(
-        color: isDark ? Colors.transparent : Colors.white,
+        color: isDark ? Colors.transparent : colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: isDark 
             ? null 
-            : Border.all(color: theme.primaryColor.withValues(alpha: 0.04), width: 1),
+            : Border.all(color: colorScheme.onSurface.withValues(alpha: 0.05), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.01 : 0.02),
+            color: isDark 
+                ? Colors.black.withValues(alpha: 0.01) 
+                : theme.primaryColor.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -259,20 +257,30 @@ class MediaTile extends StatelessWidget {
             child: Stack(
             alignment: Alignment.center,
             children: [
-              media.artPath != null
-                  ? Image.file(
-                      File(media.artPath!),
-                      width: 60,
-                      height: 80,
-                      fit: BoxFit.cover,
-                      cacheWidth: 200,
-                      cacheHeight: 250,
-                      gaplessPlayback: true,
-                      filterQuality: FilterQuality.low,
-                      errorBuilder: (context, error, stackTrace) =>
-                          _buildPlaceholder(context),
+              int.tryParse(media.id) != null
+                  ? QueryArtworkWidget(
+                      id: int.parse(media.id),
+                      type: ArtworkType.AUDIO,
+                      artworkWidth: 60,
+                      artworkHeight: 80,
+                      artworkFit: BoxFit.cover,
+                      nullArtworkWidget: _buildPlaceholder(context),
+                      keepOldArtwork: true,
                     )
-                  : _buildPlaceholder(context),
+                  : (media.artPath != null
+                      ? Image.file(
+                          File(media.artPath!),
+                          width: 60,
+                          height: 80,
+                          fit: BoxFit.cover,
+                          cacheWidth: 200,
+                          cacheHeight: 250,
+                          gaplessPlayback: true,
+                          filterQuality: FilterQuality.low,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _buildPlaceholder(context),
+                        )
+                      : _buildPlaceholder(context)),
             ],
           ),
         ),
@@ -378,10 +386,9 @@ class MediaTile extends StatelessWidget {
   }
 
   void _showMediaOptions(BuildContext context) {
-    final theme = context.read<ThemeProvider>();
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final theme = Theme.of(context);
+    final textColor = theme.colorScheme.onSurface;
+    final subColor = theme.colorScheme.onSurface.withValues(alpha: 0.54);
 
     showModalBottomSheet(
       context: context,
@@ -554,20 +561,6 @@ class MediaTile extends StatelessWidget {
             child: const Text('Delete'),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildVideoPlaceholder(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      color: Colors.black87,
-      child: Center(
-        child: Icon(
-          Icons.movie_outlined,
-          color: theme.primaryColor.withValues(alpha: 0.5),
-          size: 30,
-        ),
       ),
     );
   }
