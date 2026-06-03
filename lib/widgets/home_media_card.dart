@@ -94,7 +94,9 @@ class HomeMediaCard extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.1 : 0.05),
+                      color: isDark 
+                          ? Colors.black.withValues(alpha: 0.1) 
+                          : theme.primaryColor.withValues(alpha: 0.03),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -307,7 +309,9 @@ class HomePlaylistCard extends StatelessWidget {
           color: colorScheme.surface,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.08),
+              color: isDark 
+                  ? Colors.black.withValues(alpha: 0.2) 
+                  : theme.primaryColor.withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 6),
             ),
