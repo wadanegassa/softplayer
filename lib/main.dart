@@ -78,8 +78,8 @@ class SoftPlayerApp extends StatelessWidget {
           title: 'SoftPlayer',
           debugShowCheckedModeBanner: false,
           theme: themeProvider.currentTheme,
-          themeAnimationDuration: const Duration(milliseconds: 140),
-          themeAnimationCurve: Curves.easeOutCubic,
+          themeAnimationDuration: const Duration(milliseconds: 380),
+          themeAnimationCurve: Curves.easeInOutCubic,
           scrollBehavior: const AppScrollBehavior(),
           home: const HomeScreen(),
         );

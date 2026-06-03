@@ -1214,53 +1214,33 @@ class _HomeViewState extends State<HomeView> {
     return Center(
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          decoration: BoxDecoration(
-            color: theme.brightness == Brightness.dark
-                ? Colors.white.withValues(alpha: 0.03)
-                : Colors.black.withValues(alpha: 0.02),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: theme.primaryColor.withValues(alpha: 0.1),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 36,
+              color: theme.primaryColor.withValues(alpha: 0.6),
+            ).animate(onPlay: (c) => c.repeat(reverse: true))
+             .scale(begin: const Offset(0.88, 0.88), end: const Offset(1.08, 1.08), duration: 2000.ms),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              style: TextStyle(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: theme.primaryColor.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  size: 32,
-                  color: theme.primaryColor.withValues(alpha: 0.7),
-                ),
-              ).animate(onPlay: (c) => c.repeat(reverse: true))
-               .scale(begin: const Offset(0.9, 0.9), end: const Offset(1.1, 1.1), duration: 2000.ms),
-              const SizedBox(height: 16),
-              Text(
-                message,
-                style: TextStyle(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
+            const SizedBox(height: 4),
+            Text(
+              'Tap to explore',
+              style: TextStyle(
+                color: theme.primaryColor.withValues(alpha: 0.45),
+                fontSize: 12,
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Tap to create or explore',
-                style: TextStyle(
-                  color: theme.primaryColor.withValues(alpha: 0.5),
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

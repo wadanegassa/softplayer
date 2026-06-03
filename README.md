@@ -1,33 +1,72 @@
 # SoftPlayer
 
-Flutter **stable** app. The repo pins a Flutter SDK with **[FVM](https://fvm.app)** so everyone (you and collaborators) uses the **same version**.
+**SoftPlayer** is an aesthetics-first, high-fidelity local media player for Android and iOS devices. Built using Flutter, it is designed from the ground up to deliver a premium, fluid, and completely offline-first listening and viewing experience.
 
-Pinned version: **3.35.7** (Dart 3.9.x, matches `pubspec.yaml` SDK constraint). Bump it in `.fvm/fvm_config.json` when you intentionally upgrade Flutter.
+---
 
-## One-time setup (each machine)
+## 🎨 Design & Visual Philosophy
 
-1. Install FVM: [fvm.app](https://fvm.app/docs/getting_started/installation)
-2. Clone the repo and open the project folder.
+SoftPlayer is designed to feel alive, modern, and premium, utilizing cutting-edge mobile UI paradigms:
 
-## Every clone / new teammate
+* **Dynamic Glassmorphism**: Cards, controllers, and dialog overlays dynamically adjust their opacity and drop shadows based on light or dark modes. This creates clear spatial depth without visual clutter.
+* **Artwork-Driven Contextual Themes**: The app extracts dominant color palettes from active album art/video thumbnails in real-time, automatically updating the ambient background gradients and accent highlights to match the current media's vibe.
+* **Fluid Micro-Animations**: Interactivity is heightened with responsive spring physical properties, sliding navigation bars, pulsing track progress, and rotating record cover graphics that pause/spin in sync with playback states.
 
-```bash
-cd softplayer
-fvm install          # reads .fvm/fvm_config.json and installs that SDK
-fvm flutter pub get
-fvm flutter run
-```
+---
 
-Use **`fvm flutter …`** for all Flutter commands (`build`, `test`, `pub`, etc.) so you don’t accidentally use a different global Flutter.
+## 🚀 Key Functional Modules
 
-## Editors
+### 1. High-Performance Audio Engine
+* Powered by `just_audio` and `audio_service`, supporting low-latency playback of diverse formats (`MP3`, `M4A`, `FLAC`, `WAV`, etc.).
+* Operates in a background foreground service, ensuring persistent audio streams even when the screen is locked or another application is active.
+* Full OS-level system notification controls, media center buttons, and lock screen integration.
 
-- **VS Code / Cursor**: `.vscode/settings.json` points Dart at `.fvm/flutter_sdk` after `fvm install`.
-- **Android Studio**: *Languages & Frameworks → Flutter* → set **Flutter SDK path** to  
-  `<project>/softplayer/.fvm/flutter_sdk` (create it with `fvm install` first).
+### 2. Multi-Band Equalizer & Effects
+* Features a built-in Android frequency equalizer with customizable bands.
+* Supports standard presets (Pop, Rock, Jazz, Classical, Dance, Heavy Metal, Normal) and customized frequency sliders.
+* Enhances audio output using dedicated virtualizer and bass boost effects.
 
-## Changing the Flutter version (team decision)
+### 3. Integrated Video Player
+* Supports high-performance video rendering with dynamic aspect ratio fitting (e.g., fit, stretch, fill, crop).
+* Integrated on-screen swipe gestures for real-time volume adjustment (right-side vertical swipe) and brightness control (left-side vertical swipe).
+* Double-tap forward/rewind (10-second seek increments) and screen-lock options to prevent accidental taps during playback.
+* Features a Picture-in-Picture (PiP) mini-overlay.
 
-1. Edit `.fvm/fvm_config.json` → `flutterSdkVersion` (e.g. `"3.35.8"`).
-2. Run `fvm install` and fix any breakages.
-3. Commit `fvm_config.json` so others get the same SDK.
+### 4. Smart Playlist & Library System
+* Automatically indexes offline directories using fast media queries.
+* Supports custom playlists, smart statistics logging (total listen count, library summaries), and deep-search filters.
+* Quick batch operations (batch add to playlists, batch favorite, or batch delete files) for efficient library management.
+
+---
+
+## 🔒 Privacy & Security Model (Offline First)
+
+SoftPlayer is designed under a **Zero-Telemetry, Offline-First** philosophy:
+
+* **Strict Local Processing**: No audio tracks, video clips, or search queries are transmitted to external servers. All operations—including metadata parsing, equalizer processing, and thumbnail rendering—occur locally on the device's CPU/GPU.
+* **No User Analytics**: The application contains no advertising SDKs, tracking pixels, or behavior monitoring tools.
+* **Isolated Preferences Database**: User configurations, playlists, and settings are saved securely within the app sandbox using Hive (a high-performance, key-value storage engine). Cache databases (e.g., video thumbnails) are stored privately and can be manually cleared inside the settings screen.
+
+---
+
+## 📋 Permissions Specification & Justification
+
+To provide seamless media indexing and playback, SoftPlayer requests specific system permissions during runtime. Each permission is critical for publishing review compliance:
+
+### 🤖 Android Permissions
+* `android.permission.READ_MEDIA_AUDIO` / `android.permission.READ_MEDIA_VIDEO` / `android.permission.READ_MEDIA_IMAGES` *(Android 13+)*:
+  * **Justification**: Permits the app to read, scan, and extract tags (title, artist, album, duration) and embedded cover images of local audio/video media files stored on the device.
+* `android.permission.READ_EXTERNAL_STORAGE` / `android.permission.WRITE_EXTERNAL_STORAGE` *(Android 12 and below)*:
+  * **Justification**: Enables older Android versions to scan local folders for music and support physical file deletion commands initiated by the user.
+* `android.permission.FOREGROUND_SERVICE` & `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK` *(Android 14+)*:
+  * **Justification**: Mandatory to run the audio player engine as a background service with a persistent playback notification controller.
+* `android.permission.WAKE_LOCK`:
+  * **Justification**: Prevents the operating system from entering deep sleep mode and cutting off background music streams.
+* `android.permission.INTERNET`:
+  * **Justification**: Solely used to let users stream remote URL links that they manually input. The app does not perform background analytic connections.
+
+### 🍎 iOS Permissions
+* `NSAppleMusicUsageDescription` *(Media Library)*:
+  * **Justification**: Allows the application to scan, query, and play local audio files stored in your Apple Music or Local Library folders.
+* `NSPhotoLibraryUsageDescription` *(Photo Library)*:
+  * **Justification**: Enables the app to load and play local video files recorded or saved in the Camera Roll.

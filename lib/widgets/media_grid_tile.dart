@@ -114,7 +114,7 @@ class MediaGridTile extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: isDark ? colorScheme.surface : Colors.white.withValues(alpha: 0.7),
+          color: isDark ? colorScheme.surface : Colors.white,
           borderRadius: BorderRadius.circular(20),
           boxShadow: isDark 
               ? [
@@ -364,7 +364,7 @@ class MediaGridTile extends StatelessWidget {
       },
       child: Container(
         decoration: BoxDecoration(
-          // color: isDark ? colorScheme.surface : Colors.white.withValues(alpha: 0.7),
+          color: isDark ? colorScheme.surface : Colors.white,
           borderRadius: BorderRadius.circular(20),
           boxShadow: isDark 
               ? [

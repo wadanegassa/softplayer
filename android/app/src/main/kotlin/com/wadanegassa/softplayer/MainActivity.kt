@@ -1,4 +1,4 @@
-package com.example.softplayer
+package com.wadanegassa.softplayer
 
 import com.ryanheise.audioservice.AudioServiceActivity
 

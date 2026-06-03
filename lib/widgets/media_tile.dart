@@ -98,10 +98,14 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
+        color: isDark ? Colors.transparent : Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: isDark 
+            ? null 
+            : Border.all(color: theme.primaryColor.withValues(alpha: 0.04), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.02 : 0.01),
+            color: Colors.black.withValues(alpha: isDark ? 0.01 : 0.02),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -232,10 +236,14 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
       decoration: BoxDecoration(
+        color: isDark ? Colors.transparent : Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: isDark 
+            ? null 
+            : Border.all(color: theme.primaryColor.withValues(alpha: 0.04), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.02 : 0.01),
+            color: Colors.black.withValues(alpha: isDark ? 0.01 : 0.02),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
