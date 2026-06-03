@@ -52,9 +52,8 @@ class ThemeProvider with ChangeNotifier {
     }
 
     final bool isDark = _brightness == Brightness.dark;
-    // Base scaffold background color uses the exact off-white navbar color in light mode
-    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9);
-    final surfaceColor = isDark ? const Color(0xFF15151A) : Colors.white;
+    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFFAF6EE);
+    final surfaceColor = isDark ? const Color(0xFF15151A) : const Color(0xFFFFFDF9);
 
     final baseTheme = ThemeData(
       useMaterial3: true,
@@ -72,7 +71,7 @@ class ThemeProvider with ChangeNotifier {
         brightness: _brightness,
         primary: _primaryColor,
         surface: surfaceColor,
-        onSurface: isDark ? Colors.white : const Color(0xFF1E293B),
+        onSurface: isDark ? Colors.white : const Color(0xFF2C2520),
         secondary: isDark ? _primaryColor.withValues(alpha: 0.7) : _primaryColor.withValues(alpha: 0.8),
       ),
       appBarTheme: const AppBarTheme(
@@ -102,7 +101,7 @@ class ThemeProvider with ChangeNotifier {
     end: Alignment.bottomRight,
     colors: [
       _dominantColor.withValues(alpha: _brightness == Brightness.dark ? 0.08 : 0.04),
-      _brightness == Brightness.dark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9),
+      _brightness == Brightness.dark ? const Color(0xFF0F0F14) : const Color(0xFFFAF6EE),
     ],
   );
 
