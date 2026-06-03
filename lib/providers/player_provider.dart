@@ -260,22 +260,24 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
   }
 
   Future<void> setBandGain(int index, double gain) async {
-    await _softAudioHandler.setEqualizerBandGain(index, gain);
-    _currentPreset = 'Custom';
-    _saveEQSettings();
-    notifyListeners();
+    if (index >= 0 && index < _equalizerBands.length) {
+      await _equalizerBands[index].setGain(gain);
+      _currentPreset = 'Custom';
+      _saveEQSettings();
+      notifyListeners();
+    }
   }
 
   Future<void> applyPreset(String presetName) async {
     if (presetName == 'Normal') {
-        for (int i = 0; i < _equalizerBands.length; i++) {
-            await _softAudioHandler.setEqualizerBandGain(i, 0.0);
-        }
+      for (int i = 0; i < _equalizerBands.length; i++) {
+        await _equalizerBands[i].setGain(0.0);
+      }
     } else if (presets.containsKey(presetName)) {
-        final gains = presets[presetName]!;
-        for (int i = 0; i < gains.length && i < _equalizerBands.length; i++) {
-            await _softAudioHandler.setEqualizerBandGain(i, gains[i]);
-        }
+      final gains = presets[presetName]!;
+      for (int i = 0; i < gains.length && i < _equalizerBands.length; i++) {
+        await _equalizerBands[i].setGain(gains[i]);
+      }
     }
     
     _currentPreset = presetName;
@@ -293,7 +295,7 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
 
   Future<void> resetEQ() async {
     for (int i = 0; i < _equalizerBands.length; i++) {
-      await _softAudioHandler.setEqualizerBandGain(i, 0.0);
+      await _equalizerBands[i].setGain(0.0);
     }
     _currentPreset = 'Normal';
     _saveEQSettings();
