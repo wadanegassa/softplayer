@@ -40,12 +40,23 @@ class ThemeProvider with ChangeNotifier {
   Color get dominantColor => _dominantColor;
   bool get isGridView => _isGridView;
 
+  ThemeData? _cachedTheme;
+  Brightness? _cachedThemeBrightness;
+  Color? _cachedThemePrimaryColor;
+
   ThemeData get currentTheme {
+    if (_cachedTheme != null && 
+        _cachedThemeBrightness == _brightness && 
+        _cachedThemePrimaryColor == _primaryColor) {
+      return _cachedTheme!;
+    }
+
     final bool isDark = _brightness == Brightness.dark;
-    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFF8FAFC); // Slate 50 (Premium Ice Blue)
+    // Base scaffold background color uses the exact off-white navbar color in light mode
+    final scaffoldColor = isDark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9);
     final surfaceColor = isDark ? const Color(0xFF15151A) : Colors.white;
 
-    return ThemeData(
+    final baseTheme = ThemeData(
       useMaterial3: true,
       brightness: _brightness,
       scaffoldBackgroundColor: scaffoldColor,
@@ -61,7 +72,7 @@ class ThemeProvider with ChangeNotifier {
         brightness: _brightness,
         primary: _primaryColor,
         surface: surfaceColor,
-        onSurface: isDark ? Colors.white : const Color(0xFF0F172A), // Slate 900 for better contrast
+        onSurface: isDark ? Colors.white : const Color(0xFF1E293B),
         secondary: isDark ? _primaryColor.withValues(alpha: 0.7) : _primaryColor.withValues(alpha: 0.8),
       ),
       appBarTheme: const AppBarTheme(
@@ -78,13 +89,19 @@ class ThemeProvider with ChangeNotifier {
         },
       ),
     );
+
+    _cachedTheme = baseTheme;
+    _cachedThemeBrightness = _brightness;
+    _cachedThemePrimaryColor = _primaryColor;
+
+    return _cachedTheme!;
   }
 
   LinearGradient get backgroundGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      _dominantColor.withValues(alpha: 0.1),
+      _dominantColor.withValues(alpha: _brightness == Brightness.dark ? 0.08 : 0.04),
       _brightness == Brightness.dark ? const Color(0xFF0F0F14) : const Color(0xFFF1F5F9),
     ],
   );
