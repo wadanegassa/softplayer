@@ -28,6 +28,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   String _hudType = ""; // "volume" or "brightness"
   double _hudValue = 0.0;
   Timer? _hudTimer;
+  bool _showLeftIndicator = false;
+  bool _showRightIndicator = false;
+  Timer? _leftIndicatorTimer;
+  Timer? _rightIndicatorTimer;
   late AnimationController _playPauseController;
 
   @override
@@ -70,10 +74,28 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   void dispose() {
     _hideTimer?.cancel();
     _hudTimer?.cancel();
+    _leftIndicatorTimer?.cancel();
+    _rightIndicatorTimer?.cancel();
     _playPauseController.dispose();
     SystemChrome.setPreferredOrientations([]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  void _triggerDoubleTapIndicator(bool isLeft) {
+    if (isLeft) {
+      _leftIndicatorTimer?.cancel();
+      setState(() => _showLeftIndicator = true);
+      _leftIndicatorTimer = Timer(const Duration(milliseconds: 650), () {
+        if (mounted) setState(() => _showLeftIndicator = false);
+      });
+    } else {
+      _rightIndicatorTimer?.cancel();
+      setState(() => _showRightIndicator = true);
+      _rightIndicatorTimer = Timer(const Duration(milliseconds: 650), () {
+        if (mounted) setState(() => _showRightIndicator = false);
+      });
+    }
   }
 
   void _showHudOverlay(String type, double value) {
@@ -144,22 +166,25 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       backgroundColor: Colors.black,
       body: GestureDetector(
         onTap: _toggleControls,
+        onDoubleTap: () {},
         onDoubleTapDown: (details) {
+          if (videoProvider.isLocked) return;
           final width = MediaQuery.of(context).size.width;
+          final currentPos = controller.value.position;
+          final duration = controller.value.duration;
           if (details.globalPosition.dx < width / 2) {
             // Left Side - Seek Backward
             HapticFeedback.lightImpact();
-            videoProvider.seekTo(
-              controller.value.position - const Duration(seconds: 10),
-            );
+            final target = currentPos - const Duration(seconds: 10);
+            videoProvider.seekTo(target < Duration.zero ? Duration.zero : target);
+            _triggerDoubleTapIndicator(true);
           } else {
             // Right Side - Seek Forward
             HapticFeedback.lightImpact();
-            videoProvider.seekTo(
-              controller.value.position + const Duration(seconds: 10),
-            );
+            final target = currentPos + const Duration(seconds: 10);
+            videoProvider.seekTo(target > duration ? duration : target);
+            _triggerDoubleTapIndicator(false);
           }
-          // Visual feedback can be added here if needed
           setState(() => _showControls = true);
           _startHideTimer();
         },
@@ -248,55 +273,136 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               ),
             ),
 
+            // Left Double Tap Indicator
+            if (_showLeftIndicator)
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: MediaQuery.of(context).size.width / 2,
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withValues(alpha: 0.12),
+                          Colors.transparent,
+                        ],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                    ),
+                    child: Center(
+                      child: ClipOval(
+                        child: Container(
+                          color: Colors.black38,
+                          padding: const EdgeInsets.all(20),
+                          child: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.fast_rewind, color: Colors.white, size: 36),
+                              SizedBox(height: 4),
+                              Text("-10s", style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ).animate().fadeIn(duration: 150.ms).fadeOut(delay: 350.ms, duration: 150.ms),
+              ),
+
+            // Right Double Tap Indicator
+            if (_showRightIndicator)
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: MediaQuery.of(context).size.width / 2,
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.transparent,
+                          Colors.white.withValues(alpha: 0.12),
+                        ],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                    ),
+                    child: Center(
+                      child: ClipOval(
+                        child: Container(
+                          color: Colors.black38,
+                          padding: const EdgeInsets.all(20),
+                          child: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.fast_forward, color: Colors.white, size: 36),
+                              SizedBox(height: 4),
+                              Text("+10s", style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ).animate().fadeIn(duration: 150.ms).fadeOut(delay: 350.ms, duration: 150.ms),
+              ),
+
             if (_showControls) ...[
               // Top Bar (Ultra Clean)
               Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
-                child: AnimatedOpacity(
-                  opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 300),
-                  child: Container(
-                    padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 20),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.black.withValues(alpha: 0.7), Colors.transparent],
+                child: IgnorePointer(
+                  ignoring: videoProvider.isLocked,
+                  child: AnimatedOpacity(
+                    opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 300),
+                    child: Container(
+                      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 20),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.black.withValues(alpha: 0.7), Colors.transparent],
+                        ),
                       ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          _buildIconButton(icon: Icons.arrow_back_ios_new, onPressed: () => Navigator.pop(context)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(media.title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                Text("Local Video", style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 11)),
-                              ],
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            _buildIconButton(icon: Icons.arrow_back_ios_new, onPressed: () => Navigator.pop(context)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(media.title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  Text("Local Video", style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 11)),
+                                ],
+                              ),
                             ),
-                          ),
-                          _buildIconButton(
-                            icon: media.isFavorite ? Icons.favorite : Icons.favorite_border,
-                            color: media.isFavorite ? accent : Colors.white,
-                            onPressed: () => context.read<PlaylistProvider>().toggleFavorite(media),
-                          ),
-                          _buildIconButton(icon: Icons.fullscreen, onPressed: _toggleOrientation),
-                          _buildIconButton(
-                            icon: videoProvider.isLocked ? Icons.lock : Icons.lock_open,
-                            color: videoProvider.isLocked ? accent : Colors.white,
-                            onPressed: () {
-                              videoProvider.toggleLock();
-                              if (!videoProvider.isLocked) _startHideTimer();
-                            },
-                          ),
-                        ],
+                            _buildIconButton(
+                              icon: media.isFavorite ? Icons.favorite : Icons.favorite_border,
+                              color: media.isFavorite ? accent : Colors.white,
+                              onPressed: () => context.read<PlaylistProvider>().toggleFavorite(media),
+                            ),
+                            _buildIconButton(icon: Icons.fullscreen, onPressed: _toggleOrientation),
+                            _buildIconButton(
+                              icon: videoProvider.isLocked ? Icons.lock : Icons.lock_open,
+                              color: videoProvider.isLocked ? accent : Colors.white,
+                              onPressed: () {
+                                videoProvider.toggleLock();
+                                if (!videoProvider.isLocked) _startHideTimer();
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -305,38 +411,41 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
               // Central Main Controls
               Center(
-                child: AnimatedOpacity(
-                  opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 300),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildMainControl(
-                        icon: Icons.skip_previous_rounded,
-                        onPressed: () {
-                          HapticFeedback.mediumImpact();
-                          videoProvider.skipToPrevious(playerProvider);
-                        },
-                      ),
-                      const SizedBox(width: 40),
-                      _buildPlayPause(onPressed: () {
-                        if (controller.value.isPlaying) {
-                          videoProvider.pause();
-                        } else {
-                          videoProvider.play();
-                        }
-                        _startHideTimer();
-                      }),
-                      const SizedBox(width: 40),
-                      _buildMainControl(
-                        icon: Icons.skip_next_rounded,
-                        onPressed: () {
-                          HapticFeedback.mediumImpact();
-                          videoProvider.skipToNext(playerProvider);
-                        },
-                      ),
-                    ],
-                  ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
+                child: IgnorePointer(
+                  ignoring: videoProvider.isLocked,
+                  child: AnimatedOpacity(
+                    opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 300),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildMainControl(
+                          icon: Icons.skip_previous_rounded,
+                          onPressed: () {
+                            HapticFeedback.mediumImpact();
+                            videoProvider.skipToPrevious(playerProvider);
+                          },
+                        ),
+                        const SizedBox(width: 40),
+                        _buildPlayPause(onPressed: () {
+                          if (controller.value.isPlaying) {
+                            videoProvider.pause();
+                          } else {
+                            videoProvider.play();
+                          }
+                          _startHideTimer();
+                        }),
+                        const SizedBox(width: 40),
+                        _buildMainControl(
+                          icon: Icons.skip_next_rounded,
+                          onPressed: () {
+                            HapticFeedback.mediumImpact();
+                            videoProvider.skipToNext(playerProvider);
+                          },
+                        ),
+                      ],
+                    ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
+                  ),
                 ),
               ),
 
@@ -345,115 +454,118 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 bottom: 0,
                 left: 0,
                 right: 0,
-                child: AnimatedOpacity(
-                  opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 300),
-                  child: Container(
-                    padding: EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      bottom: MediaQuery.of(context).padding.bottom + 16,
-                      top: 24,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.8),
-                          Colors.transparent,
+                child: IgnorePointer(
+                  ignoring: videoProvider.isLocked,
+                  child: AnimatedOpacity(
+                    opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 300),
+                    child: Container(
+                      padding: EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: MediaQuery.of(context).padding.bottom + 16,
+                        top: 24,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.8),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Minute Controller (Like the image)
+                          Row(
+                            children: [
+                              ValueListenableBuilder(
+                                valueListenable: controller,
+                                builder: (context, value, _) => Text(
+                                  _formatDuration(value.position),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: VideoProgressIndicator(
+                                  controller,
+                                  allowScrubbing: true,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  colors: VideoProgressColors(
+                                    playedColor: accent,
+                                    bufferedColor: Colors.white24,
+                                    backgroundColor: Colors.white12,
+                                  ),
+                                ),
+                              ),
+                              ValueListenableBuilder(
+                                valueListenable: controller,
+                                builder: (context, value, _) => Text(
+                                  _formatDuration(value.duration),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          // attractive Feature Icons Row
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              Selector<VideoPlayerProvider, bool>(
+                                selector: (_, p) => p.shuffleMode,
+                                builder: (context, shuffleMode, _) => _buildFeatureIcon(
+                                  icon: Icons.shuffle_rounded,
+                                  isActive: shuffleMode,
+                                  onPressed: videoProvider.toggleShuffle,
+                                ),
+                              ),
+                              Selector<VideoPlayerProvider, VideoRepeatMode>(
+                                selector: (_, p) => p.repeatMode,
+                                builder: (context, repeatMode, _) => _buildFeatureIcon(
+                                  icon: repeatMode == VideoRepeatMode.one 
+                                      ? Icons.repeat_one_rounded 
+                                      : Icons.repeat_rounded,
+                                  isActive: repeatMode != VideoRepeatMode.none,
+                                  onPressed: videoProvider.toggleRepeat,
+                                  badge: repeatMode == VideoRepeatMode.one ? '1' : null,
+                                ),
+                              ),
+                              _buildFeatureIcon(
+                                icon: Icons.speed,
+                                isActive: videoProvider.speed != 1.0,
+                                onPressed: () => _showSpeedDialog(context),
+                                badge: videoProvider.speed != 1.0 ? "${videoProvider.speed}x" : null,
+                              ),
+                              _buildFeatureIcon(
+                                icon: Icons.timer_outlined,
+                                isActive: videoProvider.sleepTimerMinutes != null,
+                                onPressed: () => _showSleepTimerDialog(context),
+                              ),
+                              _buildFeatureIcon(
+                                icon: Icons.picture_in_picture_alt_rounded,
+                                isActive: false,
+                                onPressed: () {
+                                  HapticFeedback.mediumImpact();
+                                  videoProvider.toggleMiniPlayer(true);
+                                  Navigator.pop(context);
+                                },
+                              ),
+                            ],
+                          ),
                         ],
                       ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Minute Controller (Like the image)
-                        Row(
-                          children: [
-                            ValueListenableBuilder(
-                              valueListenable: controller,
-                              builder: (context, value, _) => Text(
-                                _formatDuration(value.position),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: VideoProgressIndicator(
-                                controller,
-                                allowScrubbing: true,
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                colors: VideoProgressColors(
-                                  playedColor: accent,
-                                  bufferedColor: Colors.white24,
-                                  backgroundColor: Colors.white12,
-                                ),
-                              ),
-                            ),
-                            ValueListenableBuilder(
-                              valueListenable: controller,
-                              builder: (context, value, _) => Text(
-                                _formatDuration(value.duration),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        // attractive Feature Icons Row
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            Selector<VideoPlayerProvider, bool>(
-                              selector: (_, p) => p.shuffleMode,
-                              builder: (context, shuffleMode, _) => _buildFeatureIcon(
-                                icon: Icons.shuffle_rounded,
-                                isActive: shuffleMode,
-                                onPressed: videoProvider.toggleShuffle,
-                              ),
-                            ),
-                            Selector<VideoPlayerProvider, VideoRepeatMode>(
-                              selector: (_, p) => p.repeatMode,
-                              builder: (context, repeatMode, _) => _buildFeatureIcon(
-                                icon: repeatMode == VideoRepeatMode.one 
-                                    ? Icons.repeat_one_rounded 
-                                    : Icons.repeat_rounded,
-                                isActive: repeatMode != VideoRepeatMode.none,
-                                onPressed: videoProvider.toggleRepeat,
-                                badge: repeatMode == VideoRepeatMode.one ? '1' : null,
-                              ),
-                            ),
-                            _buildFeatureIcon(
-                              icon: Icons.speed,
-                              isActive: videoProvider.speed != 1.0,
-                              onPressed: () => _showSpeedDialog(context),
-                              badge: videoProvider.speed != 1.0 ? "${videoProvider.speed}x" : null,
-                            ),
-                            _buildFeatureIcon(
-                              icon: Icons.timer_outlined,
-                              isActive: videoProvider.sleepTimerMinutes != null,
-                              onPressed: () => _showSleepTimerDialog(context),
-                            ),
-                            _buildFeatureIcon(
-                              icon: Icons.picture_in_picture_alt_rounded,
-                              isActive: false,
-                              onPressed: () {
-                                HapticFeedback.mediumImpact();
-                                videoProvider.toggleMiniPlayer(true);
-                                Navigator.pop(context);
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
                     ),
                   ),
                 ),
@@ -462,11 +574,29 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
             // Locked Mode Unlock Icon
             if (videoProvider.isLocked)
-              Center(
-                child: IconButton(
-                  icon: const Icon(Icons.lock_open, color: Colors.white, size: 40),
-                  onPressed: videoProvider.toggleLock,
-                ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 2000.ms),
+              IgnorePointer(
+                ignoring: !_showControls,
+                child: AnimatedOpacity(
+                  opacity: _showControls ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  child: Center(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.lock_open, color: Colors.white, size: 40),
+                        onPressed: () {
+                          HapticFeedback.mediumImpact();
+                          videoProvider.toggleLock();
+                          _startHideTimer();
+                        },
+                      ),
+                    ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 2000.ms),
+                  ),
+                ),
               ),
 
             // HUD Overlays
