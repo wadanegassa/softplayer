@@ -5,7 +5,7 @@ import 'dart:io';
 import '../services/storage_service.dart';
 
 class ThemeProvider with ChangeNotifier {
-  Color _primaryColor = const Color(0xFFFF9F0A);
+  Color _primaryColor = const Color(0xFFFF3B30);
   Brightness _brightness = Brightness.dark;
   Color _dominantColor = const Color(0xFF1E1E1E);
   String? _lastImagePath;
