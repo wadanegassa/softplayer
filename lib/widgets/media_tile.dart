@@ -387,7 +387,6 @@ class MediaTile extends StatelessWidget {
   }
 
   void _showMediaOptions(BuildContext context) {
-    final themeProvider = context.read<ThemeProvider>();
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
     final subColor = theme.colorScheme.onSurface.withValues(alpha: 0.54);
