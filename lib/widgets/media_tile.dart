@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../models/media_model.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
-import '../providers/theme_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
 import '../screens/playlist_library_screen.dart';
