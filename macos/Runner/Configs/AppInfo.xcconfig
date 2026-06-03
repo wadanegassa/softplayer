@@ -8,7 +8,7 @@
 PRODUCT_NAME = softplayer
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.softplayer
+PRODUCT_BUNDLE_IDENTIFIER = com.wadanegassa.softplayer
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 com.wadanegassa. All rights reserved.
