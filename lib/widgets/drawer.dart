@@ -242,29 +242,18 @@ class AppDrawer extends StatelessWidget {
                       primaryColor: primaryColor,
                       textColor: textColor,
                     ),
+                    _buildDrawerItem(
+                      icon: isDark
+                          ? Icons.light_mode_rounded
+                          : Icons.dark_mode_rounded,
+                      label: isDark ? 'Light Mode' : 'Dark Mode',
+                      onTap: () {
+                        context.read<ThemeProvider>().toggleBrightness();
+                      },
+                      primaryColor: primaryColor,
+                      textColor: textColor,
+                    ),
                   ],
-                ),
-              ),
-
-              // Bottom Section (Profile)
-              InkWell(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Row(
-                    children: [
-                      const Spacer(),
-                      IconButton(
-                        icon: Icon(
-                          isDark
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                          color: textColor.withValues(alpha: 0.7),
-                        ),
-                        onPressed: () =>
-                            context.read<ThemeProvider>().toggleBrightness(),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ],
