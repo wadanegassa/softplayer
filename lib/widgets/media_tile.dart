@@ -100,14 +100,16 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? Colors.transparent : Colors.white,
+        color: isDark ? Colors.transparent : colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: isDark 
             ? null 
-            : Border.all(color: theme.primaryColor.withValues(alpha: 0.04), width: 1),
+            : Border.all(color: colorScheme.onSurface.withValues(alpha: 0.05), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.01 : 0.02),
+            color: isDark 
+                ? Colors.black.withValues(alpha: 0.01) 
+                : theme.primaryColor.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -231,14 +233,16 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
       decoration: BoxDecoration(
-        color: isDark ? Colors.transparent : Colors.white,
+        color: isDark ? Colors.transparent : colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: isDark 
             ? null 
-            : Border.all(color: theme.primaryColor.withValues(alpha: 0.04), width: 1),
+            : Border.all(color: colorScheme.onSurface.withValues(alpha: 0.05), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.01 : 0.02),
+            color: isDark 
+                ? Colors.black.withValues(alpha: 0.01) 
+                : theme.primaryColor.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -383,10 +387,10 @@ class MediaTile extends StatelessWidget {
   }
 
   void _showMediaOptions(BuildContext context) {
-    final theme = context.read<ThemeProvider>();
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black;
-    final subColor = isDark ? Colors.white54 : Colors.black54;
+    final themeProvider = context.read<ThemeProvider>();
+    final theme = Theme.of(context);
+    final textColor = theme.colorScheme.onSurface;
+    final subColor = theme.colorScheme.onSurface.withValues(alpha: 0.54);
 
     showModalBottomSheet(
       context: context,
