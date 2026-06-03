@@ -19,18 +19,6 @@ class SettingsScreen extends StatelessWidget {
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
-          Selector<ThemeProvider, int>(
-            selector: (_, t) =>
-                Object.hash(t.dominantColor, t.brightness, t.primaryColor),
-            builder: (context, _, child) {
-              return Container(
-                decoration: BoxDecoration(
-                  gradient: context.read<ThemeProvider>().backgroundGradient,
-                ),
-              );
-            },
-          ),
-          
           SafeArea(
             child: CustomScrollView(
               slivers: [
