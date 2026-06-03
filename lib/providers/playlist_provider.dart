@@ -395,22 +395,7 @@ class PlaylistProvider with ChangeNotifier {
         _allMedia = processedAudioData.map((data) => MediaModel.fromMap(data)).toList();
         _allMedia.addAll(existingVideosForAudioScan);
 
-        // ---- Extract artwork for each audio file ----
-        for (final song in songs) {
-          try {
-            final String id = song.id.toString().replaceAll('/', '_');
-            final String thumbPath = '$audioThumbsPath/$id.jpg';
-            if (!await File(thumbPath).exists()) {
-              final artwork = await _audioQuery.queryArtwork(song.id, ArtworkType.AUDIO, quality: 75, size: 300);
-              if (artwork != null && artwork.isNotEmpty) {
-                await File(thumbPath).writeAsBytes(artwork);
-              }
-            }
-          } catch (artE) {
-            // silently ignore artwork failures
-          }
-        }
-        debugPrint("Audio artwork extraction complete.");
+        debugPrint("Audio artwork extraction skipped (deferred to lazy loading).");
       } catch (e) {
         debugPrint("Audio query failed: $e");
       }
@@ -484,25 +469,13 @@ class PlaylistProvider with ChangeNotifier {
 
           final List<MediaModel> processedVideo = processedVideoData.map((data) => MediaModel.fromMap(data)).toList();
 
-          // Generate thumbnails for any videos without one - Main Isolate for reliability
+          // Video thumbnail generation is deferred to lazy loading in the UI.
+          // We assign the destination artPath here so the UI knows where to save/cache it.
           for (int i = 0; i < processedVideo.length; i++) {
             final video = processedVideo[i];
             final String safeId = video.id.replaceAll('/', '_');
             final thumbPath = '$videoThumbsPath/$safeId.jpg';
-            try {
-              if (!await File(thumbPath).exists()) {
-                final thumbData = await VideoThumbnail.thumbnailData(
-                  video: video.path,
-                  imageFormat: ImageFormat.JPEG,
-                  maxHeight: 300,
-                  quality: 75,
-                );
-                await File(thumbPath).writeAsBytes(thumbData);
-                processedVideo[i] = video.copyWith(artPath: thumbPath);
-              }
-            } catch (e) {
-              debugPrint("Thumbnail generation failed for ${video.title}: $e");
-            }
+            processedVideo[i] = video.copyWith(artPath: thumbPath);
           }
 
           // Retain existing audios while updating videos
