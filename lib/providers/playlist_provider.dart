@@ -328,7 +328,6 @@ class PlaylistProvider with ChangeNotifier {
 
       await [
         Permission.storage,
-        Permission.manageExternalStorage, // Essential for full local file access on some Android versions
         Permission.audio,
         Permission.videos,
         Permission.photos,
