@@ -63,17 +63,7 @@ class StorageService {
       await _settingsBox.put('isGridView', isGrid);
   bool? getGridView() => _settingsBox.get('isGridView');
 
-  // Equalizer & Audio Effects
-  Future<void> setEqualizerSettings(bool enabled, List<double> gains, String preset) async {
-    await _settingsBox.put('eqEnabled', enabled);
-    await _settingsBox.put('eqGains', gains);
-    await _settingsBox.put('eqPreset', preset);
-  }
-
-  bool getEqualizerEnabled() => _settingsBox.get('eqEnabled', defaultValue: false);
-  List<double>? getEqualizerGains() => _settingsBox.get('eqGains')?.cast<double>();
-  String getEqualizerPreset() => _settingsBox.get('eqPreset', defaultValue: 'Normal');
-
+  // Audio Effects
   Future<void> setBassBoostStrength(int strength) async =>
       await _settingsBox.put('bassBoostStrength', strength);
   int getBassBoostStrength() => _settingsBox.get('bassBoostStrength', defaultValue: 0);

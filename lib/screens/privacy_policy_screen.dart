@@ -81,7 +81,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             _buildSection(
               title: '3. Data Storage & Encryption',
               content:
-                  '• Offline Preferences: App settings, playlist records, theme colors, equalizer gains, and sleep timer configurations are stored locally on your device using Hive (a lightweight, secure NoSQL database).\n'
+                  '• Offline Preferences: App settings, playlist records, theme colors, and sleep timer configurations are stored locally on your device using Hive (a lightweight, secure NoSQL database).\n'
                   '• Cache Model: Generated video/audio thumbnails are stored in the app\'s secure, private sandbox folder. They are not visible to other apps and can be deleted at any time by choosing "Clear Cache" in the Settings screen.\n'
                   '• Zero Server Collection: SoftPlayer does not transmit telemetry data, playback statistics, or personal parameters to external servers.',
               textColor: textColor,
