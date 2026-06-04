@@ -4,16 +4,11 @@ import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
 class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
-  final _equalizer = AndroidEqualizer();
   late final AudioPlayer _player;
   final _playlist = ConcatenatingAudioSource(children: []);
 
   SoftAudioHandler() {
-    _player = AudioPlayer(
-      audioPipeline: AudioPipeline(
-        androidAudioEffects: [_equalizer],
-      ),
-    );
+    _player = AudioPlayer();
     _init();
   }
 
@@ -192,19 +187,7 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
     _broadcastState();
   }
 
-  AndroidEqualizer get equalizer => _equalizer;
 
-  Future<void> setEqualizerEnabled(bool enabled) async {
-    await _equalizer.setEnabled(enabled);
-    _broadcastState();
-  }
-
-  Future<void> setEqualizerBandGain(int bandIndex, double gain) async {
-    final bands = (await _equalizer.parameters).bands;
-    if (bandIndex >= 0 && bandIndex < bands.length) {
-      await bands[bandIndex].setGain(gain);
-    }
-  }
 
   Future<void> initPlayer() async {
     try {

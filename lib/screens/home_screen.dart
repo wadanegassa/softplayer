@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:softplayer/screens/search_screen.dart';
@@ -893,9 +894,19 @@ class _HomeViewState extends State<HomeView> {
         SliverToBoxAdapter(
           child: SizedBox(
             height: 220,
-            child: Selector<PlaylistProvider, List<MediaModel>>(
-              selector: (context, playlist) => playlist.audioMedia,
-              builder: (context, audioMedia, child) {
+            child: Selector<PlaylistProvider, ({List<MediaModel> media, bool isScanning})>(
+              selector: (context, playlist) => (
+                media: playlist.audioMedia,
+                isScanning: playlist.isScanning,
+              ),
+              builder: (context, state, child) {
+                final audioMedia = state.media;
+                final isScanning = state.isScanning;
+
+                if (audioMedia.isEmpty && isScanning) {
+                  return _buildMediaSkeletonCards();
+                }
+
                 if (audioMedia.isEmpty) {
                   return _buildEmptyState(
                     context,
@@ -938,9 +949,19 @@ class _HomeViewState extends State<HomeView> {
         SliverToBoxAdapter(
           child: SizedBox(
             height: 220,
-            child: Selector<PlaylistProvider, List<MediaModel>>(
-              selector: (context, playlist) => playlist.videoMedia,
-              builder: (context, videoMedia, child) {
+            child: Selector<PlaylistProvider, ({List<MediaModel> media, bool isScanning})>(
+              selector: (context, playlist) => (
+                media: playlist.videoMedia,
+                isScanning: playlist.isScanning,
+              ),
+              builder: (context, state, child) {
+                final videoMedia = state.media;
+                final isScanning = state.isScanning;
+
+                if (videoMedia.isEmpty && isScanning) {
+                  return _buildMediaSkeletonCards();
+                }
+
                 if (videoMedia.isEmpty) {
                   return _buildEmptyState(
                     context,
@@ -968,6 +989,70 @@ class _HomeViewState extends State<HomeView> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Returns a shimmer row of skeleton cards that match [HomeMediaCard]'s
+  /// 140 × 140 artwork + title + artist layout. Displayed while scanning.
+  Widget _buildMediaSkeletonCards() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final baseColor = isDark
+        ? Colors.white.withValues(alpha: 0.06)
+        : Colors.black.withValues(alpha: 0.07);
+    final highlightColor = isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.black.withValues(alpha: 0.14);
+
+    return Shimmer.fromColors(
+      baseColor: baseColor,
+      highlightColor: highlightColor,
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 6,
+        itemBuilder: (context, index) {
+          return Container(
+            width: 140,
+            margin: const EdgeInsets.only(right: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Artwork placeholder
+                Container(
+                  width: 140,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Title placeholder
+                Container(
+                  width: 110,
+                  height: 13,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // Artist placeholder
+                Container(
+                  width: 75,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 

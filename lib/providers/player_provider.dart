@@ -5,7 +5,6 @@ import 'package:audio_service/audio_service.dart';
 import '../models/media_model.dart';
 import '../services/storage_service.dart';
 import '../services/audio_handler.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:flutter/foundation.dart';
 import 'playlist_provider.dart';
 
@@ -46,19 +45,7 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
   double _volume = 1.0;
   DateTime? _sleepTimerEndTime;
   String? _lastPlaylistId;
-  bool _equalizerEnabled = false;
-  List<AndroidEqualizerBand> _equalizerBands = [];
-  String _currentPreset = 'Normal';
 
-  static const Map<String, List<double>> presets = {
-    'Normal': [0, 0, 0, 0, 0],
-    'Pop': [2, 3, 1, -1, -2],
-    'Rock': [4, 2, -1, 1, 3],
-    'Jazz': [3, 2, 0, 1, 2],
-    'Classical': [4, 3, 2, 3, 4],
-    'Dance': [5, 4, 1, 2, 4],
-    'Heavy Metal': [4, 1, 5, 2, 1],
-  };
 
   MediaModel? get currentMedia => _currentMedia;
   bool get isPlaying => _isPlaying;
@@ -72,9 +59,7 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
 
   /// Stable for [Selector]; use with a local timer/ticker for countdown UI.
   DateTime? get sleepTimerEndTime => _sleepTimerEndTime;
-  bool get equalizerEnabled => _equalizerEnabled;
-  List<AndroidEqualizerBand> get equalizerBands => _equalizerBands;
-  String get currentPreset => _currentPreset;
+
 
   PlayerProvider({required this.audioHandler, required this.storageService}) {
     _init();
@@ -139,34 +124,10 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
       }
     });
 
-    _initEqualizer();
+
   }
 
-  Future<void> _initEqualizer() async {
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      _equalizerEnabled = storageService.getEqualizerEnabled();
-      _currentPreset = storageService.getEqualizerPreset();
-      
-      final bands = (await _softAudioHandler.equalizer.parameters).bands;
-      _equalizerBands = bands;
 
-      // Apply saved gains or preset
-      if (_currentPreset != 'Custom' && presets.containsKey(_currentPreset)) {
-        await applyPreset(_currentPreset);
-      } else {
-        final savedGains = storageService.getEqualizerGains();
-        if (savedGains != null && savedGains.length == _equalizerBands.length) {
-          for (int i = 0; i < savedGains.length; i++) {
-            await _softAudioHandler.setEqualizerBandGain(i, savedGains[i]);
-          }
-        }
-      }
-
-      await _softAudioHandler.setEqualizerEnabled(_equalizerEnabled);
-      
-      notifyListeners();
-    }
-  }
 
   Future<void> play() => audioHandler.play();
   Future<void> pause() => audioHandler.pause();
@@ -262,55 +223,7 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
     await audioHandler.setShuffleMode(newMode);
   }
 
-  Future<void> toggleEqualizer(bool enabled) async {
-    _equalizerEnabled = enabled;
-    await _softAudioHandler.setEqualizerEnabled(enabled);
-    _saveEQSettings();
-    notifyListeners();
-  }
 
-  Future<void> setBandGain(int index, double gain) async {
-    if (index >= 0 && index < _equalizerBands.length) {
-      await _equalizerBands[index].setGain(gain);
-      _currentPreset = 'Custom';
-      _saveEQSettings();
-      notifyListeners();
-    }
-  }
-
-  Future<void> applyPreset(String presetName) async {
-    if (presetName == 'Normal') {
-      for (int i = 0; i < _equalizerBands.length; i++) {
-        await _equalizerBands[i].setGain(0.0);
-      }
-    } else if (presets.containsKey(presetName)) {
-      final gains = presets[presetName]!;
-      for (int i = 0; i < gains.length && i < _equalizerBands.length; i++) {
-        await _equalizerBands[i].setGain(gains[i]);
-      }
-    }
-    
-    _currentPreset = presetName;
-    _saveEQSettings();
-    notifyListeners();
-  }
-
-  void _saveEQSettings() {
-    storageService.setEqualizerSettings(
-      _equalizerEnabled,
-      _equalizerBands.map((b) => b.gain).toList(),
-      _currentPreset,
-    );
-  }
-
-  Future<void> resetEQ() async {
-    for (int i = 0; i < _equalizerBands.length; i++) {
-      await _equalizerBands[i].setGain(0.0);
-    }
-    _currentPreset = 'Normal';
-    _saveEQSettings();
-    notifyListeners();
-  }
 
   @override
   void dispose() {

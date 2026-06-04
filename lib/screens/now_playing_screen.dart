@@ -10,7 +10,6 @@ import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/audio_beat_animation.dart';
-import '../widgets/equalizer_sheet.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../models/media_model.dart';
 
@@ -24,7 +23,6 @@ class NowPlayingScreen extends StatefulWidget {
 class _NowPlayingScreenState extends State<NowPlayingScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _rotationController;
-  bool _showPlaylistOptions = false;
 
   @override
   void initState() {
@@ -88,13 +86,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           const SizedBox(height: 16),
 
                           // Controls
-                          _PlaybackControls(
-                            onTogglePlaylistOptions: () {
-                              setState(() {
-                                _showPlaylistOptions = !_showPlaylistOptions;
-                              });
-                            },
-                          ),
+                          const _PlaybackControls(),
 
                           const Spacer(flex: 1),
                         ],
@@ -107,8 +99,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                         onPressed: () => _showSleepTimerDialog(context),
                       ),
                     ),
-                    if (_showPlaylistOptions)
-                      _buildVerticalPlaylistControls(context),
                   ],
                 ),
               ),
@@ -119,85 +109,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
-  Widget _buildVerticalPlaylistControls(BuildContext context) {
-    return Selector<PlayerProvider, (bool, int)>(
-      selector: (_, p) {
-        final r = p.repeatMode;
-        final repeatCode = r == AudioServiceRepeatMode.one
-            ? 2
-            : (r != AudioServiceRepeatMode.none ? 1 : 0);
-        return (p.shuffleMode, repeatCode);
-      },
-      builder: (context, data, _) {
-        final shuffle = data.$1;
-        final repeatCode = data.$2;
-        return Positioned(
-          bottom: 120,
-          left: 32,
-          child: Column(
-            children: [
-              _buildCircularOption(
-                context,
-                icon: Icons.shuffle_rounded,
-                isActive: shuffle,
-                onTap: () {
-                  context.read<PlayerProvider>().toggleShuffle();
-                  setState(() => _showPlaylistOptions = false);
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildCircularOption(
-                context,
-                icon: repeatCode == 2
-                    ? Icons.repeat_one_rounded
-                    : Icons.repeat_rounded,
-                isActive: repeatCode != 0,
-                onTap: () {
-                  context.read<PlayerProvider>().toggleRepeat();
-                  setState(() => _showPlaylistOptions = false);
-                },
-              ),
-            ],
-          ).animate().slideY(begin: 0.2, end: 0).fadeIn(),
-        );
-      },
-    );
-  }
 
-  Widget _buildCircularOption(BuildContext context, {
-    required IconData icon,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.mediumImpact();
-        onTap();
-      },
-      child: Container(
-        width: 50,
-        height: 50,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isActive ? colorScheme.primary : colorScheme.surfaceContainerHighest,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
-              blurRadius: 10,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: Icon(
-          icon,
-          color: isActive ? Colors.black : colorScheme.onSurface,
-          size: 26,
-        ),
-      ),
-    );
-  }
 
   Widget _buildTopBar(BuildContext context, MediaModel media, Color textColor,
       ColorScheme colorScheme) {
@@ -601,8 +513,7 @@ class _ProgressBar extends StatelessWidget {
 }
 
 class _PlaybackControls extends StatelessWidget {
-  final VoidCallback onTogglePlaylistOptions;
-  const _PlaybackControls({required this.onTogglePlaylistOptions});
+  const _PlaybackControls();
 
   @override
   Widget build(BuildContext context) {
@@ -610,13 +521,12 @@ class _PlaybackControls extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final textColor = colorScheme.onSurface;
 
-    return Selector<PlayerProvider, (bool, bool, AudioServiceRepeatMode, bool)>(
-      selector: (_, p) => (p.isPlaying, p.shuffleMode, p.repeatMode, p.equalizerEnabled),
+    return Selector<PlayerProvider, (bool, bool, AudioServiceRepeatMode)>(
+      selector: (_, p) => (p.isPlaying, p.shuffleMode, p.repeatMode),
       builder: (context, data, _) {
         final isPlaying = data.$1;
         final shuffleMode = data.$2;
         final repeatMode = data.$3;
-        final eqEnabled = data.$4;
 
         final inverseTextColor =
             theme.brightness == Brightness.dark ? Colors.black : Colors.white;
@@ -626,12 +536,13 @@ class _PlaybackControls extends StatelessWidget {
           children: [
             _buildAnimatedIconButton(
               context,
-              icon: _getPlaylistModeIcon(shuffleMode, repeatMode),
-              color: (shuffleMode || repeatMode != AudioServiceRepeatMode.none)
+              icon: repeatMode == AudioServiceRepeatMode.one
+                  ? Icons.repeat_one_rounded
+                  : Icons.repeat_rounded,
+              color: repeatMode != AudioServiceRepeatMode.none
                   ? colorScheme.primary
                   : textColor.withValues(alpha: 0.5),
-              badge: repeatMode == AudioServiceRepeatMode.one ? '1' : null,
-              onPressed: onTogglePlaylistOptions,
+              onPressed: () => context.read<PlayerProvider>().toggleRepeat(),
             ),
             _buildAnimatedIconButton(
               context,
@@ -681,23 +592,16 @@ class _PlaybackControls extends StatelessWidget {
             ),
             _buildAnimatedIconButton(
               context,
-              icon: Icons.tune,
-              color: eqEnabled
+              icon: Icons.shuffle_rounded,
+              color: shuffleMode
                   ? colorScheme.primary
                   : textColor.withValues(alpha: 0.5),
-              onPressed: () => _showEqualizer(context),
+              onPressed: () => context.read<PlayerProvider>().toggleShuffle(),
             ),
           ],
         );
       },
     ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.2);
-  }
-
-  IconData _getPlaylistModeIcon(bool shuffle, AudioServiceRepeatMode repeat) {
-    if (shuffle) return Icons.shuffle_rounded;
-    if (repeat == AudioServiceRepeatMode.one) return Icons.repeat_one_rounded;
-    if (repeat == AudioServiceRepeatMode.all) return Icons.repeat_rounded;
-    return Icons.playlist_play_rounded;
   }
 }
 
@@ -976,14 +880,7 @@ void _showQueueBottomSheet(BuildContext context) {
   );
 }
 
-void _showEqualizer(BuildContext context) {
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    builder: (context) => const EqualizerSheet(),
-  );
-}
+
 
 Widget _buildPopupItem(
     BuildContext context, IconData icon, String title, bool isActive) {
