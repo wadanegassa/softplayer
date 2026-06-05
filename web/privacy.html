@@ -9,14 +9,29 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #0b0f19;
-            --card-bg: rgba(255, 255, 255, 0.03);
-            --card-border: rgba(255, 255, 255, 0.08);
-            --text-primary: #f3f4f6;
-            --text-secondary: #9ca3af;
-            --accent: #6366f1;
-            --accent-glow: rgba(99, 102, 241, 0.15);
+            /* Light theme colors (based on Flutter app theme) */
+            --bg-color: #FAF6EE;
+            --surface-color: #FFFDF9;
+            --border-color: rgba(44, 37, 32, 0.08);
+            --text-primary: #2C2520;
+            --text-secondary: rgba(44, 37, 32, 0.65);
+            --primary-accent: #FF3B30;
+            --primary-glow: rgba(255, 59, 48, 0.08);
             --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --transition-speed: 0.3s;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                /* Dark theme colors (based on Flutter app theme) */
+                --bg-color: #0F0F14;
+                --surface-color: #15151A;
+                --border-color: rgba(255, 255, 255, 0.08);
+                --text-primary: #FFFFFF;
+                --text-secondary: rgba(255, 255, 255, 0.6);
+                --primary-accent: #FF3B30;
+                --primary-glow: rgba(255, 59, 48, 0.15);
+            }
         }
 
         * {
@@ -30,173 +45,255 @@
             color: var(--text-primary);
             font-family: var(--font-sans);
             line-height: 1.6;
-            padding: 2rem 1rem;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            padding: 0;
             min-height: 100vh;
-            background-image: 
-                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
-                radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.08) 0%, transparent 40%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background-color var(--transition-speed), color var(--transition-speed);
         }
 
-        .container {
-            max-width: 800px;
-            width: 100%;
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 24px;
-            padding: 3rem;
-            backdrop-filter: blur(12px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-        }
-
+        /* Top header bar */
         header {
-            text-align: center;
-            margin-bottom: 3rem;
-            border-bottom: 1px solid var(--card-border);
-            padding-bottom: 2rem;
+            width: 100%;
+            max-width: 800px;
+            padding: 2.5rem 1.5rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
         }
 
-        .logo {
-            font-size: 2.5rem;
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            background-color: var(--primary-accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
             font-weight: 700;
-            background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px rgba(255, 59, 48, 0.25);
         }
 
-        .subtitle {
-            color: var(--text-secondary);
-            font-size: 1rem;
-            font-weight: 400;
+        .brand-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
         }
 
-        h1, h2, h3 {
-            color: var(--text-primary);
-            margin-top: 2rem;
-            margin-bottom: 1rem;
+        .badge {
+            font-size: 0.75rem;
             font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: var(--primary-glow);
+            color: var(--primary-accent);
+            border: 1px solid rgba(255, 59, 48, 0.2);
+        }
+
+        /* Content layout */
+        main {
+            width: 100%;
+            max-width: 800px;
+            padding: 3rem 1.5rem 6rem;
         }
 
         h1 {
-            font-size: 2rem;
-            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.5rem;
+        }
+
+        .meta {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 3rem;
+        }
+
+        /* Clean Editorial Sections */
+        section {
+            margin-bottom: 2.5rem;
         }
 
         h2 {
-            font-size: 1.4rem;
-            border-left: 3px solid var(--accent);
-            padding-left: 12px;
-            margin-top: 2.5rem;
+            font-size: 1.3rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            margin-bottom: 0.75rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        p, li {
-            color: var(--text-secondary);
+        /* Subtle left marker */
+        h2::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 16px;
+            background-color: var(--primary-accent);
+            border-radius: 2px;
+        }
+
+        p {
             font-size: 1.05rem;
-            margin-bottom: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.25rem;
+            font-weight: 400;
         }
 
         ul {
-            list-style-type: none;
-            padding-left: 0;
+            list-style: none;
+            padding: 0;
             margin-bottom: 1.5rem;
         }
 
         li {
-            position: relative;
-            padding-left: 1.5rem;
+            padding: 1rem;
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
             margin-bottom: 0.75rem;
-        }
-
-        li::before {
-            content: "✦";
-            position: absolute;
-            left: 0;
-            color: var(--accent);
-        }
-
-        .highlight-box {
-            background: var(--accent-glow);
-            border: 1px solid rgba(99, 102, 241, 0.3);
-            padding: 1.5rem;
-            border-radius: 16px;
-            margin: 2rem 0;
-        }
-
-        .highlight-box p {
+            font-size: 1rem;
             color: var(--text-primary);
-            margin-bottom: 0;
-            font-weight: 500;
         }
 
-        footer {
-            margin-top: 3rem;
-            padding-top: 2rem;
-            border-top: 1px solid var(--card-border);
-            text-align: center;
-            font-size: 0.9rem;
+        li strong {
+            color: var(--primary-accent);
+            font-weight: 600;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        li span {
             color: var(--text-secondary);
+            font-size: 0.95rem;
         }
 
-        @media (max-width: 768px) {
-            .container {
-                padding: 1.5rem;
-                border-radius: 16px;
+        /* Summary panel */
+        .summary-banner {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--primary-accent);
+            padding: 1.5rem;
+            border-radius: 0 16px 16px 0;
+            margin-bottom: 3rem;
+        }
+
+        .summary-banner p {
+            margin-bottom: 0;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        /* Footer */
+        footer {
+            width: 100%;
+            max-width: 800px;
+            border-top: 1px solid var(--border-color);
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: auto;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2rem;
             }
-            body {
-                padding: 1rem 0.5rem;
+            main {
+                padding-top: 2rem;
             }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <div class="logo">SoftPlayer</div>
-            <div class="subtitle">Offline-First, Telemetry-Free Media Player</div>
-        </header>
+    <header>
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <div class="brand-name">SoftPlayer</div>
+        </div>
+        <div class="badge">Offline First</div>
+    </header>
 
+    <main>
         <h1>Privacy Policy</h1>
-        <p style="text-align: center; margin-top: 0.5rem; font-size: 0.95rem;">Last updated: June 5, 2026</p>
+        <div class="meta">Last updated: June 5, 2026</div>
 
-        <div class="highlight-box">
-            <p>SoftPlayer is built with a strict Zero-Telemetry, Offline-First architecture. We do not collect, store, transmit, or monetize your personal data, media files, or application usage statistics.</p>
+        <div class="summary-banner">
+            <p>SoftPlayer is built with a zero-telemetry architecture. We do not collect, transmit, store, or sell any personal data, media libraries, or usage tracking information.</p>
         </div>
 
-        <h2>1. Information Collection & Usage</h2>
-        <p>SoftPlayer does not collect any personal identifier information. All core functions of the application are executed locally on your device:</p>
-        <ul>
-            <li><strong>Local Media Processing:</strong> SoftPlayer scans and index your device's audio and video files locally to create play libraries. Your media files never leave your device.</li>
-            <li><strong>Application Preferences:</strong> Playlists, favorites, equal settings, and playback history are stored securely inside the isolated application sandbox using a local Hive database.</li>
-        </ul>
+        <section>
+            <h2>Data Collection & Processing</h2>
+            <p>Because SoftPlayer runs locally on your device, we process data entirely offline. Here is what we handle:</p>
+            <ul>
+                <li>
+                    <strong>Local Media Parsing</strong>
+                    <span>SoftPlayer indexes your local audio and video directories on device to organize and display playlists. This file metadata is kept purely in local memory and does not leave your device.</span>
+                </li>
+                <li>
+                    <strong>App Preferences</strong>
+                    <span>Your custom settings, playlists, theme configurations, and playback states are stored securely within your device's isolated application storage using local database structures.</span>
+                </li>
+            </ul>
+        </section>
 
-        <h2>2. Permissions Requested</h2>
-        <p>To enable offline media indexing and background playback, SoftPlayer requests specific system permissions. Here is why we need them:</p>
-        <ul>
-            <li><strong>Media Library Access (READ_MEDIA_AUDIO, READ_MEDIA_VIDEO, READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE):</strong> Required to scan, index, and load local music tracks and videos from your device.</li>
-            <li><strong>Foreground Service (FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK):</strong> Essential to run the playback engine persistently in the background so you can listen while multitasking or when your screen is locked.</li>
-            <li><strong>Wake Lock:</strong> Prevents the operating system from entering deep sleep and abruptly stopping background audio playback.</li>
-            <li><strong>Internet Access:</strong> Solely utilized to stream remote audio/video URLs that you manually paste into the app. We do not use internet access for background data uploads, analytics, or tracking.</li>
-        </ul>
+        <section>
+            <h2>Required Permissions</h2>
+            <p>To deliver modern background audio and offline playback, the app requests specific system level access:</p>
+            <ul>
+                <li>
+                    <strong>Device Files Access</strong>
+                    <span>Needed to scan and index local media files for playback. The app requests appropriate storage permissions based on your platform's security standard.</span>
+                </li>
+                <li>
+                    <strong>Background Playback Service</strong>
+                    <span>Allows the audio engine to keep your music running persistently when you exit the app, lock your screen, or multitask.</span>
+                </li>
+                <li>
+                    <strong>Wake Lock</strong>
+                    <span>Ensures the operating system does not force deep sleep states that cut off background music streams.</span>
+                </li>
+                <li>
+                    <strong>Internet Access</strong>
+                    <span>Used strictly if you decide to paste a remote stream URL to play it directly. The app does not connect in the background to execute data logs or trackers.</span>
+                </li>
+            </ul>
+        </section>
 
-        <h2>3. Third-Party Services & Advertising</h2>
-        <p>SoftPlayer contains no tracking pixels, telemetry SDKs, or advertising networks. We do not share any data with third-party services or analytics providers.</p>
+        <section>
+            <h2>No Third-Party SDKs or Ads</h2>
+            <p>We do not include third-party tracking software, advertising SDKs, analytic frameworks, or telemetry tools in the code. Your media consumption behavior is entirely private to you.</p>
+        </section>
 
-        <h2>4. Children's Privacy</h2>
-        <p>Because SoftPlayer does not collect any information whatsoever, the application is safe for users of all ages, including children. We do not knowingly collect or solicit any data from children.</p>
+        <section>
+            <h2>Children's Privacy</h2>
+            <p>Since the application has no capability to collect, receive, or store any personal information, it complies fully with COPPA and global child protection frameworks.</p>
+        </section>
 
-        <h2>5. Changes to This Policy</h2>
-        <p>We may update our Privacy Policy from time to time. Since the app does not connect to a server, policy changes will be included inside new application updates. We encourage you to review this page periodically for any updates.</p>
+        <section>
+            <h2>Contact</h2>
+            <p>For any questions regarding this offline privacy model, contact us at:</p>
+            <p><strong>Email:</strong> support@softplayer.local (Replace with your support email)</p>
+        </section>
+    </main>
 
-        <h2>6. Contact Us</h2>
-        <p>If you have any questions or feedback regarding this Privacy Policy or our offline-first operations, please feel free to reach out to us at:</p>
-        <p><strong>Email:</strong> support@softplayer.local (Replace with your support email)</p>
-
-        <footer>
-            &copy; 2026 SoftPlayer. All rights reserved.
-        </footer>
-    </div>
+    <footer>
+        &copy; 2026 SoftPlayer. All rights reserved.
+    </footer>
 </body>
 </html>
