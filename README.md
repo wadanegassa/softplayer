@@ -79,3 +79,25 @@ To provide seamless media indexing and playback, SoftPlayer requests specific sy
   * **Justification**: Allows the application to scan, query, and play local audio files stored in your Apple Music or Local Library folders.
 * `NSPhotoLibraryUsageDescription` *(Photo Library)*:
   * **Justification**: Enables the app to load and play local video files recorded or saved in the Camera Roll.
+
+---
+
+## 🌐 Web Landing Page
+
+SoftPlayer includes a clean, professional React-based landing page located in the [landing_page/](file:///home/pro/projects/flutter/softplayer/landing_page) directory.
+
+### Features
+* **Adaptive Theme Toggle**: Match the dark/light experience of the mobile player.
+* **Interactive Simulator**: A fully functional device simulator letting visitors preview the Now Playing screen (with dynamic album-art theme extraction), test gestures, and drag the Equalizer sliders to see immediate UI response.
+* **Responsive Layout**: Designed with fluid Vanilla CSS, optimizing spacing and typography across mobile, tablet, and desktop viewports.
+* **SEO & Accessibility**: Fully semantic markup, Google Font integration, meta tags, and descriptive IDs for automation.
+
+### Build and Run
+To run or build the landing page locally:
+```bash
+cd landing_page
+npm install
+npm run dev   # Run the development server
+npm run build # Build the production-ready static assets in landing_page/dist/
+```
+
