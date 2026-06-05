@@ -14,6 +14,15 @@ SoftPlayer is designed to feel alive, modern, and premium, utilizing cutting-edg
 
 ---
 
+## ✨ Recent Premium Enhancements
+
+* **Animated Launch Sequence**: An immersive animated splash screen that scales, fades, and shimmers the app logo using `flutter_animate` before navigating to the main screen with a smooth transition.
+* **Instant Demo Library (First Launch)**: When the app is opened for the first time without any local media files, SoftPlayer automatically populates the home screen with high-quality remote template media (3 streaming audio tracks and 2 video files) to instantly demonstrate playback capabilities.
+* **Universal Remote Streaming Support**: The audio engine (`just_audio`) and video player engine (`video_player`) both support playing remote URL streams transparently (`http://` and `https://`), including auto-caching and lazy network thumbnail fetching.
+* **Contrast-Aware Logo Branding**: The circular app logo card dynamically shifts colors (`Color(0xFF15151A)` dark slate in dark mode, `Color(0xFFE5DFD5)` warm grey in light mode) with custom adaptive borders, ensuring the white, silver, and red elements of the branding are perfectly visible and pop in all lighting environments.
+
+---
+
 ## 🚀 Key Functional Modules
 
 ### 1. High-Performance Audio Engine

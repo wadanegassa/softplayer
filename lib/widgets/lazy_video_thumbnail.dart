@@ -38,6 +38,10 @@ class _LazyVideoThumbnailState extends State<LazyVideoThumbnail> {
   Future<void> _checkAndGenerateThumbnail() async {
     if (widget.artPath == null) return;
     
+    if (widget.artPath!.startsWith('http://') || widget.artPath!.startsWith('https://')) {
+      return;
+    }
+    
     final file = File(widget.artPath!);
     if (await file.exists()) {
       if (mounted) {
@@ -89,6 +93,14 @@ class _LazyVideoThumbnailState extends State<LazyVideoThumbnail> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    
+    if (widget.artPath != null && (widget.artPath!.startsWith('http://') || widget.artPath!.startsWith('https://'))) {
+      return Image.network(
+        widget.artPath!,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, st) => _buildPlaceholder(context, theme),
+      );
+    }
     
     if (_thumbnailFile != null) {
       return Image.file(

@@ -371,17 +371,27 @@ class _RotatingArtworkState extends State<_RotatingArtwork>
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 500),
                     child: widget.media.artPath != null
-                        ? Image.file(
-                            File(widget.media.artPath!),
-                            key: ValueKey(widget.media.artPath),
-                            fit: BoxFit.cover,
-                            width: size,
-                            height: size,
-                            cacheWidth: 800,
-                            cacheHeight: 800,
-                            errorBuilder: (context, error, stackTrace) =>
-                                _buildPlaceholder(context, size),
-                          )
+                        ? (widget.media.artPath!.startsWith('http://') || widget.media.artPath!.startsWith('https://')
+                            ? Image.network(
+                                widget.media.artPath!,
+                                key: ValueKey(widget.media.artPath),
+                                fit: BoxFit.cover,
+                                width: size,
+                                height: size,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    _buildPlaceholder(context, size),
+                              )
+                            : Image.file(
+                                File(widget.media.artPath!),
+                                key: ValueKey(widget.media.artPath),
+                                fit: BoxFit.cover,
+                                width: size,
+                                height: size,
+                                cacheWidth: 800,
+                                cacheHeight: 800,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    _buildPlaceholder(context, size),
+                              ))
                         : _buildPlaceholder(context, size),
                   ),
                 ),

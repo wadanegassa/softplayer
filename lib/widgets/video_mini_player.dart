@@ -104,15 +104,24 @@ class VideoMiniPlayer extends StatelessWidget {
                           ),
                         )
                       : (media.artPath != null
-                          ? Image.file(
-                              File(media.artPath!),
-                              width: 60,
-                              height: 44,
-                              fit: BoxFit.cover,
-                              cacheWidth: 120,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  _buildPlaceholder(context),
-                            )
+                          ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
+                              ? Image.network(
+                                  media.artPath!,
+                                  width: 60,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      _buildPlaceholder(context),
+                                )
+                              : Image.file(
+                                  File(media.artPath!),
+                                  width: 60,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 120,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      _buildPlaceholder(context),
+                                ))
                           : _buildPlaceholder(context)),
                   if (!isPlaying)
                     Positioned.fill(

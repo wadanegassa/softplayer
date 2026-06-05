@@ -67,12 +67,17 @@ class VideoPlayerProvider extends ChangeNotifier {
     _currentMedia = media;
     notifyListeners();
 
-    _controller = VideoPlayerController.file(File(media.path))
-      ..initialize().then((_) {
-        _controller?.play();
-        audioPlayer.pause();
-        notifyListeners();
-      });
+    final path = media.path;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      _controller = VideoPlayerController.networkUrl(Uri.parse(path));
+    } else {
+      _controller = VideoPlayerController.file(File(path));
+    }
+    _controller!.initialize().then((_) {
+      _controller?.play();
+      audioPlayer.pause();
+      notifyListeners();
+    });
 
     _controller?.addListener(() {
       if (_controller == null) return;

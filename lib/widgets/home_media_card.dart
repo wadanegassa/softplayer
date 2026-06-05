@@ -108,14 +108,21 @@ class HomeMediaCard extends StatelessWidget {
                     fit: StackFit.expand,
                     children: [
                       media.artPath != null
-                          ? Image.file(
-                              File(media.artPath!),
-                              fit: BoxFit.cover,
-                              cacheWidth: 300,
-                              cacheHeight: 300,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  _buildPlaceholder(context),
-                            )
+                          ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
+                              ? Image.network(
+                                  media.artPath!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      _buildPlaceholder(context),
+                                )
+                              : Image.file(
+                                  File(media.artPath!),
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 300,
+                                  cacheHeight: 300,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      _buildPlaceholder(context),
+                                ))
                           : _buildPlaceholder(context),
                       if (media.isVideo) ...[
                         // Dark scrim
@@ -511,13 +518,21 @@ class HomePlaylistCard extends StatelessWidget {
           : null,
       ),
       child: hasArt
-          ? Image.file(
-              File(media.artPath!),
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-              errorBuilder: (context, error, stackTrace) => _buildPlaceholder(isAudio),
-            )
+          ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
+              ? Image.network(
+                  media.artPath!,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder: (context, error, stackTrace) => _buildPlaceholder(isAudio),
+                )
+              : Image.file(
+                  File(media.artPath!),
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder: (context, error, stackTrace) => _buildPlaceholder(isAudio),
+                ))
           : _buildPlaceholder(isAudio),
     );
   }

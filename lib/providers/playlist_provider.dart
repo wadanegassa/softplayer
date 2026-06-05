@@ -259,8 +259,80 @@ class PlaylistProvider with ChangeNotifier {
     _videoPlaylists = videoResults;
   }
 
+  List<MediaModel> _getTemplateMedia() {
+    return [
+      MediaModel(
+        id: 'template_audio_1',
+        title: 'Synthesized Ambient (Demo)',
+        artist: 'Lofi Template',
+        album: 'SoftPlayer Demo',
+        path: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+        artPath: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=400',
+        durationMs: 372000,
+        isVideo: false,
+        folder: 'Demo Music',
+        size: 8900000,
+      ),
+      MediaModel(
+        id: 'template_audio_2',
+        title: 'Acoustic Breeze (Demo)',
+        artist: 'Bensound',
+        album: 'SoftPlayer Demo',
+        path: 'https://www.bensound.com/bensound-music/bensound-sunny.mp3',
+        artPath: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=400',
+        durationMs: 140000,
+        isVideo: false,
+        folder: 'Demo Music',
+        size: 3400000,
+      ),
+      MediaModel(
+        id: 'template_audio_3',
+        title: 'Deep Space Chill (Demo)',
+        artist: 'SoundHelix',
+        album: 'SoftPlayer Demo',
+        path: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+        artPath: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=400',
+        durationMs: 344000,
+        isVideo: false,
+        folder: 'Demo Music',
+        size: 8200000,
+      ),
+      MediaModel(
+        id: 'template_video_1',
+        title: 'Big Buck Bunny (Demo)',
+        artist: 'Blender Foundation',
+        album: 'Demo Videos',
+        path: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+        artPath: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=400',
+        durationMs: 596000,
+        isVideo: true,
+        folder: 'Demo Videos',
+        size: 10500000,
+      ),
+      MediaModel(
+        id: 'template_video_2',
+        title: 'Sintel (Demo)',
+        artist: 'Blender Foundation',
+        album: 'Demo Videos',
+        path: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+        artPath: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?q=80&w=400',
+        durationMs: 52000,
+        isVideo: true,
+        folder: 'Demo Videos',
+        size: 5600000,
+      ),
+    ];
+  }
+
   Future<void> _loadFromStorage() async {
     _allMedia = storageService.getAllMedia();
+
+    // Populate templates if database is empty on first-time open
+    if (_allMedia.isEmpty) {
+      _allMedia = _getTemplateMedia();
+      await storageService.saveAllMedia(_allMedia);
+    }
+
     _playlists = storageService.getAllPlaylists();
     _playlistsMetadata = storageService.getAllPlaylistsMetadata();
     
@@ -279,7 +351,10 @@ class PlaylistProvider with ChangeNotifier {
 
     // Check existence of each file
     for (final media in _allMedia) {
-      if (await File(media.path).exists()) {
+      // Retain streaming template/demo URLs without checking physical files
+      if (media.path.startsWith('http://') || media.path.startsWith('https://')) {
+        existingMedia.add(media);
+      } else if (await File(media.path).exists()) {
         existingMedia.add(media);
       } else {
         removedIds.add(media.id);

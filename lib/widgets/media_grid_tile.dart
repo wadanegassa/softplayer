@@ -114,7 +114,7 @@ class MediaGridTile extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: isDark ? colorScheme.surface : Colors.white,
+          color: isDark ? colorScheme.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           boxShadow: isDark 
               ? [
@@ -152,15 +152,24 @@ class MediaGridTile extends StatelessWidget {
                     Hero(
                       tag: 'grid-art-${media.id}',
                       child: media.artPath != null
-                          ? Image.file(
-                              File(media.artPath!),
-                              fit: BoxFit.cover,
-                              cacheWidth: 400,
-                              gaplessPlayback: true,
-                              filterQuality: FilterQuality.low,
-                              errorBuilder: (ctx, err, st) =>
-                                  _buildVideoPlaceholder(context, theme),
-                            )
+                          ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
+                              ? Image.network(
+                                  media.artPath!,
+                                  fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                  filterQuality: FilterQuality.low,
+                                  errorBuilder: (ctx, err, st) =>
+                                      _buildVideoPlaceholder(context, theme),
+                                )
+                              : Image.file(
+                                  File(media.artPath!),
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 400,
+                                  gaplessPlayback: true,
+                                  filterQuality: FilterQuality.low,
+                                  errorBuilder: (ctx, err, st) =>
+                                      _buildVideoPlaceholder(context, theme),
+                                ))
                           : _buildVideoPlaceholder(context, theme),
                     ),
 
@@ -364,7 +373,7 @@ class MediaGridTile extends StatelessWidget {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? colorScheme.surface : Colors.white,
+          color: isDark ? colorScheme.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           boxShadow: isDark 
               ? [
@@ -400,15 +409,24 @@ class MediaGridTile extends StatelessWidget {
                     fit: StackFit.expand,
                     children: [
                       media.artPath != null
-                          ? Image.file(
-                              File(media.artPath!),
-                              fit: BoxFit.cover,
-                              cacheWidth: 300,
-                              gaplessPlayback: true,
-                              filterQuality: FilterQuality.low,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  _buildPlaceholder(context, theme),
-                            )
+                          ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
+                              ? Image.network(
+                                  media.artPath!,
+                                  fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                  filterQuality: FilterQuality.low,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      _buildPlaceholder(context, theme),
+                                )
+                              : Image.file(
+                                  File(media.artPath!),
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 300,
+                                  gaplessPlayback: true,
+                                  filterQuality: FilterQuality.low,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      _buildPlaceholder(context, theme),
+                                ))
                           : _buildPlaceholder(context, theme),
                     ],
                   ),

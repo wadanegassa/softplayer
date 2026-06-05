@@ -88,16 +88,25 @@ class MiniPlayer extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: media.artPath != null
-              ? Image.file(
-                  File(media.artPath!),
-                  width: 48,
-                  height: 48,
-                  fit: BoxFit.cover,
-                  cacheWidth: 150,
-                  cacheHeight: 150,
-                  errorBuilder: (context, error, stackTrace) =>
-                      _buildPlaceholder(context),
-                )
+              ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
+                  ? Image.network(
+                      media.artPath!,
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _buildPlaceholder(context),
+                    )
+                  : Image.file(
+                      File(media.artPath!),
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      cacheWidth: 150,
+                      cacheHeight: 150,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _buildPlaceholder(context),
+                    ))
               : _buildPlaceholder(context),
         ),
       ),

@@ -8,7 +8,7 @@ import 'providers/playlist_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/video_player_provider.dart';
 import 'providers/selection_provider.dart';
-import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 import 'core/ui/app_scroll_behavior.dart';
 
 late AudioHandler audioHandler;
@@ -82,7 +82,7 @@ class SoftPlayerApp extends StatelessWidget {
           themeAnimationDuration: const Duration(milliseconds: 380),
           themeAnimationCurve: Curves.easeInOutCubic,
           scrollBehavior: const AppScrollBehavior(),
-          home: const HomeScreen(),
+          home: const SplashScreen(),
         );
       },
     );

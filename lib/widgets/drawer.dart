@@ -60,24 +60,50 @@ class AppDrawer extends StatelessWidget {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              width: 52,
+                              height: 52,
                               decoration: BoxDecoration(
-                                color: primaryColor,
                                 shape: BoxShape.circle,
+                                color: isDark
+                                    ? const Color(0xFF15151A)
+                                    : const Color(0xFFE5DFD5),
+                                border: Border.all(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.1)
+                                      : Colors.black.withValues(alpha: 0.05),
+                                  width: 1.5,
+                                ),
                                 boxShadow: [
                                   BoxShadow(
                                     color: primaryColor.withValues(alpha: 0.3),
                                     blurRadius: 10,
                                     spreadRadius: 1,
+                                    offset: const Offset(0, 2),
                                   ),
                                 ],
                               ),
-                              child: Icon(
-                                currentMedia != null
-                                    ? Icons.music_note_rounded
-                                    : Icons.play_arrow_rounded,
-                                color: Colors.black,
-                                size: 28,
+                              child: Card(
+                                elevation: 0,
+                                shape: const CircleBorder(),
+                                clipBehavior: Clip.antiAlias,
+                                color: Colors.transparent,
+                                margin: EdgeInsets.zero,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4.0),
+                                  child: Image.asset(
+                                    'assets/app_icon.png',
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Icon(
+                                        currentMedia != null
+                                            ? Icons.music_note_rounded
+                                            : Icons.play_arrow_rounded,
+                                        color: Colors.white,
+                                        size: 28,
+                                      );
+                                    },
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 15),

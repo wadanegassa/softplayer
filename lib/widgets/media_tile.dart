@@ -99,7 +99,7 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? Colors.transparent : colorScheme.surface,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         border: isDark 
             ? null 
@@ -232,7 +232,7 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
       decoration: BoxDecoration(
-        color: isDark ? Colors.transparent : colorScheme.surface,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         border: isDark 
             ? null 
@@ -268,18 +268,29 @@ class MediaTile extends StatelessWidget {
                       keepOldArtwork: true,
                     )
                   : (media.artPath != null
-                      ? Image.file(
-                          File(media.artPath!),
-                          width: 60,
-                          height: 80,
-                          fit: BoxFit.cover,
-                          cacheWidth: 200,
-                          cacheHeight: 250,
-                          gaplessPlayback: true,
-                          filterQuality: FilterQuality.low,
-                          errorBuilder: (context, error, stackTrace) =>
-                              _buildPlaceholder(context),
-                        )
+                      ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
+                          ? Image.network(
+                              media.artPath!,
+                              width: 60,
+                              height: 80,
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                              filterQuality: FilterQuality.low,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildPlaceholder(context),
+                            )
+                          : Image.file(
+                              File(media.artPath!),
+                              width: 60,
+                              height: 80,
+                              fit: BoxFit.cover,
+                              cacheWidth: 200,
+                              cacheHeight: 250,
+                              gaplessPlayback: true,
+                              filterQuality: FilterQuality.low,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildPlaceholder(context),
+                            ))
                       : _buildPlaceholder(context)),
             ],
           ),

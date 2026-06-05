@@ -245,17 +245,29 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
         if (index >= media.length) return Container(color: Colors.transparent);
         final item = media[index];
         return item.artPath != null
-            ? Image.file(
-                File(item.artPath!),
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                  child: Icon(
-                    _isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
-                    color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
-                  ),
-                ),
-              )
+            ? (item.artPath!.startsWith('http://') || item.artPath!.startsWith('https://')
+                ? Image.network(
+                    item.artPath!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                      child: Icon(
+                        _isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+                        color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                      ),
+                    ),
+                  )
+                : Image.file(
+                    File(item.artPath!),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                      child: Icon(
+                        _isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+                        color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                      ),
+                    ),
+                  ))
             : Container(color: Theme.of(context).primaryColor.withValues(alpha: 0.05));
       },
     );

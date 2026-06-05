@@ -80,13 +80,40 @@ class HomeFavoriteCard extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(32),
                   child: media.artPath != null
-                      ? Image.file(
-                          File(media.artPath!),
-                          fit: BoxFit.cover,
-                          width: 160,
-                          height: 220,
-                          cacheWidth: 400,
-                        )
+                      ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
+                          ? Image.network(
+                              media.artPath!,
+                              fit: BoxFit.cover,
+                              width: 160,
+                              height: 220,
+                              errorBuilder: (context, error, stackTrace) => Container(
+                                color: theme.primaryColor.withValues(alpha: 0.1),
+                                child: Center(
+                                  child: Icon(
+                                    media.isVideo ? Icons.movie_outlined : Icons.music_note_rounded,
+                                    color: theme.primaryColor.withValues(alpha: 0.5),
+                                    size: 48,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Image.file(
+                              File(media.artPath!),
+                              fit: BoxFit.cover,
+                              width: 160,
+                              height: 220,
+                              cacheWidth: 400,
+                              errorBuilder: (context, error, stackTrace) => Container(
+                                color: theme.primaryColor.withValues(alpha: 0.1),
+                                child: Center(
+                                  child: Icon(
+                                    media.isVideo ? Icons.movie_outlined : Icons.music_note_rounded,
+                                    color: theme.primaryColor.withValues(alpha: 0.5),
+                                    size: 48,
+                                  ),
+                                ),
+                              ),
+                            ))
                       : Container(
                           color: theme.primaryColor.withValues(alpha: 0.1),
                           child: Center(
