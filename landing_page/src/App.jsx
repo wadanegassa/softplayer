@@ -1,35 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import Hero from './components/Hero';
 import Features from './components/Features';
+import Screenshots from './components/Screenshots';
 import AppShowcase from './components/AppShowcase';
 import Footer from './components/Footer';
 import './App.css';
 
 function App() {
-  // Sync with local storage or system preference, default to dark
   const [isDark, setIsDark] = useState(() => {
     const saved = localStorage.getItem('theme');
     if (saved) return saved === 'dark';
-    return true; // Default to dark mode matching the app default
+    return true;
   });
 
   useEffect(() => {
-    const theme = isDark ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
   }, [isDark]);
-
-  const toggleTheme = () => {
-    setIsDark(prev => !prev);
-  };
 
   return (
     <div className="app-container">
-      {/* Background Decorative Glow (Top Right) */}
-      <div className="bg-blur-glow"></div>
-      
-      <Hero isDark={isDark} onToggleTheme={toggleTheme} />
+      <div className="bg-blur-top"></div>
+      <div className="bg-blur-bottom"></div>
+      <Hero isDark={isDark} onToggleTheme={() => setIsDark(p => !p)} />
       <Features />
+      <Screenshots />
       <AppShowcase />
       <Footer />
     </div>
