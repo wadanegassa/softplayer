@@ -345,10 +345,10 @@ class MediaTile extends StatelessWidget {
           return;
         }
         context.read<VideoPlayerProvider>().stop();
-        context.read<PlayerProvider>().playMedia(
-          media,
-          context.read<PlaylistProvider>().audioMedia,
-        );
+        final queue = playlistName != null
+            ? context.read<PlaylistProvider>().getPlaylistMedia(playlistName!).where((m) => !m.isVideo).toList()
+            : context.read<PlaylistProvider>().audioMedia;
+        context.read<PlayerProvider>().playMedia(media, queue);
       },
       onLongPress: () {
         if (!isSelectionMode) {
