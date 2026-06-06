@@ -7,6 +7,8 @@ import '../providers/selection_provider.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
 import '../screens/playlist_library_screen.dart';
+import 'package:on_audio_query/on_audio_query.dart';
+import 'lazy_video_thumbnail.dart';
 import 'dart:io';
 
 class MediaGridTile extends StatelessWidget {
@@ -366,10 +368,11 @@ class MediaGridTile extends StatelessWidget {
           return;
         }
         context.read<VideoPlayerProvider>().stop();
-        context.read<PlayerProvider>().playMedia(
-          media,
-          context.read<PlaylistProvider>().audioMedia,
-        );
+        // If inside a playlist, queue that playlist; otherwise use the full library
+        final queue = playlistName != null
+            ? context.read<PlaylistProvider>().getPlaylistMedia(playlistName!).where((m) => !m.isVideo).toList()
+            : context.read<PlaylistProvider>().audioMedia;
+        context.read<PlayerProvider>().playMedia(media, queue);
       },
       child: Container(
         decoration: BoxDecoration(
@@ -408,26 +411,7 @@ class MediaGridTile extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      media.artPath != null
-                          ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
-                              ? Image.network(
-                                  media.artPath!,
-                                  fit: BoxFit.cover,
-                                  gaplessPlayback: true,
-                                  filterQuality: FilterQuality.low,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      _buildPlaceholder(context, theme),
-                                )
-                              : Image.file(
-                                  File(media.artPath!),
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 300,
-                                  gaplessPlayback: true,
-                                  filterQuality: FilterQuality.low,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      _buildPlaceholder(context, theme),
-                                ))
-                          : _buildPlaceholder(context, theme),
+                      _buildAudioArtwork(context, theme),
                     ],
                   ),
                 ),
@@ -475,6 +459,42 @@ class MediaGridTile extends StatelessWidget {
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
+  Widget _buildAudioArtwork(BuildContext context, ThemeData theme) {
+    final numericId = int.tryParse(media.id);
+    if (numericId != null) {
+      return QueryArtworkWidget(
+        id: numericId,
+        type: ArtworkType.AUDIO,
+        artworkWidth: 300,
+        artworkHeight: 300,
+        artworkFit: BoxFit.cover,
+        artworkBorder: BorderRadius.zero,
+        keepOldArtwork: true,
+        nullArtworkWidget: _buildPlaceholder(context, theme),
+      );
+    }
+    if (media.artPath != null) {
+      if (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')) {
+        return Image.network(
+          media.artPath!,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.low,
+          errorBuilder: (_, __, ___) => _buildPlaceholder(context, theme),
+        );
+      }
+      return Image.file(
+        File(media.artPath!),
+        fit: BoxFit.cover,
+        cacheWidth: 300,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.low,
+        errorBuilder: (_, __, ___) => _buildPlaceholder(context, theme),
+      );
+    }
+    return _buildPlaceholder(context, theme);
+  }
+
   Widget _buildVideoPlaceholder(BuildContext context, ThemeData theme) {
     return Container(
       color: Colors.black87,
