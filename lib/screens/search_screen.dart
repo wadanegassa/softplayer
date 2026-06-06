@@ -29,22 +29,17 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Selector<ThemeProvider, int>(
-      selector: (_, t) => Object.hash(t.dominantColor, t.brightness),
-      builder: (context, _, child) {
-        final themeProvider = context.read<ThemeProvider>();
-        final isDark = themeProvider.brightness == Brightness.dark;
+    // Only watch brightness — dominantColor has nothing to do with this screen's layout.
+    return Selector<ThemeProvider, Brightness>(
+      selector: (_, t) => t.brightness,
+      builder: (context, brightness, child) {
+        final isDark = brightness == Brightness.dark;
         final textColor = isDark ? Colors.white : Colors.black;
 
         return Scaffold(
           backgroundColor: theme.scaffoldBackgroundColor,
           body: Stack(
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  gradient: themeProvider.backgroundGradient,
-                ),
-              ),
               SafeArea(
                 child: Column(
                   children: [
