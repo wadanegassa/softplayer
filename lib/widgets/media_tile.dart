@@ -99,20 +99,8 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.transparent,
+        color: isDark ? Colors.transparent : theme.scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(16),
-        border: isDark 
-            ? null 
-            : Border.all(color: colorScheme.onSurface.withValues(alpha: 0.05), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: isDark 
-                ? Colors.black.withValues(alpha: 0.01) 
-                : theme.primaryColor.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -120,7 +108,7 @@ class MediaTile extends StatelessWidget {
         leading: Hero(
           tag: 'tile-art-${media.id}',
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             child: Stack(
             alignment: Alignment.center,
             children: [
@@ -232,20 +220,8 @@ class MediaTile extends StatelessWidget {
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
       decoration: BoxDecoration(
-        color: Colors.transparent,
+        color: isDark ? Colors.transparent : theme.scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(16),
-        border: isDark 
-            ? null 
-            : Border.all(color: colorScheme.onSurface.withValues(alpha: 0.05), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: isDark 
-                ? Colors.black.withValues(alpha: 0.01) 
-                : theme.primaryColor.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -262,8 +238,9 @@ class MediaTile extends StatelessWidget {
                       id: int.parse(media.id),
                       type: ArtworkType.AUDIO,
                       artworkWidth: 60,
-                      artworkHeight: 80,
+                      artworkHeight: 60,
                       artworkFit: BoxFit.cover,
+                      artworkBorder: BorderRadius.circular(100),
                       nullArtworkWidget: _buildPlaceholder(context),
                       keepOldArtwork: true,
                     )
@@ -272,7 +249,7 @@ class MediaTile extends StatelessWidget {
                           ? Image.network(
                               media.artPath!,
                               width: 60,
-                              height: 80,
+                              height: 60,
                               fit: BoxFit.cover,
                               gaplessPlayback: true,
                               filterQuality: FilterQuality.low,
@@ -282,7 +259,7 @@ class MediaTile extends StatelessWidget {
                           : Image.file(
                               File(media.artPath!),
                               width: 60,
-                              height: 80,
+                              height: 60,
                               fit: BoxFit.cover,
                               cacheWidth: 200,
                               cacheHeight: 250,
