@@ -12,6 +12,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/audio_beat_animation.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../models/media_model.dart';
+import 'package:on_audio_query/on_audio_query.dart';
 
 class NowPlayingScreen extends StatefulWidget {
   const NowPlayingScreen({super.key});
@@ -323,94 +324,134 @@ class _RotatingArtworkState extends State<_RotatingArtwork>
 
   @override
   Widget build(BuildContext context) {
-
-    // Use Selector to only rebuild when isPlaying changes to control rotation
     return Selector<PlayerProvider, bool>(
       selector: (_, p) => p.isPlaying,
-      builder: (context, isPlaying, child) {
+      builder: (context, isPlaying, _) {
         if (isPlaying) {
           _rotationController.repeat();
         } else {
           _rotationController.stop();
         }
-        return child!;
-      },
-      child: Center(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final size = math.min(constraints.maxWidth * 0.85, 400.0);
-            return Hero(
-              tag: 'art-${widget.media.id}',
-              child: Selector<ThemeProvider, Color>(
+
+        return Center(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final outerSize = math.min(constraints.maxWidth * 0.85, 400.0);
+              final artSize = outerSize * 0.72;
+
+              return Selector<ThemeProvider, Color>(
                 selector: (_, tp) => tp.dominantColor,
-                builder: (context, dominantColor, child) {
-                  return RepaintBoundary(
-                    child: RotationTransition(
-                      turns: _rotationController,
-                      child: Container(
-                        width: size,
-                        height: size,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: dominantColor.withValues(
-                                alpha: 0.3,
+                builder: (context, dominantColor, _) {
+                  final beatColor = dominantColor == const Color(0xFF1E1E1E)
+                      ? Theme.of(context).colorScheme.primary
+                      : dominantColor;
+
+                  return Hero(
+                    tag: 'art-${widget.media.id}',
+                    child: RepaintBoundary(
+                      child: SizedBox(
+                        width: outerSize,
+                        height: outerSize,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // Beat visualizer ring — always shown
+                            AudioBeatAnimation(
+                              size: outerSize,
+                              color: beatColor,
+                              isPlaying: isPlaying,
+                            ),
+
+                            // Rotating artwork disc
+                            RotationTransition(
+                              turns: _rotationController,
+                              child: Container(
+                                width: artSize,
+                                height: artSize,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: beatColor.withValues(alpha: 0.4),
+                                      blurRadius: 30,
+                                      spreadRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                                child: ClipOval(
+                                  child: _buildArtwork(context, artSize, beatColor),
+                                ),
                               ),
-                              blurRadius: 40,
-                              spreadRadius: 10,
                             ),
                           ],
                         ),
-                        child: child,
                       ),
                     ),
                   );
                 },
-                child: ClipOval(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 500),
-                    child: widget.media.artPath != null
-                        ? (widget.media.artPath!.startsWith('http://') || widget.media.artPath!.startsWith('https://')
-                            ? Image.network(
-                                widget.media.artPath!,
-                                key: ValueKey(widget.media.artPath),
-                                fit: BoxFit.cover,
-                                width: size,
-                                height: size,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    _buildPlaceholder(context, size),
-                              )
-                            : Image.file(
-                                File(widget.media.artPath!),
-                                key: ValueKey(widget.media.artPath),
-                                fit: BoxFit.cover,
-                                width: size,
-                                height: size,
-                                cacheWidth: 800,
-                                cacheHeight: 800,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    _buildPlaceholder(context, size),
-                              ))
-                        : _buildPlaceholder(context, size),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ).animate().scale(
-            duration: 600.ms,
-            curve: Curves.easeOutBack,
+              );
+            },
           ),
+        ).animate().scale(
+              duration: 600.ms,
+              curve: Curves.easeOutBack,
+            );
+      },
     );
   }
 
-  Widget _buildPlaceholder(BuildContext context, double size) {
-    return Selector<PlayerProvider, bool>(
-      selector: (_, p) => p.isPlaying,
-      builder: (context, isPlaying, _) =>
-          AudioBeatAnimation(size: size, isPlaying: isPlaying),
+  Widget _buildArtwork(BuildContext context, double size, Color fallbackColor) {
+    final media = widget.media;
+    final numericId = int.tryParse(media.id);
+
+    if (numericId != null) {
+      // Local audio — use QueryArtworkWidget (same source as list tile)
+      return QueryArtworkWidget(
+        id: numericId,
+        type: ArtworkType.AUDIO,
+        artworkWidth: size,
+        artworkHeight: size,
+        artworkFit: BoxFit.cover,
+        artworkBorder: BorderRadius.zero,
+        keepOldArtwork: true,
+        nullArtworkWidget: _buildFallbackIcon(size, fallbackColor),
+      );
+    }
+
+    if (media.artPath != null) {
+      if (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')) {
+        return Image.network(
+          media.artPath!,
+          fit: BoxFit.cover,
+          width: size,
+          height: size,
+          errorBuilder: (_, __, ___) => _buildFallbackIcon(size, fallbackColor),
+        );
+      }
+      return Image.file(
+        File(media.artPath!),
+        fit: BoxFit.cover,
+        width: size,
+        height: size,
+        cacheWidth: 800,
+        cacheHeight: 800,
+        errorBuilder: (_, __, ___) => _buildFallbackIcon(size, fallbackColor),
+      );
+    }
+
+    return _buildFallbackIcon(size, fallbackColor);
+  }
+
+  Widget _buildFallbackIcon(double size, Color color) {
+    return Container(
+      width: size,
+      height: size,
+      color: color.withValues(alpha: 0.15),
+      child: Icon(
+        Icons.music_note_rounded,
+        size: size * 0.4,
+        color: color,
+      ),
     );
   }
 }
