@@ -68,13 +68,15 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
 
   @override
   Widget build(BuildContext context) {
-    return Consumer3<VideoPlayerProvider, ThemeProvider, PlayerProvider>(
-      builder: (context, videoProvider, theme, playerProvider, child) {
+    return Consumer2<VideoPlayerProvider, PlayerProvider>(
+      builder: (context, videoProvider, playerProvider, child) {
         if (!videoProvider.isMiniPlayer || videoProvider.controller == null) {
           return const SizedBox.shrink();
         }
 
         final controller = videoProvider.controller!;
+        // Only read primaryColor — no need to rebuild on every ThemeProvider notify
+        final primaryColor = context.select<ThemeProvider, Color>((t) => t.primaryColor);
 
         return Positioned(
           left: _position.dx,
@@ -106,13 +108,13 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: theme.primaryColor.withValues(alpha: 0.4),
+                    color: primaryColor.withValues(alpha: 0.4),
                     blurRadius: 20,
                     spreadRadius: 2,
                   ),
                 ],
                 border: Border.all(
-                  color: theme.primaryColor.withValues(alpha: 0.6),
+                  color: primaryColor.withValues(alpha: 0.6),
                   width: 2,
                 ),
               ),
@@ -212,7 +214,7 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                         controller,
                         allowScrubbing: false,
                         colors: VideoProgressColors(
-                          playedColor: theme.primaryColor,
+                          playedColor: primaryColor,
                           bufferedColor: Colors.white24,
                           backgroundColor: Colors.transparent,
                         ),
