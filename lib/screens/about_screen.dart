@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'privacy_policy_screen.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -7,19 +9,17 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final primaryColor = colorScheme.primary;
+    final primary = colorScheme.primary;
     final textColor = colorScheme.onSurface;
-    final subColor = colorScheme.onSurface.withValues(alpha: 0.7);
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.6);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(
-          'About SoftPlayer',
-          style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
-        ),
+        title: Text('About SoftPlayer',
+            style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
         iconTheme: IconThemeData(color: textColor),
       ),
       body: SingleChildScrollView(
@@ -27,26 +27,39 @@ class AboutScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            // App icon
             Container(
-              padding: const EdgeInsets.all(24),
+              width: 100,
+              height: 100,
               decoration: BoxDecoration(
-                color: primaryColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
+                color: primary.withValues(alpha: 0.1),
                 boxShadow: [
                   BoxShadow(
-                    color: primaryColor.withValues(alpha: 0.2),
-                    blurRadius: 20,
-                    spreadRadius: 5,
+                    color: primary.withValues(alpha: 0.2),
+                    blurRadius: 24,
+                    spreadRadius: 4,
                   ),
                 ],
               ),
-              child: Icon(
-                Icons.play_circle_fill,
-                color: primaryColor,
-                size: 80,
+              child: ClipOval(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Image.asset(
+                    'assets/app_icon.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(
+                      Icons.play_circle_fill_rounded,
+                      color: primary,
+                      size: 60,
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 24),
+
+            const SizedBox(height: 20),
+
             Text(
               'SoftPlayer',
               style: TextStyle(
@@ -56,90 +69,109 @@ class AboutScreen extends StatelessWidget {
                 letterSpacing: 1.5,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Version 1.0.0',
-              style: TextStyle(
-                color: subColor,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+
             const SizedBox(height: 32),
+
+            // Description card
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: colorScheme.surface,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: colorScheme.onSurface.withValues(alpha: 0.05),
+                    color: colorScheme.onSurface.withValues(alpha: 0.06)),
+              ),
+              child: Text(
+                'SoftPlayer is a premium, offline-first local media player built for Android. '
+                'It plays your music and videos directly from your device — no internet required, '
+                'no ads, no tracking of any kind.\n\n'
+                'The player dynamically extracts dominant colors from your album artwork to create '
+                'a personalized ambient theme for every track. It supports high-fidelity audio formats, '
+                'a multi-band hardware equalizer, gesture-based video controls, folder-based library '
+                'organization, smart playlists, favorites, and Picture-in-Picture video mode.\n\n'
+                'Designed with an aesthetics-first philosophy — every detail is crafted to feel '
+                'smooth, beautiful, and completely in your control.',
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 15,
+                  height: 1.65,
                 ),
+                textAlign: TextAlign.left,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'A ultra-modern, high-performance media player built with Flutter, designed to offer a dynamic and seamless experience for all your audio and video media needs.',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 15,
-                      height: 1.5,
-                    ),
-                    textAlign: TextAlign.justify,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Key Features',
-                    style: TextStyle(
-                      color: primaryColor,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildFeatureRow(context, Icons.folder_rounded, 'Folder-based navigation'),
-                  _buildFeatureRow(context, Icons.search_rounded, 'Deep scan for all media types'),
-                  _buildFeatureRow(context, Icons.blur_on_rounded, 'Stylized glassmorphism UI'),
-                  _buildFeatureRow(context, Icons.movie_filter_rounded, 'High-performance video clustering'),
-                  _buildFeatureRow(context, Icons.playlist_play_rounded, 'Advanced audio and video playlists'),
-                ],
+            ),
+
+            const SizedBox(height: 24),
+
+            // Links
+            _LinkTile(
+              icon: Icons.privacy_tip_outlined,
+              label: 'Privacy Policy',
+              color: primary,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const PrivacyPolicyScreen()),
               ),
+            ),
+
+            const SizedBox(height: 40),
+
+            Text(
+              '© ${DateTime.now().year} SoftPlayer · Built with Flutter',
+              style: TextStyle(color: subColor, fontSize: 12),
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildFeatureRow(BuildContext context, IconData icon, String text) {
+class _LinkTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _LinkTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: colorScheme.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+              color: colorScheme.onSurface.withValues(alpha: 0.06)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15)),
             ),
-            child: Icon(
-              icon,
-              color: colorScheme.primary,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: colorScheme.onSurface,
-                fontSize: 15,
-              ),
-            ),
-          ),
-        ],
+            Icon(Icons.open_in_new_rounded,
+                color: colorScheme.onSurface.withValues(alpha: 0.3), size: 16),
+          ],
+        ),
       ),
     );
   }
