@@ -468,9 +468,12 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.close),
             onPressed: () => selection.exitSelectionMode(),
           ),
-          Text(
-            '${selection.selectedCount} selected',
-            style: const TextStyle(fontWeight: FontWeight.bold),
+          Flexible(
+            child: Text(
+              '${selection.selectedCount} selected',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.done_all),
