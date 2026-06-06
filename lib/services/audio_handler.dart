@@ -103,9 +103,6 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   AudioSource _createAudioSource(MediaItem item) {
-    if (item.id.startsWith('http')) {
-      return AudioSource.uri(Uri.parse(item.id), tag: item);
-    }
     String path = item.id;
     if (path.startsWith('file://')) {
       path = path.replaceFirst('file://', '');
