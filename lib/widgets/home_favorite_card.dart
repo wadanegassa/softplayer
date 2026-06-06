@@ -143,11 +143,11 @@ class HomeFavoriteCard extends StatelessWidget {
                   children: [
                     Text(
                       media.title,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        shadows: [Shadow(blurRadius: 4, color: Colors.black26)],
+                        shadows: isDark ? [const Shadow(blurRadius: 4, color: Colors.black26)] : null,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -156,9 +156,9 @@ class HomeFavoriteCard extends StatelessWidget {
                     Text(
                       media.artist,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: isDark ? Colors.white.withValues(alpha: 0.8) : Colors.black87.withValues(alpha: 0.8),
                         fontSize: 11,
-                        shadows: const [Shadow(blurRadius: 4, color: Colors.black26)],
+                        shadows: isDark ? const [Shadow(blurRadius: 4, color: Colors.black26)] : null,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -175,12 +175,12 @@ class HomeFavoriteCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: isDark ? Colors.white.withValues(alpha: 0.2) : theme.primaryColor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.favorite_rounded,
-                  color: Colors.white,
+                  color: isDark ? Colors.white : theme.primaryColor,
                   size: 16,
                 ),
               ),

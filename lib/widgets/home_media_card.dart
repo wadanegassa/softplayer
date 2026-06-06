@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'dart:io';
 
 import '../models/media_model.dart';
 import '../providers/player_provider.dart';
@@ -10,6 +9,8 @@ import '../screens/video_player_screen.dart';
 import '../providers/selection_provider.dart';
 import '../screens/playlist_library_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:on_audio_query/on_audio_query.dart';
+import 'lazy_video_thumbnail.dart';
 
 class HomeMediaCard extends StatelessWidget {
   final MediaModel media;
@@ -29,8 +30,6 @@ class HomeMediaCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final textColor = colorScheme.onSurface;
-    final subColor = colorScheme.onSurface.withValues(alpha: 0.6);
 
     final isSelected = context.select<SelectionProvider, bool>(
       (p) => p.isSelected(media.id),
@@ -73,7 +72,7 @@ class HomeMediaCard extends StatelessWidget {
         margin: const EdgeInsets.only(right: 16),
         decoration: isSelected
             ? BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(12),
                 color: theme.primaryColor.withValues(alpha: 0.1),
               )
             : null,
@@ -88,7 +87,7 @@ class HomeMediaCard extends StatelessWidget {
                 width: 140,
                 height: 140,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(12),
                   color: theme.colorScheme.surface.withValues(
                     alpha: isDark ? 0.3 : 0.4,
                   ),
@@ -103,27 +102,27 @@ class HomeMediaCard extends StatelessWidget {
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(12),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      media.artPath != null
-                          ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
-                              ? Image.network(
-                                  media.artPath!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      _buildPlaceholder(context),
+                      media.isVideo
+                          ? LazyVideoThumbnail(
+                              videoPath: media.path,
+                              artPath: media.artPath,
+                            )
+                          : (int.tryParse(media.id) != null
+                              ? QueryArtworkWidget(
+                                  id: int.parse(media.id),
+                                  type: ArtworkType.AUDIO,
+                                  artworkWidth: 140,
+                                  artworkHeight: 140,
+                                  artworkFit: BoxFit.cover,
+                                  artworkBorder: BorderRadius.circular(12),
+                                  nullArtworkWidget: _buildPlaceholder(context),
+                                  keepOldArtwork: true,
                                 )
-                              : Image.file(
-                                  File(media.artPath!),
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 300,
-                                  cacheHeight: 300,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      _buildPlaceholder(context),
-                                ))
-                          : _buildPlaceholder(context),
+                              : _buildPlaceholder(context)),
                       if (media.isVideo) ...[
                         // Dark scrim
                         Container(
@@ -203,26 +202,33 @@ class HomeMediaCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            // Title
-            Text(
-              media.title,
-              style: TextStyle(
-                color: textColor,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title
+                  Text(
+                    media.title,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  // Artist
+                  Text(
+                    media.artist,
+                    style: TextStyle(color: colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            // Artist
-            Text(
-              media.artist,
-              style: TextStyle(color: subColor, fontSize: 12),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -312,7 +318,7 @@ class HomePlaylistCard extends StatelessWidget {
         width: isGrid ? double.infinity : 200,
         margin: isGrid ? EdgeInsets.zero : const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(12),
           color: colorScheme.surface,
           boxShadow: [
             BoxShadow(
@@ -336,11 +342,11 @@ class HomePlaylistCard extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  borderRadius: BorderRadius.circular(12),
                   color: theme.primaryColor.withValues(alpha: 0.1),
                 ),
                 child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  borderRadius: BorderRadius.circular(12),
                   child: collageMedia.isEmpty
                       ? Center(
                           child: Icon(
@@ -501,7 +507,6 @@ class HomePlaylistCard extends StatelessWidget {
   }
 
   Widget _buildCover(MediaModel media, bool isAudio, {bool useVignette = false}) {
-    final hasArt = media.artPath != null;
     return Container(
       foregroundDecoration: BoxDecoration(
         border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 0.5),
@@ -517,23 +522,23 @@ class HomePlaylistCard extends StatelessWidget {
             ) 
           : null,
       ),
-      child: hasArt
-          ? (media.artPath!.startsWith('http://') || media.artPath!.startsWith('https://')
-              ? Image.network(
-                  media.artPath!,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  errorBuilder: (context, error, stackTrace) => _buildPlaceholder(isAudio),
+      child: media.isVideo
+          ? LazyVideoThumbnail(
+              videoPath: media.path,
+              artPath: media.artPath,
+            )
+          : (int.tryParse(media.id) != null
+              ? QueryArtworkWidget(
+                  id: int.parse(media.id),
+                  type: ArtworkType.AUDIO,
+                  artworkWidth: 200,
+                  artworkHeight: 200,
+                  artworkFit: BoxFit.cover,
+                  artworkBorder: BorderRadius.circular(12),
+                  nullArtworkWidget: _buildPlaceholder(isAudio),
+                  keepOldArtwork: true,
                 )
-              : Image.file(
-                  File(media.artPath!),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  errorBuilder: (context, error, stackTrace) => _buildPlaceholder(isAudio),
-                ))
-          : _buildPlaceholder(isAudio),
+              : _buildPlaceholder(isAudio)),
     );
   }
 
@@ -590,7 +595,7 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
               child: Container(
                 width: 180,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
+                  borderRadius: BorderRadius.circular(12),
                   color: theme.primaryColor.withValues(alpha: 0.1),
                 ),
               ),
@@ -600,7 +605,7 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
             Container(
               width: 190,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(32),
+                borderRadius: BorderRadius.circular(12),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -618,7 +623,7 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
                 ],
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(32),
+                borderRadius: BorderRadius.circular(12),
                 child: Stack(
                   children: [
                     // Large Background Heart Icon
@@ -628,7 +633,7 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
                       child: Icon(
                         Icons.favorite_rounded,
                         size: 150,
-                        color: Colors.white.withValues(alpha: 0.15),
+                        color: theme.colorScheme.onPrimary.withValues(alpha: 0.15),
                       ),
                     ),
                     
@@ -640,28 +645,28 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
+                              color: theme.colorScheme.onPrimary.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.favorite_rounded,
-                              color: Colors.white,
+                              color: theme.colorScheme.onPrimary,
                               size: 24,
                             ),
                           ),
                           const Spacer(),
-                          const Text(
+                          Text(
                             'Collection',
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Favorites',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: theme.colorScheme.onPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                               letterSpacing: -1,
@@ -673,23 +678,23 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.info_outline_rounded,
-                                    color: Colors.white60,
+                                    color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
                                     size: 14,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     '${favorites.length} items',
-                                    style: const TextStyle(
-                                      color: Colors.white60,
+                                    style: TextStyle(
+                                      color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
                                       fontSize: 12,
                                     ),
                                   ),
                                 ],
                               ),
                               Material(
-                                color: Colors.white.withValues(alpha: 0.2),
+                                color: theme.colorScheme.onPrimary.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(16),
                                 child: InkWell(
                                   onTap: () {
@@ -709,11 +714,11 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
                                     }
                                   },
                                   borderRadius: BorderRadius.circular(16),
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(8.0),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(8.0),
                                     child: Icon(
                                       Icons.play_arrow_rounded,
-                                      color: Colors.white,
+                                      color: theme.colorScheme.onPrimary,
                                       size: 24,
                                     ),
                                   ),
