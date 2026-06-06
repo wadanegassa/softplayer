@@ -68,11 +68,7 @@ class VideoPlayerProvider extends ChangeNotifier {
     notifyListeners();
 
     final path = media.path;
-    if (path.startsWith('http://') || path.startsWith('https://')) {
-      _controller = VideoPlayerController.networkUrl(Uri.parse(path));
-    } else {
-      _controller = VideoPlayerController.file(File(path));
-    }
+    _controller = VideoPlayerController.file(File(path));
     _controller!.initialize().then((_) {
       _controller?.play();
       audioPlayer.pause();
