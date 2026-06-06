@@ -3,12 +3,16 @@ import 'package:provider/provider.dart';
 import '../core/layout/library_layout.dart';
 import '../providers/playlist_provider.dart';
 import '../providers/theme_provider.dart';
+import '../providers/player_provider.dart';
+import '../providers/video_player_provider.dart';
 import '../models/media_model.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
 import '../widgets/pill_toggle.dart';
+import '../widgets/mini_player.dart';
 import 'dart:io';
 import '../widgets/home_media_card.dart';
+import 'video_player_screen.dart';
 
 class PlaylistLibraryScreen extends StatefulWidget {
   const PlaylistLibraryScreen({super.key});
@@ -370,11 +374,19 @@ class PlaylistDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(playlistName, style: TextStyle(color: textColor)),
+        title: Text(playlistName, style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
         iconTheme: IconThemeData(color: textColor),
         actions: [
+          // Play all button
+          if (playlist.isNotEmpty)
+            IconButton(
+              icon: Icon(Icons.play_arrow_rounded, color: colorScheme.primary, size: 28),
+              tooltip: 'Play All',
+              onPressed: () => _playAll(context, playlist),
+            ),
           IconButton(
-            icon: const Icon(Icons.delete_outline),
+            icon: Icon(Icons.delete_outline, color: textColor),
+            tooltip: 'Delete playlist',
             onPressed: () {
               context.read<PlaylistProvider>().deletePlaylist(playlistName);
               Navigator.pop(context);
@@ -382,42 +394,89 @@ class PlaylistDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: playlist.isEmpty
-          ? Center(
-              child: Text(
-                'No ${isAudio ? 'audio' : 'video'} items in this playlist',
-                style: TextStyle(color: subColor),
-              ),
-            )
-          : Selector<ThemeProvider, bool>(
-              selector: (_, t) => t.isGridView,
-              builder: (context, isGridView, _) {
-                if (isGridView) {
-                  return GridView.builder(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 8),
-                    gridDelegate: libraryMediaGridDelegate(context),
-                    cacheExtent: 400,
-                    itemCount: playlist.length,
-                    itemBuilder: (context, index) => MediaGridTile(
-                      key: ValueKey(playlist[index].id),
-                      media: playlist[index],
-                      playlistName: playlistName,
-                    ),
-                  );
-                }
-                return ListView.builder(
-                  cacheExtent: 400,
-                  itemExtent: 84,
-                  itemCount: playlist.length,
-                  itemBuilder: (context, index) => MediaTile(
-                    key: ValueKey(playlist[index].id),
-                    media: playlist[index],
-                    playlistName: playlistName,
+      body: Stack(
+        children: [
+          // Content
+          playlist.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+                        size: 64,
+                        color: colorScheme.primary.withValues(alpha: 0.15),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No ${isAudio ? 'audio' : 'video'} in this playlist',
+                        style: TextStyle(color: subColor, fontSize: 16),
+                      ),
+                    ],
                   ),
-                );
-              },
-            ),
+                )
+              : Selector<ThemeProvider, bool>(
+                  selector: (_, t) => t.isGridView,
+                  builder: (context, isGridView, _) {
+                    if (isGridView) {
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+                        gridDelegate: libraryMediaGridDelegate(context),
+                        cacheExtent: 400,
+                        itemCount: playlist.length,
+                        itemBuilder: (context, index) => MediaGridTile(
+                          key: ValueKey(playlist[index].id),
+                          media: playlist[index],
+                          playlistName: playlistName,
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      padding: const EdgeInsets.only(top: 4, bottom: 110),
+                      cacheExtent: 400,
+                      itemExtent: 84,
+                      itemCount: playlist.length,
+                      itemBuilder: (context, index) => MediaTile(
+                        key: ValueKey(playlist[index].id),
+                        media: playlist[index],
+                        playlistName: playlistName,
+                      ),
+                    );
+                  },
+                ),
+
+          // Mini player overlay
+          Selector2<PlayerProvider, VideoPlayerProvider, bool>(
+            selector: (_, p, v) =>
+                (p.currentMedia != null || v.currentMedia != null) &&
+                !v.isMiniPlayer,
+            builder: (context, isActive, _) {
+              if (!isActive) return const SizedBox.shrink();
+              return const Positioned(
+                bottom: 16,
+                left: 16,
+                right: 16,
+                child: MiniPlayer(),
+              );
+            },
+          ),
+        ],
+      ),
     );
+  }
+
+  void _playAll(BuildContext context, List<MediaModel> playlist) {
+    if (isAudio) {
+      context.read<PlayerProvider>().playMedia(playlist.first, playlist);
+    } else {
+      context.read<VideoPlayerProvider>().playMedia(
+        playlist.first,
+        context.read<PlayerProvider>(),
+      );
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const VideoPlayerScreen()),
+      );
+    }
   }
 }
