@@ -3,9 +3,23 @@ import 'package:provider/provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../widgets/glass_container.dart';
+import 'about_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  // The same paths used by PlaylistProvider._performDeepScan
+  static const List<String> _scannedPaths = [
+    '/storage/emulated/0/Download',
+    '/storage/emulated/0/Music',
+    '/storage/emulated/0/Movies',
+    '/storage/emulated/0/DCIM',
+    '/storage/emulated/0/Pictures',
+    '/storage/emulated/0/WhatsApp/Media/WhatsApp Video',
+    '/storage/emulated/0/WhatsApp/Media/WhatsApp Audio',
+    '/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video',
+    '/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Audio',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -29,42 +43,61 @@ class SettingsScreen extends StatelessWidget {
                   leading: const SizedBox.shrink(),
                   flexibleSpace: FlexibleSpaceBar(
                     title: Text(
-                      'Settings', 
+                      'Settings',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: textColor,
-                      )
+                      ),
                     ),
                     titlePadding: const EdgeInsets.only(left: 24, bottom: 16),
                   ),
                 ),
-                
+
                 SliverList(
                   delegate: SliverChildListDelegate([
+
+                    // ── Appearance ──────────────────────────────────────
                     _buildSectionHeader('Appearance', subColor),
+                    _buildSettingTile(
+                      context,
+                      isDark: isDark,
+                      icon: Icons.dark_mode_outlined,
+                      title: 'Dark Mode',
+                      subtitle: isDark ? 'Enabled' : 'Disabled',
+                      onTap: () =>
+                          context.read<ThemeProvider>().toggleBrightness(),
+                      trailing: Switch(
+                        value: isDark,
+                        onChanged: (_) =>
+                            context.read<ThemeProvider>().toggleBrightness(),
+                        activeThumbColor: colorScheme.primary,
+                      ),
+                    ),
                     _buildSettingTile(
                       context,
                       isDark: isDark,
                       icon: Icons.palette_outlined,
                       title: 'Theme Color',
-                      subtitle: 'Change accent color',
+                      subtitle: 'Cycle accent color',
                       onTap: () {
-                        final colors = [
-                          const Color(0xFFFF3B30),
+                        const colors = [
+                          Color(0xFFFF3B30),
                           Colors.blueAccent,
                           Colors.purpleAccent,
                           Colors.orangeAccent,
                           Colors.pinkAccent,
                         ];
-                        final currentIndex = colors.indexWhere((c) => c.toARGB32() == theme.primaryColor.toARGB32());
-                        final nextIndex = (currentIndex + 1) % colors.length;
-                        context.read<ThemeProvider>().setPrimaryColor(colors[nextIndex]);
+                        final current = theme.primaryColor.toARGB32();
+                        final idx = colors.indexWhere(
+                            (c) => c.toARGB32() == current);
+                        final next = colors[(idx + 1) % colors.length];
+                        context.read<ThemeProvider>().setPrimaryColor(next);
                       },
                       trailing: Container(
                         width: 24,
                         height: 24,
                         decoration: BoxDecoration(
-                        color: theme.colorScheme.primary,
+                          color: colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -72,18 +105,28 @@ class SettingsScreen extends StatelessWidget {
                     _buildSettingTile(
                       context,
                       isDark: isDark,
-                      icon: Icons.dark_mode_outlined,
-                      title: 'Dark Mode',
-                      subtitle: isDark ? 'Enabled' : 'Disabled',
-                      onTap: () => context.read<ThemeProvider>().toggleBrightness(),
-                      trailing: Switch(
-                        value: isDark,
-                        onChanged: (val) => context.read<ThemeProvider>().toggleBrightness(),
-                        activeThumbColor: theme.colorScheme.primary,
-                      ),
+                      icon: Icons.restore_rounded,
+                      title: 'Reset Appearance',
+                      subtitle: 'Restore default theme and color',
+                      onTap: () {
+                        context
+                            .read<ThemeProvider>()
+                            .setPrimaryColor(const Color(0xFFFF3B30));
+                        if (!isDark) {
+                          context.read<ThemeProvider>().toggleBrightness();
+                        }
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Appearance reset to default'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
                     ),
-                    
+
                     const SizedBox(height: 24),
+
+                    // ── Library ─────────────────────────────────────────
                     _buildSectionHeader('Library', subColor),
                     Selector<PlaylistProvider, bool>(
                       selector: (_, p) => p.isScanning,
@@ -94,10 +137,13 @@ class SettingsScreen extends StatelessWidget {
                           icon: Icons.refresh_rounded,
                           title: 'Scan Media',
                           subtitle: scanning
-                              ? 'Scanning...'
+                              ? 'Scanning your device…'
                               : 'Refresh your library',
-                          onTap: () =>
-                              context.read<PlaylistProvider>().scanMedia(),
+                          onTap: scanning
+                              ? null
+                              : () => context
+                                  .read<PlaylistProvider>()
+                                  .scanMedia(),
                           trailing: scanning
                               ? SizedBox(
                                   width: 20,
@@ -105,11 +151,11 @@ class SettingsScreen extends StatelessWidget {
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                        theme.primaryColor),
+                                        colorScheme.primary),
                                   ),
                                 )
                               : Icon(Icons.refresh,
-                                  color: theme.colorScheme.primary
+                                  color: colorScheme.primary
                                       .withValues(alpha: 0.5)),
                         );
                       },
@@ -119,72 +165,42 @@ class SettingsScreen extends StatelessWidget {
                       isDark: isDark,
                       icon: Icons.folder_open_outlined,
                       title: 'Media Folders',
-                      subtitle: 'Manage scanned locations',
+                      subtitle: 'View scanned locations',
                       onTap: () => _showMediaFoldersDialog(context),
                     ),
-                    _buildSettingTile(
-                      context,
-                      isDark: isDark,
-                      icon: Icons.cleaning_services_outlined,
-                      title: 'Clear Cache',
-                      subtitle: 'Remove temporary thumbnails',
-                      onTap: () => _showClearCacheDialog(context),
-                    ),
-                    
+
                     const SizedBox(height: 24),
+
+                    // ── About ────────────────────────────────────────────
                     _buildSectionHeader('About', subColor),
                     _buildSettingTile(
                       context,
                       isDark: isDark,
-                      icon: Icons.info_outline,
-                      title: 'SoftPlayer v1.0.0',
-                      subtitle: 'Developed for the ultimate experience',
-                    ),
-                    _buildSettingTile(
-                      context,
-                      isDark: isDark,
-                      icon: Icons.info_outline,
+                      icon: Icons.info_outline_rounded,
                       title: 'About SoftPlayer',
-                      subtitle: 'v1.0.0 Stable Build',
-                      onTap: () => _showAboutDialog(context),
+                      subtitle:
+                          'Offline-first, aesthetics-first media player',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const AboutScreen()),
+                      ),
                     ),
-                    _buildSettingTile(
-                      context,
-                      isDark: isDark,
-                      icon: Icons.help_outline,
-                      title: 'Help & Feedback',
-                      subtitle: 'Get support or suggest features',
-                      onTap: () => _showFeedbackDialog(context),
-                    ),
-                    _buildSettingTile(
-                      context,
-                      isDark: isDark,
-                      icon: Icons.restore_rounded,
-                      title: 'Reset Theme',
-                      subtitle: 'Restore default appearance',
-                      onTap: () {
-                         context.read<ThemeProvider>().setPrimaryColor(const Color(0xFFFF3B30));
-                         if (!isDark) context.read<ThemeProvider>().toggleBrightness();
-                         ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('Theme reset to default')),
-                         );
-                      },
-                    ),
-                    
+
                     const SizedBox(height: 100),
                   ]),
                 ),
               ],
             ),
           ),
-          
+
           // Close button
           Positioned(
             top: 10,
             right: 10,
             child: SafeArea(
               child: IconButton(
-                icon: Icon(Icons.close, color: textColor, size: 30),
+                icon: Icon(Icons.close, color: textColor, size: 28),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
@@ -195,107 +211,41 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showMediaFoldersDialog(BuildContext context) {
+    final theme = Theme.of(context);
+    final textColor = theme.colorScheme.onSurface;
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Scanned Folders'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('The app currently scans:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-            const SizedBox(height: 8),
-            _folderItem('/storage/emulated/0/Download'),
-            _folderItem('/storage/emulated/0/Music'),
-            _folderItem('/storage/emulated/0/Movies'),
-            _folderItem('/storage/emulated/0/WhatsApp'),
-            const Divider(),
-            const Text('Manual deep scan is enabled for all media types.', style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic)),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
-        ],
-      ),
-    );
-  }
-
-  Widget _folderItem(String path) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        children: [
-          const Icon(Icons.folder_rounded, size: 16, color: Colors.blue),
-          const SizedBox(width: 8),
-          Expanded(child: Text(path, style: const TextStyle(fontSize: 11))),
-        ],
-      ),
-    );
-  }
-
-  void _showClearCacheDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Clear Cache?'),
-        content: const Text('This will delete generated thumbnails. They will be recreated when you browse your library again.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Thumbnail cache cleared!')),
-              );
-            },
-            child: const Text('Clear', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAboutDialog(BuildContext context) {
-    showAboutDialog(
-      context: context,
-      applicationName: 'SoftPlayer',
-      applicationVersion: '1.0.0',
-      applicationIcon: const Icon(Icons.play_circle_fill, color: Color(0xFFFF9F0A), size: 48),
-      children: [
-        const Text('The ultimate premium media player for Android.'),
-        const SizedBox(height: 10),
-        const Text('Aesthetics-first design with high-performance media indexing and folder-based organization.'),
-      ],
-    );
-  }
-
-  void _showFeedbackDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Feedback'),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              decoration: InputDecoration(
-                hintText: 'Share your thoughts...',
-                border: OutlineInputBorder(),
+        backgroundColor: theme.colorScheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Scanned Folders',
+            style:
+                TextStyle(color: textColor, fontWeight: FontWeight.bold)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'SoftPlayer scans the following locations on your device:',
+                style: TextStyle(
+                    color: textColor.withValues(alpha: 0.6),
+                    fontSize: 13),
               ),
-              maxLines: 3,
-            ),
-          ],
+              const SizedBox(height: 16),
+              ..._scannedPaths.map((path) => _FolderItem(path: path)),
+            ],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Thank you for your feedback!')),
-              );
-            },
-            child: const Text('Submit'),
+            onPressed: () => Navigator.pop(context),
+            child: Text('Done',
+                style: TextStyle(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -317,7 +267,8 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingTile(BuildContext context, {
+  Widget _buildSettingTile(
+    BuildContext context, {
     required bool isDark,
     required IconData icon,
     required String title,
@@ -337,11 +288,44 @@ class SettingsScreen extends StatelessWidget {
         borderRadius: 15,
         child: ListTile(
           leading: Icon(icon, color: textColor.withValues(alpha: 0.7)),
-          title: Text(title, style: TextStyle(color: textColor, fontWeight: FontWeight.normal)),
-          subtitle: Text(subtitle, style: TextStyle(color: subColor, fontSize: 12)),
-          trailing: trailing ?? Icon(Icons.arrow_forward_ios, color: subColor, size: 14),
+          title: Text(title,
+              style: TextStyle(
+                  color: textColor, fontWeight: FontWeight.normal)),
+          subtitle: Text(subtitle,
+              style: TextStyle(color: subColor, fontSize: 12)),
+          trailing: trailing ??
+              Icon(Icons.arrow_forward_ios, color: subColor, size: 14),
           onTap: onTap,
         ),
+      ),
+    );
+  }
+}
+
+class _FolderItem extends StatelessWidget {
+  final String path;
+  const _FolderItem({required this.path});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.folder_rounded,
+              size: 18, color: color.primary.withValues(alpha: 0.8)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              path,
+              style: TextStyle(
+                  fontSize: 12,
+                  color: color.onSurface.withValues(alpha: 0.7)),
+            ),
+          ),
+        ],
       ),
     );
   }
