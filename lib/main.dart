@@ -66,13 +66,10 @@ class SoftPlayerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector<ThemeProvider, int>(
-      selector: (_, t) => Object.hash(
-        t.primaryColor.toARGB32(),
-        t.brightness.index,
-        t.dominantColor.toARGB32(),
-        t.isGridView,
-      ),
+    // Only rebuild MaterialApp when the actual theme changes (brightness or primaryColor).
+    // dominantColor and isGridView do NOT affect the theme — keep them out of this hash.
+    return Selector<ThemeProvider, (int, int)>(
+      selector: (_, t) => (t.primaryColor.toARGB32(), t.brightness.index),
       builder: (context, _, child) {
         final themeProvider = context.read<ThemeProvider>();
         return MaterialApp(
