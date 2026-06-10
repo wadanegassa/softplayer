@@ -6,6 +6,7 @@ import '../providers/theme_provider.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
 import '../models/media_model.dart';
+import 'folder_detail_screen.dart';
 
 class VideoLibraryScreen extends StatefulWidget {
   const VideoLibraryScreen({super.key});
@@ -197,18 +198,9 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen>
   ) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: Text(folderName),
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-          ),
-          body: ListView.builder(
-            padding: const EdgeInsets.only(bottom: 20),
-            itemExtent: 84.0,
-            itemCount: mediaList.length,
-            itemBuilder: (context, index) => MediaTile(media: mediaList[index]),
-          ),
+        builder: (context) => FolderDetailScreen(
+          folderName: folderName,
+          isAudio: false,
         ),
       ),
     );

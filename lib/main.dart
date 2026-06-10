@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:simple_pip_mode/pip_widget.dart';
+import 'package:video_player/video_player.dart';
 import 'services/storage_service.dart';
 import 'services/audio_handler.dart';
 import 'providers/player_provider.dart';
@@ -20,7 +22,7 @@ void main() async {
   await storageService.init();
 
   audioHandler = await AudioService.init(
-    builder: () => SoftAudioHandler(),
+    builder: () => SoftAudioHandler(storageService: storageService),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.softplayer.audio',
       androidNotificationChannelName: 'Audio Playback',
@@ -80,6 +82,51 @@ class SoftPlayerApp extends StatelessWidget {
           themeAnimationCurve: Curves.easeInOutCubic,
           scrollBehavior: const AppScrollBehavior(),
           home: const SplashScreen(),
+          builder: (context, child) {
+            return PipWidget(
+              pipChild: const PipVideoLayout(),
+              child: child!,
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class PipVideoLayout extends StatelessWidget {
+  const PipVideoLayout({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<VideoPlayerProvider>(
+      builder: (context, provider, child) {
+        final controller = provider.controller;
+        if (controller == null || !provider.isInitialized) {
+          return const Scaffold(
+            backgroundColor: Colors.black,
+            body: Center(
+              child: CircularProgressIndicator(color: Colors.white),
+            ),
+          );
+        }
+        return Scaffold(
+          backgroundColor: Colors.black,
+          body: Center(
+            child: AspectRatio(
+              aspectRatio: controller.value.aspectRatio > 0
+                  ? controller.value.aspectRatio
+                  : 16 / 9,
+              child: FittedBox(
+                fit: provider.aspectRatio,
+                child: SizedBox(
+                  width: controller.value.size.width > 0 ? controller.value.size.width : 1920,
+                  height: controller.value.size.height > 0 ? controller.value.size.height : 1080,
+                  child: VideoPlayer(controller),
+                ),
+              ),
+            ),
+          ),
         );
       },
     );

@@ -385,6 +385,11 @@ class PlaylistDetailScreen extends StatelessWidget {
               onPressed: () => _playAll(context, playlist),
             ),
           IconButton(
+            icon: Icon(Icons.add_circle_outline_rounded, color: textColor),
+            tooltip: 'Add ${isAudio ? "Music" : "Videos"}',
+            onPressed: () => _showAddMediaSelector(context),
+          ),
+          IconButton(
             icon: Icon(Icons.delete_outline, color: textColor),
             tooltip: 'Delete playlist',
             onPressed: () {
@@ -411,6 +416,19 @@ class PlaylistDetailScreen extends StatelessWidget {
                       Text(
                         'No ${isAudio ? 'audio' : 'video'} in this playlist',
                         style: TextStyle(color: subColor, fontSize: 16),
+                      ),
+                      const SizedBox(height: 24),
+                      ElevatedButton.icon(
+                        onPressed: () => _showAddMediaSelector(context),
+                        icon: const Icon(Icons.add_rounded, color: Colors.black),
+                        label: Text('Add ${isAudio ? "Music" : "Videos"}'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: colorScheme.primary,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          elevation: 0,
+                        ),
                       ),
                     ],
                   ),
@@ -465,6 +483,18 @@ class PlaylistDetailScreen extends StatelessWidget {
     );
   }
 
+  void _showAddMediaSelector(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => _AddMediaToPlaylistSheet(
+        playlistName: playlistName,
+        isAudio: isAudio,
+      ),
+    );
+  }
+
   void _playAll(BuildContext context, List<MediaModel> playlist) {
     if (isAudio) {
       context.read<PlayerProvider>().playMedia(playlist.first, playlist);
@@ -478,5 +508,197 @@ class PlaylistDetailScreen extends StatelessWidget {
         MaterialPageRoute(builder: (_) => const VideoPlayerScreen()),
       );
     }
+  }
+}
+
+class _AddMediaToPlaylistSheet extends StatefulWidget {
+  final String playlistName;
+  final bool isAudio;
+
+  const _AddMediaToPlaylistSheet({
+    required this.playlistName,
+    required this.isAudio,
+  });
+
+  @override
+  State<_AddMediaToPlaylistSheet> createState() => _AddMediaToPlaylistSheetState();
+}
+
+class _AddMediaToPlaylistSheetState extends State<_AddMediaToPlaylistSheet> {
+  final Set<String> _selectedIds = {};
+  String _searchQuery = "";
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textColor = colorScheme.onSurface;
+    final subColor = colorScheme.onSurface.withValues(alpha: 0.54);
+    final isDark = theme.brightness == Brightness.dark;
+
+    final playlistProvider = context.watch<PlaylistProvider>();
+    
+    // Get all media of matching type
+    final allMedia = widget.isAudio ? playlistProvider.audioMedia : playlistProvider.videoMedia;
+    
+    // Get media currently in playlist
+    final playlistMedia = playlistProvider.getPlaylistMedia(widget.playlistName);
+    final currentIds = playlistMedia.map((m) => m.id).toSet();
+
+    // Filter out items already in the playlist, and apply search query
+    final availableMedia = allMedia.where((media) {
+      final notInPlaylist = !currentIds.contains(media.id);
+      final matchesSearch = media.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          media.artist.toLowerCase().contains(_searchQuery.toLowerCase());
+      return notInPlaylist && matchesSearch;
+    }).toList();
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.85,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      expand: false,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: BoxDecoration(
+            color: theme.scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 20,
+                offset: const Offset(0, -5),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            children: [
+              // Pull bar
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: colorScheme.onSurface.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Add to ${widget.playlistName}',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _selectedIds.isEmpty
+                        ? null
+                        : () {
+                            playlistProvider.addToPlaylistBatch(
+                              widget.playlistName,
+                              _selectedIds.toList(),
+                            );
+                            Navigator.pop(context);
+                          },
+                    child: Text(
+                      'Done (${_selectedIds.length})',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: _selectedIds.isEmpty ? subColor : colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              // Search Field
+              TextField(
+                onChanged: (val) => setState(() => _searchQuery = val),
+                style: TextStyle(color: textColor),
+                decoration: InputDecoration(
+                  hintText: 'Search songs or videos...',
+                  prefixIcon: Icon(Icons.search, color: subColor),
+                  hintStyle: TextStyle(color: subColor.withValues(alpha: 0.5)),
+                  filled: true,
+                  fillColor: isDark ? Colors.white.withValues(alpha: 0.03) : colorScheme.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // List
+              Expanded(
+                child: availableMedia.isEmpty
+                    ? Center(
+                        child: Text(
+                          _searchQuery.isEmpty ? 'All files are already in the playlist' : 'No matches found',
+                          style: TextStyle(color: subColor),
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: scrollController,
+                        itemCount: availableMedia.length,
+                        itemBuilder: (context, index) {
+                          final media = availableMedia[index];
+                          final isSelected = _selectedIds.contains(media.id);
+                          return CheckboxListTile(
+                            value: isSelected,
+                            activeColor: colorScheme.primary,
+                            checkColor: Colors.black,
+                            title: Text(
+                              media.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              media.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: subColor, fontSize: 12),
+                            ),
+                            secondary: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: media.isVideo
+                                  ? Container(
+                                      width: 44,
+                                      height: 44,
+                                      color: colorScheme.primary.withValues(alpha: 0.1),
+                                      child: Icon(Icons.movie_outlined, color: colorScheme.primary, size: 20),
+                                    )
+                                  : Container(
+                                      width: 44,
+                                      height: 44,
+                                      color: colorScheme.primary.withValues(alpha: 0.1),
+                                      child: Icon(Icons.music_note_rounded, color: colorScheme.primary, size: 20),
+                                    ),
+                            ),
+                            onChanged: (checked) {
+                              setState(() {
+                                if (checked == true) {
+                                  _selectedIds.add(media.id);
+                                } else {
+                                  _selectedIds.remove(media.id);
+                                }
+                              });
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

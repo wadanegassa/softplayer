@@ -275,7 +275,7 @@ class HomePlaylistCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    context.select<PlaylistProvider, String>((p) {
+    final playlistState = context.select<PlaylistProvider, String>((p) {
       final list = p
           .getPlaylistMedia(playlistName)
           .where((m) => m.isVideo == !isAudio)

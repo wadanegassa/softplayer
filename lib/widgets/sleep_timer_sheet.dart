@@ -2,10 +2,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/player_provider.dart';
+import '../providers/video_player_provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class SleepTimerSheet extends StatefulWidget {
-  const SleepTimerSheet({super.key});
+  final bool isVideo;
+  const SleepTimerSheet({super.key, this.isVideo = false});
 
   @override
   State<SleepTimerSheet> createState() => _SleepTimerSheetState();
@@ -42,12 +44,13 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final player = context.read<PlayerProvider>();
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final remaining = player.sleepTimerRemaining;
+    final remaining = widget.isVideo
+        ? context.read<VideoPlayerProvider>().sleepTimerRemaining
+        : context.read<PlayerProvider>().sleepTimerRemaining;
     final isActive = remaining != null;
 
     if (!_hasSetInitialMinutes) {
@@ -70,9 +73,10 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           Container(
             width: 40,
             height: 4,
@@ -233,7 +237,11 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () {
-                      player.setSleepTimer(null);
+                      if (widget.isVideo) {
+                        context.read<VideoPlayerProvider>().setSleepTimer(null);
+                      } else {
+                        context.read<PlayerProvider>().setSleepTimer(null);
+                      }
                       Navigator.pop(context);
                     },
                     style: OutlinedButton.styleFrom(
@@ -250,7 +258,11 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () {
-                    player.setSleepTimer(Duration(minutes: _selectedMinutes.toInt()));
+                    if (widget.isVideo) {
+                      context.read<VideoPlayerProvider>().setSleepTimer(_selectedMinutes.toInt());
+                    } else {
+                      context.read<PlayerProvider>().setSleepTimer(Duration(minutes: _selectedMinutes.toInt()));
+                    }
                     Navigator.pop(context);
                   },
                   style: ElevatedButton.styleFrom(
@@ -271,6 +283,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
           const SizedBox(height: 16),
         ],
       ),
-    );
+    ),
+  );
   }
 }

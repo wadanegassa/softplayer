@@ -336,7 +336,16 @@ class _RotatingArtworkState extends State<_RotatingArtwork>
         return Center(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final outerSize = math.min(constraints.maxWidth * 0.85, 400.0);
+              final screenHeight = MediaQuery.of(context).size.height;
+              double maxArtworkSize = 400.0;
+              if (screenHeight < 650) {
+                maxArtworkSize = 180.0;
+              } else if (screenHeight < 750) {
+                maxArtworkSize = 250.0;
+              } else if (screenHeight < 850) {
+                maxArtworkSize = 320.0;
+              }
+              final outerSize = math.min(constraints.maxWidth * 0.85, maxArtworkSize);
               final artSize = outerSize * 0.72;
 
               return Selector<ThemeProvider, Color>(
@@ -464,25 +473,30 @@ class _SongInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final titleSize = screenHeight < 650 ? 18.0 : (screenHeight < 750 ? 20.0 : 24.0);
+    final artistSize = screenHeight < 650 ? 13.0 : (screenHeight < 750 ? 14.0 : 16.0);
+    final spacing = screenHeight < 650 ? 4.0 : 8.0;
+
     return Column(
       children: [
         Text(
           media.title,
           style: TextStyle(
             color: textColor,
-            fontSize: 24,
+            fontSize: titleSize,
             fontWeight: FontWeight.bold,
           ),
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: spacing),
         Text(
           media.artist,
           style: TextStyle(
             color: textColor.withValues(alpha: 0.6),
-            fontSize: 16,
+            fontSize: artistSize,
           ),
           textAlign: TextAlign.center,
           maxLines: 1,
@@ -571,6 +585,10 @@ class _PlaybackControls extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textColor = colorScheme.onSurface;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final playBtnSize = screenHeight < 650 ? 56.0 : 76.0;
+    final playIconSize = screenHeight < 650 ? 36.0 : 48.0;
+    final sideBtnSize = screenHeight < 650 ? 32.0 : 40.0;
 
     return Selector<PlayerProvider, (bool, bool, AudioServiceRepeatMode)>(
       selector: (_, p) => (p.isPlaying, p.shuffleMode, p.repeatMode),
@@ -599,7 +617,7 @@ class _PlaybackControls extends StatelessWidget {
               context,
               icon: Icons.skip_previous_rounded,
               color: textColor,
-              size: 40,
+              size: sideBtnSize,
               onPressed: () => context.read<PlayerProvider>().skipToPrevious(),
             ),
             GestureDetector(
@@ -609,8 +627,8 @@ class _PlaybackControls extends StatelessWidget {
                 p.isPlaying ? p.pause() : p.play();
               },
               child: Container(
-                width: 76,
-                height: 76,
+                width: playBtnSize,
+                height: playBtnSize,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: colorScheme.primary,
@@ -624,7 +642,7 @@ class _PlaybackControls extends StatelessWidget {
                 ),
                 child: Icon(
                   isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  size: 48,
+                  size: playIconSize,
                   color: inverseTextColor,
                 ),
               ),
@@ -638,7 +656,7 @@ class _PlaybackControls extends StatelessWidget {
               context,
               icon: Icons.skip_next_rounded,
               color: textColor,
-              size: 40,
+              size: sideBtnSize,
               onPressed: () => context.read<PlayerProvider>().skipToNext(),
             ),
             _buildAnimatedIconButton(

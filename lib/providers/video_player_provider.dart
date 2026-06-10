@@ -19,6 +19,7 @@ class VideoPlayerProvider extends ChangeNotifier {
   BoxFit _aspectRatio = BoxFit.contain;
   int? _sleepTimerMinutes;
   Timer? _sleepTimer;
+  DateTime? _sleepTimerEndTime;
   bool _isMiniPlayer = false;
 
   VideoPlayerController? get controller => _controller;
@@ -32,6 +33,8 @@ class VideoPlayerProvider extends ChangeNotifier {
   bool get isLocked => _isLocked;
   BoxFit get aspectRatio => _aspectRatio;
   int? get sleepTimerMinutes => _sleepTimerMinutes;
+  Duration? get sleepTimerRemaining => _sleepTimerEndTime?.difference(DateTime.now());
+  DateTime? get sleepTimerEndTime => _sleepTimerEndTime;
   bool get isMiniPlayer => _isMiniPlayer;
   bool get isBuffering => _controller?.value.isBuffering ?? false;
 
@@ -162,6 +165,7 @@ class VideoPlayerProvider extends ChangeNotifier {
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepTimerMinutes = null;
+    _sleepTimerEndTime = null;
     _isMiniPlayer = false;
     notifyListeners();
   }
@@ -180,14 +184,17 @@ class VideoPlayerProvider extends ChangeNotifier {
     _sleepTimer?.cancel();
     _sleepTimerMinutes = minutes;
     if (minutes != null) {
+      _sleepTimerEndTime = DateTime.now().add(Duration(minutes: minutes));
       _sleepTimer = Timer(Duration(minutes: minutes), () {
         pause();
         _sleepTimerMinutes = null;
         _sleepTimer = null;
+        _sleepTimerEndTime = null;
         notifyListeners();
       });
     } else {
       _sleepTimer = null;
+      _sleepTimerEndTime = null;
     }
     notifyListeners();
   }

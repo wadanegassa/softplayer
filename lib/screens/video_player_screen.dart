@@ -10,6 +10,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../models/media_model.dart';
+import '../widgets/sleep_timer_sheet.dart';
 
 class VideoPlayerScreen extends StatefulWidget {
   const VideoPlayerScreen({super.key});
@@ -542,16 +543,22 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                   badge: repeatMode == VideoRepeatMode.one ? '1' : null,
                                 ),
                               ),
-                              _buildFeatureIcon(
-                                icon: Icons.speed,
-                                isActive: videoProvider.speed != 1.0,
-                                onPressed: () => _showSpeedDialog(context),
-                                badge: videoProvider.speed != 1.0 ? "${videoProvider.speed}x" : null,
+                              Selector<VideoPlayerProvider, double>(
+                                selector: (_, p) => p.speed,
+                                builder: (context, speed, _) => _buildFeatureIcon(
+                                  icon: Icons.speed,
+                                  isActive: speed != 1.0,
+                                  onPressed: () => _showSpeedDialog(context),
+                                  badge: speed != 1.0 ? "${speed}x" : null,
+                                ),
                               ),
-                              _buildFeatureIcon(
-                                icon: Icons.timer_outlined,
-                                isActive: videoProvider.sleepTimerMinutes != null,
-                                onPressed: () => _showSleepTimerDialog(context),
+                              Selector<VideoPlayerProvider, int?>(
+                                selector: (_, p) => p.sleepTimerMinutes,
+                                builder: (context, sleepTimerMinutes, _) => _buildFeatureIcon(
+                                  icon: Icons.timer_outlined,
+                                  isActive: sleepTimerMinutes != null,
+                                  onPressed: () => _showSleepTimerDialog(context),
+                                ),
                               ),
                               _buildFeatureIcon(
                                 icon: Icons.picture_in_picture_alt_rounded,
@@ -572,29 +579,46 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               ),
             ],
 
-            // Locked Mode Unlock Icon
+            // Locked Mode Unlock Icon Overlay (Full-screen Detector)
             if (videoProvider.isLocked)
-              IgnorePointer(
-                ignoring: !_showControls,
-                child: AnimatedOpacity(
-                  opacity: _showControls ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 300),
-                  child: Center(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: IconButton(
-                        icon: const Icon(Icons.lock_open, color: Colors.white, size: 40),
-                        onPressed: () {
-                          HapticFeedback.mediumImpact();
-                          videoProvider.toggleLock();
-                          _startHideTimer();
-                        },
-                      ),
-                    ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 2000.ms),
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    setState(() {
+                      _showControls = !_showControls;
+                    });
+                    if (_showControls) {
+                      _startHideTimer();
+                    }
+                  },
+                  child: AnimatedOpacity(
+                    opacity: _showControls ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 300),
+                    child: Center(
+                      child: Container(
+                        width: 70,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Center(
+                          child: IconButton(
+                            icon: const Icon(Icons.lock_open, color: Colors.white, size: 36),
+                            onPressed: () {
+                              HapticFeedback.mediumImpact();
+                              videoProvider.toggleLock();
+                              setState(() {
+                                _showControls = true;
+                              });
+                              _startHideTimer();
+                            },
+                          ),
+                        ),
+                      ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 2000.ms),
+                    ),
                   ),
                 ),
               ),
@@ -744,63 +768,102 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _showSpeedDialog(BuildContext context) {
     final videoProvider = context.read<VideoPlayerProvider>();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => GlassContainer(
-        borderRadius: 20,
-        opacity: 0.1,
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text("Playback Speed", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              children: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((s) => ChoiceChip(
-                label: Text("${s}x"),
-                selected: videoProvider.speed == s,
-                onSelected: (selected) {
-                  if (selected) videoProvider.setSpeed(s);
-                  Navigator.pop(context);
-                },
-              )).toList(),
-            ),
-          ],
-        ),
-      ),
+      isScrollControlled: true,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: theme.scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 20,
+                offset: const Offset(0, -5),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: colorScheme.onSurface.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Row(
+                children: [
+                  Icon(Icons.speed_rounded, color: colorScheme.primary, size: 28),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Playback Speed',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map((speed) {
+                    final isSelected = videoProvider.speed == speed;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8.0),
+                      child: ChoiceChip(
+                        showCheckmark: false,
+                        label: Text('${speed}x'),
+                        selected: isSelected,
+                        selectedColor: colorScheme.primary.withValues(alpha: 0.2),
+                        backgroundColor: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
+                        side: BorderSide(
+                          color: isSelected 
+                              ? colorScheme.primary 
+                              : (isDark ? Colors.white.withValues(alpha: 0.05) : colorScheme.primary.withValues(alpha: 0.08)),
+                        ),
+                        labelStyle: TextStyle(
+                          color: isSelected ? colorScheme.primary : colorScheme.onSurface,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                        onSelected: (_) {
+                          videoProvider.setSpeed(speed);
+                          Navigator.pop(context);
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
     );
   }
 
   void _showSleepTimerDialog(BuildContext context) {
-    final videoProvider = context.read<VideoPlayerProvider>();
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => GlassContainer(
-        borderRadius: 20,
-        opacity: 0.1,
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text("Sleep Timer", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              children: [null, 15, 30, 60, 120].map((m) => ChoiceChip(
-                label: Text(m == null ? "Off" : "$m min"),
-                selected: videoProvider.sleepTimerMinutes == m,
-                onSelected: (selected) {
-                  if (selected) videoProvider.setSleepTimer(m);
-                  Navigator.pop(context);
-                },
-              )).toList(),
-            ),
-          ],
-        ),
-      ),
+      isScrollControlled: true,
+      builder: (context) => const SleepTimerSheet(isVideo: true),
     );
   }
 

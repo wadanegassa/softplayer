@@ -447,13 +447,18 @@ class PlaylistProvider with ChangeNotifier {
                 
                 final file = await video.file;
                 if (file != null) {
+                  String folderName = 'Videos';
+                  try {
+                    folderName = file.parent.path.split('/').last;
+                  } catch (_) {}
+                  
                   seenIds.add(video.id);
                   rawVideos.add({
                     'id': video.id,
                     'title': video.title ?? 'Video ${video.id}',
                     'path': file.path,
                     'durationMs': video.duration * 1000,
-                    'folder': path.name,
+                    'folder': folderName,
                     'size': await file.length(),
                   });
                 }

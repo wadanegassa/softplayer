@@ -184,7 +184,7 @@ class VideoMiniPlayer extends StatelessWidget {
               icon: Icon(
                 isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 color: textColor,
-                size: 32,
+                size: 24,
               ),
               onPressed: () {
                 final provider = context.read<VideoPlayerProvider>();

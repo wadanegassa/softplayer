@@ -1,13 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'dart:async';
+import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:on_audio_query/on_audio_query.dart';
+import 'storage_service.dart';
 
 class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   late final AudioPlayer _player;
   final _playlist = ConcatenatingAudioSource(children: []);
+  final StorageService? storageService;
 
-  SoftAudioHandler() {
+  SoftAudioHandler({this.storageService}) {
     _player = AudioPlayer();
     _init();
   }
@@ -43,9 +47,37 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
     });
 
     // Watch for track changes
-    _player.currentIndexStream.listen((index) {
+    _player.currentIndexStream.listen((index) async {
       if (index != null && index < queue.value.length) {
-        mediaItem.add(queue.value[index]);
+        var item = queue.value[index];
+        if (item.artUri == null && storageService != null) {
+          final media = storageService!.getMediaByPath(item.id);
+          if (media != null && media.artPath != null) {
+            final file = File(media.artPath!);
+            if (!file.existsSync() && int.tryParse(media.id) != null) {
+              try {
+                final artBytes = await OnAudioQuery().queryArtwork(
+                  int.parse(media.id),
+                  ArtworkType.AUDIO,
+                  format: ArtworkFormat.JPEG,
+                  size: 300,
+                  quality: 80,
+                );
+                if (artBytes != null && artBytes.isNotEmpty) {
+                  await file.parent.create(recursive: true);
+                  await file.writeAsBytes(artBytes);
+                }
+              } catch (_) {}
+            }
+            if (file.existsSync()) {
+              item = item.copyWith(artUri: Uri.file(file.path));
+              final newQueue = List<MediaItem>.from(queue.value);
+              newQueue[index] = item;
+              queue.add(newQueue);
+            }
+          }
+        }
+        mediaItem.add(item);
       }
     });
   }

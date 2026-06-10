@@ -36,9 +36,10 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final videoProvider = context.read<VideoPlayerProvider>();
-    if (state == AppLifecycleState.paused &&
-        videoProvider.isMiniPlayer &&
-        videoProvider.isPlaying) {
+    if (state == AppLifecycleState.paused && videoProvider.isPlaying) {
+      if (!videoProvider.isMiniPlayer) {
+        videoProvider.toggleMiniPlayer(true);
+      }
       final aspectRatio = videoProvider.controller?.value.aspectRatio ?? 1.0;
       pip.AspectRatio pipRatio = (16, 9);
       if (aspectRatio > 1.2) {
@@ -236,12 +237,12 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
         color: Colors.white.withValues(alpha: 0.2),
         shape: BoxShape.circle,
       ),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(2),
       child: IconButton(
         icon: Icon(
           provider.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
           color: Colors.white,
-          size: 24,
+          size: 18,
         ),
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(),

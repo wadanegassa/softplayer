@@ -705,8 +705,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const Padding(
               padding: EdgeInsets.only(top: 8.0),
               child: Text(
-                'Ultra-Modern SoftPlayer v1.0.0',
-                style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic),
+                'Ultra-Modern SoftPlayer v1.0.5',
+                style: const TextStyle(fontSize: 10, fontStyle: FontStyle.italic),
               ),
             ),
           ],

@@ -153,7 +153,7 @@ class StorageService {
   }
 
   Future<void> addToPlaylist(String playlistName, String mediaId) async {
-    final list = _playlistsBox.get(playlistName) ?? [];
+    final list = List<String>.from(_playlistsBox.get(playlistName) ?? []);
     if (!list.contains(mediaId)) {
       list.add(mediaId);
       await _playlistsBox.put(playlistName, list);
@@ -167,8 +167,9 @@ class StorageService {
   Future<void> removeFromPlaylist(String playlistName, String mediaId) async {
     final list = _playlistsBox.get(playlistName);
     if (list != null && list.contains(mediaId)) {
-      list.remove(mediaId);
-      await _playlistsBox.put(playlistName, list);
+      final newList = List<String>.from(list);
+      newList.remove(mediaId);
+      await _playlistsBox.put(playlistName, newList);
     }
   }
 
