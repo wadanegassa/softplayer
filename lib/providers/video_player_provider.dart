@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:async';
 import '../models/media_model.dart';
 import 'player_provider.dart';
+import 'package:simple_pip_mode/simple_pip.dart';
+import 'package:simple_pip_mode/aspect_ratio.dart' as pip;
 
 enum VideoRepeatMode { none, one, all }
 
@@ -75,6 +77,7 @@ class VideoPlayerProvider extends ChangeNotifier {
     _controller!.initialize().then((_) {
       _controller?.play();
       audioPlayer.pause();
+      _updateAutoPip();
       notifyListeners();
     });
 
@@ -139,11 +142,13 @@ class VideoPlayerProvider extends ChangeNotifier {
 
   void pause() {
     _controller?.pause();
+    _updateAutoPip();
     notifyListeners();
   }
 
   void play() {
     _controller?.play();
+    _updateAutoPip();
     notifyListeners();
   }
 
@@ -167,7 +172,38 @@ class VideoPlayerProvider extends ChangeNotifier {
     _sleepTimerMinutes = null;
     _sleepTimerEndTime = null;
     _isMiniPlayer = false;
+    _updateAutoPip();
     notifyListeners();
+  }
+
+  void _updateAutoPip() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final isAvailable = await SimplePip.isAutoPipAvailable;
+      if (!isAvailable) return;
+      
+      if (isPlaying && _controller != null) {
+        final ratio = _controller!.value.aspectRatio;
+        pip.AspectRatio pipRatio = (16, 9);
+        if (ratio > 1.2) {
+          pipRatio = (16, 9);
+        } else if (ratio < 0.8) {
+          pipRatio = (9, 16);
+        } else {
+          pipRatio = (1, 1);
+        }
+        await SimplePip().setAutoPipMode(
+          aspectRatio: pipRatio,
+          autoEnter: true,
+        );
+      } else {
+        await SimplePip().setAutoPipMode(
+          autoEnter: false,
+        );
+      }
+    } catch (e) {
+      debugPrint("AutoPiP error: $e");
+    }
   }
 
   void toggleLock() {
