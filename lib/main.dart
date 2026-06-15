@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:simple_pip_mode/pip_widget.dart';
-import 'package:video_player/video_player.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 import 'services/storage_service.dart';
 import 'services/audio_handler.dart';
 import 'providers/player_provider.dart';
@@ -18,6 +19,7 @@ final storageService = StorageService();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  MediaKit.ensureInitialized();
 
   await storageService.init();
 
@@ -68,8 +70,6 @@ class SoftPlayerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Only rebuild MaterialApp when the actual theme changes (brightness or primaryColor).
-    // dominantColor and isGridView do NOT affect the theme — keep them out of this hash.
     return Selector<ThemeProvider, (int, int)>(
       selector: (_, t) => (t.primaryColor.toARGB32(), t.brightness.index),
       builder: (context, _, child) {
@@ -101,8 +101,8 @@ class PipVideoLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<VideoPlayerProvider>(
       builder: (context, provider, child) {
-        final controller = provider.controller;
-        if (controller == null || !provider.isInitialized) {
+        final videoController = provider.videoController;
+        if (videoController == null || !provider.isInitialized) {
           return const Scaffold(
             backgroundColor: Colors.black,
             body: Center(
@@ -114,15 +114,15 @@ class PipVideoLayout extends StatelessWidget {
           backgroundColor: Colors.black,
           body: Center(
             child: AspectRatio(
-              aspectRatio: controller.value.aspectRatio > 0
-                  ? controller.value.aspectRatio
+              aspectRatio: provider.videoAspectRatio > 0
+                  ? provider.videoAspectRatio
                   : 16 / 9,
               child: FittedBox(
                 fit: provider.aspectRatio,
                 child: SizedBox(
-                  width: controller.value.size.width > 0 ? controller.value.size.width : 1920,
-                  height: controller.value.size.height > 0 ? controller.value.size.height : 1080,
-                  child: VideoPlayer(controller),
+                  width: provider.videoSize.width > 0 ? provider.videoSize.width : 1920,
+                  height: provider.videoSize.height > 0 ? provider.videoSize.height : 1080,
+                  child: Video(controller: videoController, controls: null),
                 ),
               ),
             ),

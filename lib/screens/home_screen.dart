@@ -625,6 +625,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (allAudio.isNotEmpty) {
       final shuffled = List<MediaModel>.from(allAudio)..shuffle();
       player.playMedia(shuffled.first, shuffled);
+      player.toggleShuffle();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Shuffling entire library... 🔀')),
       );

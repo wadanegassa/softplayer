@@ -141,13 +141,24 @@ class PlaylistProvider with ChangeNotifier {
   Map<String, List<MediaModel>> _videoFolders = {};
   List<String> _audioFolderNames = [];
   List<String> _videoFolderNames = [];
+  Map<String, List<MediaModel>> _audioAlbums = {};
+  List<String> _audioAlbumNames = [];
+  Map<String, List<MediaModel>> _audioArtists = {};
+  List<String> _audioArtistNames = [];
   bool _isScanning = false;
 
   static const _audioExtensions = {
     'mp3', 'wav', 'flac', 'aac', 'opus', 'ogg', 'm4a', 'wma', 'aiff', 'amr'
   };
   static const _videoExtensions = {
-    'mp4', 'mkv', 'flv', 'avi', 'mov', 'wmv', 'webm', 'vob', '3gp', 'm4v', 'mpg'
+    '3g2', '3gp', '3gpp', 'amv', 'asf', 'avi', 'avchd', 'bik', 'divx', 'dpg',
+    'dv', 'dvr-ms', 'f4v', 'flv', 'gxf', 'h261', 'h263', 'h264', 'h265', 'hevc',
+    'ifo', 'ivf', 'k3g', 'm1v', 'm2p', 'm2t', 'm2ts', 'm2v', 'm4v', 'mk3d',
+    'mks', 'mkv', 'mov', 'mp2v', 'mp4', 'mp4v', 'mpe', 'mpeg', 'mpg', 'mpl',
+    'mpls', 'mpv', 'msdvr', 'mts', 'mtv', 'mxf', 'nsv', 'nut', 'nuv', 'ogm',
+    'ogv', 'ogx', 'qt', 'rm', 'rmvb', 'roq', 'skm', 'ssif', 'svi', 'swf',
+    'tod', 'tp', 'tpr', 'trp', 'ts', 'vcd', 'vivo', 'vob', 'vp6', 'vp7',
+    'vp8', 'vp9', 'webm', 'wmv', 'wtv', 'xvid', 'y4m', 'yuv'
   };
 
   List<MediaModel> get allMedia => _allMedia;
@@ -170,6 +181,10 @@ class PlaylistProvider with ChangeNotifier {
   Map<String, List<MediaModel>> get videoFolders => _videoFolders;
   List<String> get audioFolderNames => _audioFolderNames;
   List<String> get videoFolderNames => _videoFolderNames;
+  Map<String, List<MediaModel>> get audioAlbums => _audioAlbums;
+  List<String> get audioAlbumNames => _audioAlbumNames;
+  Map<String, List<MediaModel>> get audioArtists => _audioArtists;
+  List<String> get audioArtistNames => _audioArtistNames;
 
   bool get isScanning => _isScanning;
   SortMode _sortMode = SortMode.alphabetical;
@@ -237,6 +252,30 @@ class PlaylistProvider with ChangeNotifier {
     }
     _videoFolders = videoFoldersMap;
     _videoFolderNames = videoOrder;
+
+    final Map<String, List<MediaModel>> albumsMap = {};
+    final List<String> albumOrder = [];
+    for (var media in _audioMedia) {
+      final album = media.album;
+      if (!albumsMap.containsKey(album)) {
+        albumOrder.add(album);
+      }
+      albumsMap.putIfAbsent(album, () => []).add(media);
+    }
+    _audioAlbums = albumsMap;
+    _audioAlbumNames = albumOrder;
+
+    final Map<String, List<MediaModel>> artistsMap = {};
+    final List<String> artistOrder = [];
+    for (var media in _audioMedia) {
+      final artist = media.artist;
+      if (!artistsMap.containsKey(artist)) {
+        artistOrder.add(artist);
+      }
+      artistsMap.putIfAbsent(artist, () => []).add(media);
+    }
+    _audioArtists = artistsMap;
+    _audioArtistNames = artistOrder;
 
     _updateFilteredPlaylists();
     notifyListeners();

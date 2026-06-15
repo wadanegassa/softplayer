@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'dart:io';
 import '../models/media_model.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';

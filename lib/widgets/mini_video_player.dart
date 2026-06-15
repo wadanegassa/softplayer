@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
@@ -64,7 +64,7 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
       if (!videoProvider.isMiniPlayer) {
         videoProvider.toggleMiniPlayer(true);
       }
-      final aspectRatio = videoProvider.controller?.value.aspectRatio ?? 1.0;
+      final aspectRatio = videoProvider.videoAspectRatio;
       pip.AspectRatio pipRatio = (16, 9);
       if (aspectRatio > 1.2) {
         pipRatio = (16, 9);
@@ -73,7 +73,7 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
       } else {
         pipRatio = (1, 1);
       }
-      
+
       SimplePip().enterPipMode(
         aspectRatio: pipRatio,
       );
@@ -85,7 +85,7 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
     super.didChangeDependencies();
     if (!_initialized) {
       final size = MediaQuery.of(context).size;
-      final bottomPadding = MediaQuery.of(context).padding.bottom + 80; // Above NavBar
+      final bottomPadding = MediaQuery.of(context).padding.bottom + 80;
       _position = Offset(size.width - 170, size.height - 170 - bottomPadding);
       _initialized = true;
     }
@@ -95,12 +95,11 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
   Widget build(BuildContext context) {
     return Consumer2<VideoPlayerProvider, PlayerProvider>(
       builder: (context, videoProvider, playerProvider, child) {
-        if (!videoProvider.isMiniPlayer || videoProvider.controller == null) {
+        if (!videoProvider.isMiniPlayer || videoProvider.videoController == null) {
           return const SizedBox.shrink();
         }
 
-        final controller = videoProvider.controller!;
-        // Only read primaryColor — no need to rebuild on every ThemeProvider notify
+        final videoController = videoProvider.videoController!;
         final primaryColor = context.select<ThemeProvider, Color>((t) => t.primaryColor);
 
         if (!videoProvider.isPlaying) {
@@ -115,7 +114,7 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
               setState(() {
                 _position += details.delta;
                 final size = MediaQuery.of(context).size;
-                final bottomNavHeight = MediaQuery.of(context).padding.bottom + 65; 
+                final bottomNavHeight = MediaQuery.of(context).padding.bottom + 65;
                 _position = Offset(
                   _position.dx.clamp(0.0, size.width - 150),
                   _position.dy.clamp(0.0, size.height - 150 - bottomNavHeight),
@@ -147,10 +146,10 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                   children: [
                     Center(
                       child: AspectRatio(
-                        aspectRatio: controller.value.aspectRatio > 0
-                            ? controller.value.aspectRatio
+                        aspectRatio: videoProvider.videoAspectRatio > 0
+                            ? videoProvider.videoAspectRatio
                             : 1.0,
-                        child: VideoPlayer(controller),
+                        child: Video(controller: videoController, controls: null),
                       ),
                     ),
                     if (videoProvider.isBuffering)
@@ -160,7 +159,6 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                           color: Colors.white70,
                         ),
                       ),
-                    // Controls Overlay Group
                     AnimatedOpacity(
                       opacity: _showMiniControls ? 1.0 : 0.0,
                       duration: const Duration(milliseconds: 250),
@@ -177,7 +175,6 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                                 ),
                               ),
                             ),
-                            // Top Right Close
                             Positioned(
                               top: 4,
                               right: 4,
@@ -188,7 +185,6 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                                 onPressed: () => videoProvider.stop(),
                               ),
                             ),
-                            // Top Left Fullscreen
                             Positioned(
                               top: 4,
                               left: 4,
@@ -205,7 +201,6 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                                 },
                               ),
                             ),
-                            // Main Controls Row
                             Positioned(
                               bottom: 8,
                               left: 0,
@@ -235,20 +230,11 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                                 ],
                               ),
                             ),
-                            // Progress Line
                             Positioned(
                               bottom: 0,
                               left: 0,
                               right: 0,
-                              child: VideoProgressIndicator(
-                                controller,
-                                allowScrubbing: false,
-                                colors: VideoProgressColors(
-                                  playedColor: primaryColor,
-                                  bufferedColor: Colors.white24,
-                                  backgroundColor: Colors.transparent,
-                                ),
-                              ),
+                              child: _buildMiniProgress(videoProvider, primaryColor),
                             ),
                           ],
                         ),
@@ -261,6 +247,25 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
           ),
         );
       },
+    );
+  }
+
+  Widget _buildMiniProgress(VideoPlayerProvider provider, Color color) {
+    final duration = provider.duration;
+    final position = provider.position;
+    final double ratio =
+        duration > Duration.zero ? position.inMilliseconds / duration.inMilliseconds : 0.0;
+
+    return Container(
+      height: 3,
+      child: FractionallySizedBox(
+        widthFactor: ratio.clamp(0.0, 1.0),
+        child: Container(
+          decoration: BoxDecoration(
+            color: color,
+          ),
+        ),
+      ),
     );
   }
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
-import 'package:video_player/video_player.dart';
 import 'glass_container.dart';
 import 'dart:io';
 import '../models/media_model.dart';
@@ -81,25 +81,25 @@ class VideoMiniPlayer extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Selector<VideoPlayerProvider, (bool, VideoPlayerController?, bool)>(
-            selector: (_, p) => (p.isInitialized, p.controller, p.isPlaying),
+          child: Selector<VideoPlayerProvider, (bool, VideoController?, bool)>(
+            selector: (_, p) => (p.isInitialized, p.videoController, p.isPlaying),
             builder: (context, data, _) {
               final isInitialized = data.$1;
-              final controller = data.$2;
+              final videoController = data.$2;
               final isPlaying = data.$3;
 
               return Stack(
                 alignment: Alignment.center,
                 children: [
-                  isInitialized && controller != null
+                  isInitialized && videoController != null
                       ? SizedBox.expand(
                           child: FittedBox(
                             fit: BoxFit.cover,
                             clipBehavior: Clip.hardEdge,
                             child: SizedBox(
-                              width: controller.value.size.width,
-                              height: controller.value.size.height,
-                              child: VideoPlayer(controller),
+                              width: 60,
+                              height: 44,
+                              child: Video(controller: videoController, controls: null),
                             ),
                           ),
                         )
@@ -212,8 +212,8 @@ class VideoMiniPlayer extends StatelessWidget {
       height: 48,
       color: theme.colorScheme.primary.withValues(alpha: 0.1),
       child: Icon(
-        Icons.movie_outlined, 
-        color: theme.colorScheme.primary.withValues(alpha: 0.4), 
+        Icons.movie_outlined,
+        color: theme.colorScheme.primary.withValues(alpha: 0.4),
         size: 24,
       ),
     );

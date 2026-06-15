@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 import 'package:provider/provider.dart';
 import '../providers/video_player_provider.dart';
-import '../widgets/glass_container.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:screen_brightness/screen_brightness.dart';
@@ -26,7 +25,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   double _volume = 1.0;
   double _brightness = 0.5;
   bool _showHud = false;
-  String _hudType = ""; // "volume" or "brightness"
+  String _hudType = "";
   double _hudValue = 0.0;
   Timer? _hudTimer;
   bool _showLeftIndicator = false;
@@ -42,8 +41,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
-    // Start with default orientations allowed
     SystemChrome.setPreferredOrientations([]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _getInitialBrightness();
     _startHideTimer();
   }
@@ -59,8 +58,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   void _startHideTimer() {
     _hideTimer?.cancel();
     _hideTimer = Timer(const Duration(seconds: 4), () {
-      final controller = context.read<VideoPlayerProvider>().controller;
-      if (mounted && (controller?.value.isPlaying ?? false)) {
+      final videoProvider = context.read<VideoPlayerProvider>();
+      if (mounted && videoProvider.isPlaying) {
         setState(() => _showControls = false);
       }
     });
@@ -121,7 +120,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           DeviceOrientation.landscapeLeft,
           DeviceOrientation.landscapeRight,
         ]);
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       } else {
         SystemChrome.setPreferredOrientations([
           DeviceOrientation.portraitUp,
@@ -137,7 +136,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final videoProvider = context.read<VideoPlayerProvider>();
     final playerProvider = context.read<PlayerProvider>();
     final accent = Theme.of(context).colorScheme.primary;
-    final controller = videoProvider.controller;
 
     final isInitialized = context.select<VideoPlayerProvider, bool>(
       (v) => v.isInitialized,
@@ -145,8 +143,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final media = context.select<VideoPlayerProvider, MediaModel?>(
       (v) => v.currentMedia,
     );
+    final videoController = videoProvider.videoController;
 
-    if (controller == null || !isInitialized || media == null) {
+    if (videoController == null || !isInitialized || media == null) {
       return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
@@ -157,30 +156,39 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       );
     }
 
-    if (controller.value.isPlaying) {
+    final isPlaying = context.select<VideoPlayerProvider, bool>(
+      (v) => v.isPlaying,
+    );
+    if (isPlaying) {
       _playPauseController.forward();
     } else {
       _playPauseController.reverse();
     }
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: GestureDetector(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          context.read<VideoPlayerProvider>().toggleMiniPlayer(true);
+          Navigator.pop(context);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: GestureDetector(
         onTap: _toggleControls,
         onDoubleTap: () {},
         onDoubleTapDown: (details) {
           if (videoProvider.isLocked) return;
           final width = MediaQuery.of(context).size.width;
-          final currentPos = controller.value.position;
-          final duration = controller.value.duration;
+          final currentPos = videoProvider.position;
+          final duration = videoProvider.duration;
           if (details.globalPosition.dx < width / 2) {
-            // Left Side - Seek Backward
             HapticFeedback.lightImpact();
             final target = currentPos - const Duration(seconds: 10);
             videoProvider.seekTo(target < Duration.zero ? Duration.zero : target);
             _triggerDoubleTapIndicator(true);
           } else {
-            // Right Side - Seek Forward
             HapticFeedback.lightImpact();
             final target = currentPos + const Duration(seconds: 10);
             videoProvider.seekTo(target > duration ? duration : target);
@@ -211,7 +219,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               },
         child: Stack(
           children: [
-            // Ambient Background
             Container(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
@@ -227,8 +234,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
             Center(
               child: AspectRatio(
-                aspectRatio: (controller.value.aspectRatio > 0)
-                    ? controller.value.aspectRatio
+                aspectRatio: (videoProvider.videoAspectRatio > 0)
+                    ? videoProvider.videoAspectRatio
                     : 16 / 9,
                 child: Stack(
                   alignment: Alignment.center,
@@ -254,9 +261,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           return FittedBox(
                             fit: aspectRatio,
                             child: SizedBox(
-                              width: controller.value.size.width > 0 ? controller.value.size.width : 1920,
-                              height: controller.value.size.height > 0 ? controller.value.size.height : 1080,
-                              child: VideoPlayer(controller),
+                              width: videoProvider.videoSize.width > 0 ? videoProvider.videoSize.width : 1920,
+                              height: videoProvider.videoSize.height > 0 ? videoProvider.videoSize.height : 1080,
+                              child: Video(controller: videoController, controls: null),
                             ),
                           );
                         },
@@ -267,14 +274,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               ),
             ),
 
-            // Software Brightness Overlay
             IgnorePointer(
               child: Container(
                 color: Colors.black.withValues(alpha: (1.0 - _brightness).clamp(0.0, 0.85)),
               ),
             ),
 
-            // Left Double Tap Indicator
             if (_showLeftIndicator)
               Positioned(
                 left: 0,
@@ -313,7 +318,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 ).animate().fadeIn(duration: 150.ms).fadeOut(delay: 350.ms, duration: 150.ms),
               ),
 
-            // Right Double Tap Indicator
             if (_showRightIndicator)
               Positioned(
                 right: 0,
@@ -353,32 +357,37 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               ),
 
             if (_showControls) ...[
-              // Top Bar (Ultra Clean)
               Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
-                child: IgnorePointer(
-                  ignoring: videoProvider.isLocked,
-                  child: AnimatedOpacity(
-                    opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 300),
-                    child: Container(
-                      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 20),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.black.withValues(alpha: 0.7), Colors.transparent],
-                        ),
+                child: AnimatedOpacity(
+                  opacity: _showControls && !videoProvider.isLocked ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  child: Container(
+                    padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 20),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.black.withValues(alpha: 0.7), Colors.transparent],
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            _buildIconButton(icon: Icons.arrow_back_ios_new, onPressed: () => Navigator.pop(context)),
-                            const SizedBox(width: 8),
-                            Expanded(
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          IgnorePointer(
+                            ignoring: videoProvider.isLocked,
+                            child: _buildIconButton(icon: Icons.arrow_back_ios_new, onPressed: () {
+                              context.read<VideoPlayerProvider>().toggleMiniPlayer(true);
+                              Navigator.pop(context);
+                            }),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: IgnorePointer(
+                              ignoring: videoProvider.isLocked,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
@@ -388,29 +397,35 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                 ],
                               ),
                             ),
-                            _buildIconButton(
+                          ),
+                          IgnorePointer(
+                            ignoring: videoProvider.isLocked,
+                            child: _buildIconButton(
                               icon: media.isFavorite ? Icons.favorite : Icons.favorite_border,
                               color: media.isFavorite ? accent : Colors.white,
                               onPressed: () => context.read<PlaylistProvider>().toggleFavorite(media),
                             ),
-                            _buildIconButton(icon: Icons.fullscreen, onPressed: _toggleOrientation),
-                            _buildIconButton(
-                              icon: videoProvider.isLocked ? Icons.lock : Icons.lock_open,
-                              color: videoProvider.isLocked ? accent : Colors.white,
-                              onPressed: () {
-                                videoProvider.toggleLock();
-                                if (!videoProvider.isLocked) _startHideTimer();
-                              },
-                            ),
-                          ],
-                        ),
+                          ),
+                          IgnorePointer(
+                            ignoring: videoProvider.isLocked,
+                            child: _buildIconButton(icon: Icons.fullscreen, onPressed: _toggleOrientation),
+                          ),
+                          // Lock button always tappable
+                          _buildIconButton(
+                            icon: videoProvider.isLocked ? Icons.lock : Icons.lock_open,
+                            color: videoProvider.isLocked ? accent : Colors.white,
+                            onPressed: () {
+                              videoProvider.toggleLock();
+                              if (!videoProvider.isLocked) _startHideTimer();
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
 
-              // Central Main Controls
               Center(
                 child: IgnorePointer(
                   ignoring: videoProvider.isLocked,
@@ -429,7 +444,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                         ),
                         const SizedBox(width: 40),
                         _buildPlayPause(onPressed: () {
-                          if (controller.value.isPlaying) {
+                          if (videoProvider.isPlaying) {
                             videoProvider.pause();
                           } else {
                             videoProvider.play();
@@ -450,7 +465,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 ),
               ),
 
-              // Bottom Area (Progress + Feature Icons)
               Positioned(
                 bottom: 0,
                 left: 0,
@@ -480,13 +494,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Minute Controller (Like the image)
                           Row(
                             children: [
-                              ValueListenableBuilder(
-                                valueListenable: controller,
-                                builder: (context, value, _) => Text(
-                                  _formatDuration(value.position),
+                              Selector<VideoPlayerProvider, Duration>(
+                                selector: (_, p) => p.position,
+                                builder: (context, position, _) => Text(
+                                  _formatDuration(position),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 12,
@@ -495,21 +508,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                 ),
                               ),
                               Expanded(
-                                child: VideoProgressIndicator(
-                                  controller,
-                                  allowScrubbing: true,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  colors: VideoProgressColors(
-                                    playedColor: accent,
-                                    bufferedColor: Colors.white24,
-                                    backgroundColor: Colors.white12,
-                                  ),
-                                ),
+                                child: _buildVideoProgress(videoProvider, accent),
                               ),
-                              ValueListenableBuilder(
-                                valueListenable: controller,
-                                builder: (context, value, _) => Text(
-                                  _formatDuration(value.duration),
+                              Selector<VideoPlayerProvider, Duration>(
+                                selector: (_, p) => p.duration,
+                                builder: (context, duration, _) => Text(
+                                  _formatDuration(duration),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 12,
@@ -520,7 +524,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                             ],
                           ),
                           const SizedBox(height: 16),
-                          // attractive Feature Icons Row
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
@@ -535,8 +538,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               Selector<VideoPlayerProvider, VideoRepeatMode>(
                                 selector: (_, p) => p.repeatMode,
                                 builder: (context, repeatMode, _) => _buildFeatureIcon(
-                                  icon: repeatMode == VideoRepeatMode.one 
-                                      ? Icons.repeat_one_rounded 
+                                  icon: repeatMode == VideoRepeatMode.one
+                                      ? Icons.repeat_one_rounded
                                       : Icons.repeat_rounded,
                                   isActive: repeatMode != VideoRepeatMode.none,
                                   onPressed: videoProvider.toggleRepeat,
@@ -579,7 +582,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               ),
             ],
 
-            // Locked Mode Unlock Icon Overlay (Full-screen Detector)
             if (videoProvider.isLocked)
               Positioned.fill(
                 child: GestureDetector(
@@ -592,42 +594,123 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                       _startHideTimer();
                     }
                   },
-                  child: AnimatedOpacity(
-                    opacity: _showControls ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 300),
-                    child: Center(
-                      child: Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Center(
-                          child: IconButton(
-                            icon: const Icon(Icons.lock_open, color: Colors.white, size: 36),
-                            onPressed: () {
-                              HapticFeedback.mediumImpact();
-                              videoProvider.toggleLock();
-                              setState(() {
-                                _showControls = true;
-                              });
-                              _startHideTimer();
-                            },
+                  child: Stack(
+                    children: [
+                      if (_showControls)
+                        Center(
+                          child: AnimatedOpacity(
+                            opacity: _showControls ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 300),
+                            child: Center(
+                              child: Container(
+                                width: 70,
+                                height: 70,
+                                decoration: BoxDecoration(
+                                  color: Colors.black54,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white24),
+                                ),
+                                child: Center(
+                                  child: IconButton(
+                                    icon: const Icon(Icons.lock_open, color: Colors.white, size: 36),
+                                    onPressed: () {
+                                      HapticFeedback.mediumImpact();
+                                      videoProvider.toggleLock();
+                                      setState(() {
+                                        _showControls = true;
+                                      });
+                                      _startHideTimer();
+                                    },
+                                  ),
+                                ),
+                              ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 2000.ms),
+                            ),
                           ),
                         ),
-                      ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 2000.ms),
-                    ),
+                    ],
                   ),
                 ),
               ),
 
-            // HUD Overlays
             if (_showHud) _buildHudOverlay(accent),
           ],
         ),
       ),
+    ),
+  );
+}
+
+Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final duration = provider.duration;
+        final position = provider.position;
+        final double ratio =
+            duration > Duration.zero ? position.inMilliseconds / duration.inMilliseconds : 0.0;
+
+        return GestureDetector(
+          onTapDown: (details) {
+            final double tapRatio = details.localPosition.dx / constraints.maxWidth;
+            final seekDuration = Duration(
+              milliseconds: (duration.inMilliseconds * tapRatio).round().clamp(0, duration.inMilliseconds),
+            );
+            provider.seekTo(seekDuration);
+            setState(() => _showControls = true);
+            _startHideTimer();
+          },
+          onHorizontalDragUpdate: (details) {
+            final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
+            final seekDuration = Duration(
+              milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
+            );
+            provider.seekTo(seekDuration);
+          },
+          child: Container(
+            height: 32,
+            alignment: Alignment.center,
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white12,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                FractionallySizedBox(
+                  widthFactor: ratio.clamp(0.0, 1.0),
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: accent,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: (ratio.clamp(0.0, 1.0) * constraints.maxWidth) - 6,
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: accent,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: 0.5),
+                          blurRadius: 6,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -694,10 +777,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   Widget _buildPlayPause({required VoidCallback onPressed}) {
     final primary = Theme.of(context).colorScheme.primary;
-    final isPlaying = context.select<VideoPlayerProvider, bool>((v) => v.controller?.value.isPlaying ?? false);
-    
+    final isPlaying = context.select<VideoPlayerProvider, bool>((v) => v.isPlaying);
+
     return Container(
-      width: 76, // Slightly larger
+      width: 76,
       height: 76,
       decoration: BoxDecoration(
         color: primary,
@@ -833,8 +916,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                         selectedColor: colorScheme.primary.withValues(alpha: 0.2),
                         backgroundColor: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
                         side: BorderSide(
-                          color: isSelected 
-                              ? colorScheme.primary 
+                          color: isSelected
+                              ? colorScheme.primary
                               : (isDark ? Colors.white.withValues(alpha: 0.05) : colorScheme.primary.withValues(alpha: 0.08)),
                         ),
                         labelStyle: TextStyle(
@@ -866,7 +949,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       builder: (context) => const SleepTimerSheet(isVideo: true),
     );
   }
-
 
   String _formatDuration(Duration d) {
     String twoDigits(int n) => n.toString().padLeft(2, "0");

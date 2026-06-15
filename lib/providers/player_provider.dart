@@ -44,7 +44,10 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
   double _speed = 1.0;
   double _volume = 1.0;
   DateTime? _sleepTimerEndTime;
-  String? _lastPlaylistId;
+
+  // Equalizer state
+  List<double> _eqGains = List.filled(10, 0.0);
+  bool _eqEnabled = false;
 
 
   MediaModel? get currentMedia => _currentMedia;
@@ -59,6 +62,11 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
 
   /// Stable for [Selector]; use with a local timer/ticker for countdown UI.
   DateTime? get sleepTimerEndTime => _sleepTimerEndTime;
+
+  // Equalizer
+  List<double> get eqGains => _eqGains;
+  bool get eqEnabled => _eqEnabled;
+  static List<double> get eqFrequencies => SoftAudioHandler.eqFrequencies;
 
 
   PlayerProvider({required this.audioHandler, required this.storageService}) {
@@ -165,10 +173,35 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
   Future<void> stop() async {
     _sleepTimer?.cancel();
     _sleepTimer = null;
+    await audioHandler.stop();
     _currentMedia = null;
     _isPlaying = false;
     notifyListeners();
-    await audioHandler.stop();
+  }
+
+  // Equalizer methods
+
+  Future<void> setEqBand(int index, double gain) async {
+    await _softAudioHandler.setEqBand(index, gain);
+    _eqGains = _softAudioHandler.eqGains;
+    notifyListeners();
+  }
+
+  Future<void> setEqEnabled(bool enabled) async {
+    await _softAudioHandler.setEqEnabled(enabled);
+    _eqEnabled = _softAudioHandler.eqEnabled;
+    notifyListeners();
+  }
+
+  Future<void> setEqPreset(List<double> gains) async {
+    await _softAudioHandler.setEqPreset(gains);
+    _eqGains = _softAudioHandler.eqGains;
+    _eqEnabled = _softAudioHandler.eqEnabled;
+    notifyListeners();
+  }
+
+  void resetEq() {
+    setEqPreset(List.filled(10, 0.0));
   }
 
   Future<void> toggleFavorite(PlaylistProvider playlistProvider) async {
@@ -250,20 +283,10 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
     notifyListeners();
 
     try {
-      // Fingerprint the playlist to avoid redundant Isolate processing
-      // Usually, length + first item path + last item path is a very fast fingerprint.
-      final playlistId = "${playlist.length}_${playlist.first.path}_${playlist.last.path}";
-      
-      if (_lastPlaylistId != playlistId) {
-        // Offload conversion to background isolate ONLY if the playlist changed
-        // We convert to Maps because MediaModel (HiveObject) is not sendable across isolates
-        final playlistMaps = playlist.map((m) => m.toMap()).toList();
-        final mediaItems = await compute(_convertToMediaItems, playlistMaps);
-        await audioHandler.updateQueue(mediaItems);
-        _lastPlaylistId = playlistId;
-      }
+      final playlistMaps = playlist.map((m) => m.toMap()).toList();
+      final mediaItems = await compute(_convertToMediaItems, playlistMaps);
+      await audioHandler.updateQueue(mediaItems);
 
-      // Fast index lookup in the handler's queue
       final index = playlist.indexWhere((m) => m.path == media.path);
       if (index != -1) {
         await audioHandler.skipToQueueItem(index);
@@ -272,7 +295,6 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
       }
     } catch (e) {
       debugPrint("Error in playMedia: $e");
-      _lastPlaylistId = null; // Reset on error
     }
   }
 }

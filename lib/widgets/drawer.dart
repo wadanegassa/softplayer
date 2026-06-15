@@ -10,6 +10,7 @@ import '../screens/terms_of_service_screen.dart';
 import '../screens/privacy_policy_screen.dart';
 import '../models/media_model.dart';
 import 'sleep_timer_sheet.dart';
+import 'equalizer_sheet.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -186,6 +187,7 @@ class AppDrawer extends StatelessWidget {
                       textColor: textColor,
                     ),
                     _buildSleepTimerItem(context, primaryColor, textColor),
+                    _buildEqualizerItem(context, primaryColor, textColor),
                     _buildDrawerItem(
                       icon: Icons.refresh_rounded,
                       label: 'Scan Media',
@@ -317,6 +319,43 @@ class AppDrawer extends StatelessWidget {
                   Icons.stop_circle_outlined,
                   color: Colors.redAccent,
                   size: 20,
+                )
+              : null,
+        );
+      },
+    );
+  }
+
+  Widget _buildEqualizerItem(
+    BuildContext context,
+    Color primaryColor,
+    Color textColor,
+  ) {
+    return Selector<PlayerProvider, bool>(
+      selector: (_, p) => p.eqEnabled,
+      builder: (context, eqEnabled, child) {
+        return _buildDrawerItem(
+          icon: Icons.tune_rounded,
+          label: eqEnabled ? 'Equalizer (On)' : 'Equalizer',
+          onTap: () {
+            Navigator.pop(context);
+            showModalBottomSheet(
+              context: context,
+              backgroundColor: Colors.transparent,
+              isScrollControlled: true,
+              builder: (context) => const EqualizerSheet(),
+            );
+          },
+          primaryColor: primaryColor,
+          textColor: textColor,
+          trailing: eqEnabled
+              ? Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: primaryColor,
+                    shape: BoxShape.circle,
+                  ),
                 )
               : null,
         );

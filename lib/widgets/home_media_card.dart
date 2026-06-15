@@ -46,9 +46,11 @@ class HomeMediaCard extends StatelessWidget {
           return;
         }
         if (media.isVideo) {
+          final videoPlaylist = context.read<PlaylistProvider>().videoMedia;
           context.read<VideoPlayerProvider>().playMedia(
             media,
             context.read<PlayerProvider>(),
+            videoPlaylist,
           );
           Navigator.push(
             context,
@@ -275,7 +277,7 @@ class HomePlaylistCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final playlistState = context.select<PlaylistProvider, String>((p) {
+    context.select<PlaylistProvider, String>((p) {
       final list = p
           .getPlaylistMedia(playlistName)
           .where((m) => m.isVideo == !isAudio)
@@ -406,6 +408,7 @@ class HomePlaylistCard extends StatelessWidget {
                                 context.read<VideoPlayerProvider>().playMedia(
                                   mediaList.first,
                                   context.read<PlayerProvider>(),
+                                  mediaList,
                                 );
                                 Navigator.push(
                                   context,
@@ -705,6 +708,7 @@ class HomeFavoritesOverviewCard extends StatelessWidget {
                                         context.read<VideoPlayerProvider>().playMedia(
                                           favorites.first,
                                           context.read<PlayerProvider>(),
+                                          favorites,
                                         );
                                         Navigator.push(
                                           context,

@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter_animate/flutter_animate.dart';
 import '../widgets/audio_beat_animation.dart';
 import '../widgets/sleep_timer_sheet.dart';
+import '../widgets/equalizer_sheet.dart';
 import '../models/media_model.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 
@@ -94,6 +95,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       ),
                     ),
                     Positioned(
+                      top: 60,
+                      left: 16,
+                      child: _EqIconButton(
+                        onPressed: () => _showEqualizerDialog(context),
+                      ),
+                    ),
+                    Positioned(
                       top: 60, // Just below top bar
                       right: 16,
                       child: _SleepTimerIconButton(
@@ -168,6 +176,29 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
+}
+
+/// Equalizer icon button.
+class _EqIconButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _EqIconButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final eqEnabled = context.select<PlayerProvider, bool>((p) => p.eqEnabled);
+
+    return IconButton(
+      icon: Icon(
+        Icons.tune_rounded,
+        color: eqEnabled ? colorScheme.primary : colorScheme.onSurface.withValues(alpha: 0.6),
+        size: 24,
+      ),
+      onPressed: onPressed,
+      tooltip: 'Equalizer',
+    );
+  }
 }
 
 /// Sleep timer UI without subscribing to every playback position tick.
@@ -746,6 +777,15 @@ void _showSleepTimerDialog(BuildContext context) {
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (context) => const SleepTimerSheet(),
+  );
+}
+
+void _showEqualizerDialog(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (context) => const EqualizerSheet(),
   );
 }
 

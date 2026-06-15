@@ -8,7 +8,6 @@ import '../providers/video_player_provider.dart';
 import '../screens/video_player_screen.dart';
 import '../screens/playlist_library_screen.dart';
 import 'package:on_audio_query/on_audio_query.dart';
-import 'lazy_video_thumbnail.dart';
 import 'dart:io';
 
 class MediaGridTile extends StatelessWidget {

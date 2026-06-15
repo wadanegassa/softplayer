@@ -1,23 +1,28 @@
-import 'package:video_player/video_player.dart';
-import 'dart:io';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 class VideoService {
-  VideoPlayerController? _controller;
+  Player? _player;
+  VideoController? _videoController;
 
-  VideoPlayerController? get controller => _controller;
+  Player? get player => _player;
+  VideoController? get videoController => _videoController;
 
   Future<void> init(String path) async {
     await dispose();
-    _controller = VideoPlayerController.file(File(path));
-    await _controller!.initialize();
+    final player = Player();
+    _player = player;
+    _videoController = VideoController(player);
+    await player.open(Media('file://$path'));
   }
 
-  Future<void> play() => _controller?.play() ?? Future.value();
-  Future<void> pause() => _controller?.pause() ?? Future.value();
-  Future<void> seek(Duration position) => _controller?.seekTo(position) ?? Future.value();
+  Future<void> play() => _player?.play() ?? Future.value();
+  Future<void> pause() => _player?.pause() ?? Future.value();
+  Future<void> seek(Duration position) => _player?.seek(position) ?? Future.value();
 
   Future<void> dispose() async {
-    await _controller?.dispose();
-    _controller = null;
+    await _player?.dispose();
+    _player = null;
+    _videoController = null;
   }
 }

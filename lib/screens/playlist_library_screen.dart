@@ -502,6 +502,7 @@ class PlaylistDetailScreen extends StatelessWidget {
       context.read<VideoPlayerProvider>().playMedia(
         playlist.first,
         context.read<PlayerProvider>(),
+        playlist,
       );
       Navigator.push(
         context,

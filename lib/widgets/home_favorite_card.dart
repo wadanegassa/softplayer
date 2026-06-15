@@ -36,9 +36,11 @@ class HomeFavoriteCard extends StatelessWidget {
           return;
         }
         if (media.isVideo) {
+          final videoPlaylist = context.read<PlaylistProvider>().videoMedia;
           context.read<VideoPlayerProvider>().playMedia(
             media,
             context.read<PlayerProvider>(),
+            videoPlaylist,
           );
           Navigator.push(
             context,
