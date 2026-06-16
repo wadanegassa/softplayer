@@ -10,7 +10,7 @@ import 'package:simple_pip_mode/aspect_ratio.dart' as pip;
 
 enum VideoRepeatMode { none, one, all }
 
-class VideoPlayerProvider extends ChangeNotifier {
+class VideoPlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
   Player? _player;
   VideoController? _videoController;
   MediaModel? _currentMedia;
@@ -27,6 +27,10 @@ class VideoPlayerProvider extends ChangeNotifier {
   Timer? _sleepTimer;
   DateTime? _sleepTimerEndTime;
   bool _isMiniPlayer = false;
+
+  VideoPlayerProvider() {
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
@@ -298,17 +302,25 @@ class VideoPlayerProvider extends ChangeNotifier {
   void pause() {
     _player?.pause();
     _updateAutoPip();
+    if (Platform.isAndroid) {
+      SimplePip().setIsPlaying(false);
+    }
     notifyListeners();
   }
 
   void play() {
     _player?.play();
     _updateAutoPip();
+    if (Platform.isAndroid) {
+      SimplePip().setIsPlaying(true);
+    }
     notifyListeners();
   }
 
   void seekTo(Duration position) {
+    _position = position;
     _player?.seek(position);
+    notifyListeners();
   }
 
   void setVolume(double volume) {
@@ -406,7 +418,17 @@ class VideoPlayerProvider extends ChangeNotifier {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached) {
+      if (Platform.isAndroid) {
+        SimplePip().setIsPlaying(false);
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _player?.dispose();
     _cancelSubscriptions();
     super.dispose();

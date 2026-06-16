@@ -32,6 +32,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   bool _showRightIndicator = false;
   Timer? _leftIndicatorTimer;
   Timer? _rightIndicatorTimer;
+  bool _isDragging = false;
   late AnimationController _playPauseController;
 
   @override
@@ -58,6 +59,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   void _startHideTimer() {
     _hideTimer?.cancel();
     _hideTimer = Timer(const Duration(seconds: 4), () {
+      if (_isDragging) return;
       final videoProvider = context.read<VideoPlayerProvider>();
       if (mounted && videoProvider.isPlaying) {
         setState(() => _showControls = false);
@@ -219,18 +221,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               },
         child: Stack(
           children: [
-            Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.center,
-                  radius: 1.2,
-                  colors: [
-                    accent.withValues(alpha: 0.2),
-                    Colors.black,
-                  ],
-                ),
-              ),
-            ),
+            Container(color: Colors.black),
 
             Center(
               child: AspectRatio(
@@ -241,18 +232,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                   alignment: Alignment.center,
                   children: [
                     Positioned.fill(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          boxShadow: [
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.3),
-                              blurRadius: 100,
-                              spreadRadius: 20,
-                            ),
-                          ],
-                        ),
-                      ).animate(onPlay: (c) => c.repeat(reverse: true))
-                       .scale(begin: const Offset(0.98, 0.98), end: const Offset(1.02, 1.02), duration: 2000.ms),
+                      child: Container(color: Colors.black),
                     ),
                     Positioned.fill(
                       child: Selector<VideoPlayerProvider, BoxFit>(
@@ -649,7 +629,7 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
             duration > Duration.zero ? position.inMilliseconds / duration.inMilliseconds : 0.0;
 
         return GestureDetector(
-          onTapDown: (details) {
+          onTapUp: (details) {
             final double tapRatio = details.localPosition.dx / constraints.maxWidth;
             final seekDuration = Duration(
               milliseconds: (duration.inMilliseconds * tapRatio).round().clamp(0, duration.inMilliseconds),
@@ -658,12 +638,29 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
             setState(() => _showControls = true);
             _startHideTimer();
           },
+          onHorizontalDragStart: (details) {
+            _isDragging = true;
+            final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
+            final seekDuration = Duration(
+              milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
+            );
+            provider.seekTo(seekDuration);
+            setState(() => _showControls = true);
+          },
           onHorizontalDragUpdate: (details) {
             final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
             final seekDuration = Duration(
               milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
             );
             provider.seekTo(seekDuration);
+          },
+          onHorizontalDragEnd: (details) {
+            _isDragging = false;
+            _startHideTimer();
+          },
+          onHorizontalDragCancel: () {
+            _isDragging = false;
+            _startHideTimer();
           },
           child: Container(
             height: 32,
@@ -689,20 +686,30 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
                   ),
                 ),
                 Positioned(
-                  left: (ratio.clamp(0.0, 1.0) * constraints.maxWidth) - 6,
+                  left: (ratio.clamp(0.0, 1.0) * constraints.maxWidth) - 9,
                   child: Container(
-                    width: 12,
-                    height: 12,
+                    width: 18,
+                    height: 18,
                     decoration: BoxDecoration(
-                      color: accent,
+                      color: accent.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.5),
-                          blurRadius: 6,
-                          spreadRadius: 2,
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: accent.withValues(alpha: 0.6),
+                              blurRadius: 8,
+                              spreadRadius: 2,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

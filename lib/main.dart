@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:simple_pip_mode/pip_widget.dart';
+import 'package:simple_pip_mode/actions/pip_action.dart';
+import 'package:simple_pip_mode/actions/pip_actions_layout.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'services/storage_service.dart';
@@ -86,6 +88,23 @@ class SoftPlayerApp extends StatelessWidget {
             return PipWidget(
               pipChild: const PipVideoLayout(),
               child: child!,
+              pipLayout: PipActionsLayout.media,
+              onPipAction: (action) {
+                final videoProvider = context.read<VideoPlayerProvider>();
+                final playerProvider = context.read<PlayerProvider>();
+                switch (action) {
+                  case PipAction.play:
+                    videoProvider.play();
+                  case PipAction.pause:
+                    videoProvider.pause();
+                  case PipAction.previous:
+                    videoProvider.skipToPrevious(playerProvider);
+                  case PipAction.next:
+                    videoProvider.skipToNext(playerProvider);
+                  default:
+                    break;
+                }
+              },
             );
           },
         );
