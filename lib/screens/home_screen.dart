@@ -170,33 +170,45 @@ class _HomeScreenState extends State<HomeScreen> {
                               },
                             ),
                             if (_selectedIndex == 1 || _selectedIndex == 2)
-                              PopupMenuButton<SortMode>(
-                                icon: Icon(
-                                  Icons.sort_rounded,
-                                  color: colorScheme.onSurface,
-                                  size: 28,
-                                ),
-                                onSelected: (mode) =>
-                                    context.read<PlaylistProvider>().sortMode =
-                                        mode,
-                                itemBuilder: (context) => const [
-                                  PopupMenuItem(
-                                    value: SortMode.alphabetical,
-                                    child: Text('Alphabetical'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: SortMode.recent,
-                                    child: Text('Recently Added'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: SortMode.size,
-                                    child: Text('File Size'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: SortMode.duration,
-                                    child: Text('Duration'),
-                                  ),
-                                ],
+                              Builder(
+                                builder: (context) {
+                                  final currentSort = context.watch<PlaylistProvider>().sortMode;
+                                  final modeLabels = {
+                                    SortMode.alphabetical: 'Alphabetical',
+                                    SortMode.recent: 'Last Played',
+                                    SortMode.size: 'File Size',
+                                    SortMode.duration: 'Duration',
+                                  };
+                                  return PopupMenuButton<SortMode>(
+                                    icon: Icon(
+                                      Icons.sort_rounded,
+                                      color: colorScheme.onSurface,
+                                      size: 28,
+                                    ),
+                                    onSelected: (mode) =>
+                                        context.read<PlaylistProvider>().sortMode = mode,
+                                    itemBuilder: (context) =>
+                                        SortMode.values.map((mode) {
+                                      final selected = mode == currentSort;
+                                      return PopupMenuItem<SortMode>(
+                                        value: mode,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (selected)
+                                              Padding(
+                                                padding: const EdgeInsets.only(right: 12),
+                                                child: Icon(Icons.check, size: 18, color: theme.primaryColor),
+                                              )
+                                            else
+                                              const SizedBox(width: 30),
+                                            Text(modeLabels[mode]!),
+                                          ],
+                                        ),
+                                      );
+                                    }).toList(),
+                                  );
+                                },
                               ),
 
                             if (_selectedIndex != 0)
@@ -706,8 +718,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const Padding(
               padding: EdgeInsets.only(top: 8.0),
               child: Text(
-                'Ultra-Modern SoftPlayer v1.0.6',
-                style: const TextStyle(fontSize: 10, fontStyle: FontStyle.italic),
+                'Ultra-Modern SoftPlayer v1.0.7',
+                style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic),
               ),
             ),
           ],
