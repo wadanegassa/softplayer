@@ -1,0 +1,41 @@
+SoftPlayer is a beautiful, fully offline music & video player that turns your local media into a personalized, artwork-driven experience — no internet, no ads, no tracking.
+
+✦ DYNAMIC ARTWORK THEMES
+Colors shift in real-time from your album art & video thumbnails. Every song paints the UI with its own palette — ambient gradients, accent highlights, and fluid glassmorphic surfaces that breathe with the music.
+
+✦ PREMIUM AUDIO PLAYBACK
+• MP3, M4A, FLAC, WAV, OGG — play everything locally
+• 10-band equalizer with presets & custom curves
+• Background playback with lock-screen controls & notification
+• Sleep timer, playback speed (0.5×–2×), shuffle & repeat modes
+• Gapless-ready engine, haptic feedback on every control
+
+✦ GESTURE-FIRST VIDEO PLAYER
+• Swipe right for volume, left for brightness
+• Double-tap sides to skip ±10s
+• Pinch-to-zoom, aspect-ratio fill/fit/crop
+• Picture-in-Picture floating window (Android)
+• Screen lock prevents accidental taps
+
+✦ SMART LIBRARY & PLAYLISTS
+• Instant auto-scan on launch
+• Audio / Video / Favorites / Playlists / Folders / Recent tabs
+• Batch select → add to playlist, favorite, share, or delete
+• Search across all media instantly
+• Play counts, last-played, recently added tracking
+
+✦ CUSTOMIZATION
+• 7 accent colors + artwork-driven auto-theme
+• Light / Dark / System mode
+• Grid or list view per tab
+• Rotating artwork with beat-sync visualizer on Now Playing
+
+✦ PRIVACY BY DESIGN
+Zero telemetry. Zero network calls. All parsing, thumbnails, EQ, and preferences run 100% on-device in a local encrypted sandbox (Hive). Your media never leaves your phone.
+
+PERMISSIONS
+• Media access — read your local audio/video & embedded artwork
+• Foreground service — background playback notification (Android 13+)
+• Wake lock — prevents audio stutter when screen sleeps
+
+SoftPlayer. Your media, your aesthetic, your rules.

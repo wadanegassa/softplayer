@@ -1,0 +1,18 @@
+=== SHORT DESCRIPTION (max 80 chars) ===
+
+Option 1 (68 chars):
+Offline music & video player with artwork-driven dynamic themes. No ads.
+
+Option 2 (76 chars):
+Beautiful offline player — dynamic themes from your art. Audio, video, EQ, PiP. No ads.
+
+Option 3 (71 chars):
+Your media, your colors. Offline audio/video player with dynamic artwork themes.
+
+=== FEATURE BULLETS (for "What's new" / promo) ===
+• Dynamic UI themed from every album cover & video thumb
+• 10-band EQ, sleep timer, speed, shuffle, repeat
+• Gesture video controls: swipe volume/brightness, double-tap seek
+• PiP floating window + background audio with lock-screen controls
+• Smart library: playlists, favorites, folders, search, batch actions
+• 100% offline • No ads • No tracking • Encrypted local storage
