@@ -147,7 +147,7 @@ class _AudioLibraryScreenState extends State<AudioLibraryScreen>
                         width: 48,
                         height: 48,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Icon(Icons.album_rounded, color: primary.withValues(alpha: 0.4)),
+                        errorBuilder: (_, _, _) => Icon(Icons.album_rounded, color: primary.withValues(alpha: 0.4)),
                       )
                     : Icon(Icons.album_rounded, color: primary.withValues(alpha: 0.4)),
               ),

@@ -48,7 +48,7 @@ class AboutScreen extends StatelessWidget {
                   child: Image.asset(
                     'assets/app_icon.png',
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Icon(
+                    errorBuilder: (_, _, _) => Icon(
                       Icons.play_circle_fill_rounded,
                       color: primary,
                       size: 60,

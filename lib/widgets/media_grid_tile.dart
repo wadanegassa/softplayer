@@ -479,7 +479,7 @@ class MediaGridTile extends StatelessWidget {
           fit: BoxFit.cover,
           gaplessPlayback: true,
           filterQuality: FilterQuality.low,
-          errorBuilder: (_, __, ___) => _buildPlaceholder(context, theme),
+          errorBuilder: (_, _, _) => _buildPlaceholder(context, theme),
         );
       }
       return Image.file(
@@ -488,7 +488,7 @@ class MediaGridTile extends StatelessWidget {
         cacheWidth: 300,
         gaplessPlayback: true,
         filterQuality: FilterQuality.low,
-        errorBuilder: (_, __, ___) => _buildPlaceholder(context, theme),
+        errorBuilder: (_, _, _) => _buildPlaceholder(context, theme),
       );
     }
     return _buildPlaceholder(context, theme);
