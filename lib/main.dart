@@ -87,7 +87,6 @@ class SoftPlayerApp extends StatelessWidget {
           builder: (context, child) {
             return PipWidget(
               pipChild: const PipVideoLayout(),
-              child: child!,
               pipLayout: PipActionsLayout.media,
               onPipAction: (action) {
                 final videoProvider = context.read<VideoPlayerProvider>();
@@ -105,6 +104,7 @@ class SoftPlayerApp extends StatelessWidget {
                     break;
                 }
               },
+              child: child!,
             );
           },
         );
