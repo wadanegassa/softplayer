@@ -256,7 +256,7 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
     final double ratio =
         duration > Duration.zero ? position.inMilliseconds / duration.inMilliseconds : 0.0;
 
-    return Container(
+    return SizedBox(
       height: 3,
       child: FractionallySizedBox(
         widthFactor: ratio.clamp(0.0, 1.0),

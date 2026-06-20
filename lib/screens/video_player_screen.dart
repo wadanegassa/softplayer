@@ -396,6 +396,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                             color: videoProvider.isLocked ? accent : Colors.white,
                             onPressed: () {
                               videoProvider.toggleLock();
+                              setState(() {
+                                _showControls = !videoProvider.isLocked;
+                              });
                               if (!videoProvider.isLocked) _startHideTimer();
                             },
                           ),
@@ -629,6 +632,7 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
             duration > Duration.zero ? position.inMilliseconds / duration.inMilliseconds : 0.0;
 
         return GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTapUp: (details) {
             final double tapRatio = details.localPosition.dx / constraints.maxWidth;
             final seekDuration = Duration(
@@ -662,8 +666,32 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
             _isDragging = false;
             _startHideTimer();
           },
+          onVerticalDragStart: (details) {
+            _isDragging = true;
+            final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
+            final seekDuration = Duration(
+              milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
+            );
+            provider.seekTo(seekDuration);
+            setState(() => _showControls = true);
+          },
+          onVerticalDragUpdate: (details) {
+            final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
+            final seekDuration = Duration(
+              milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
+            );
+            provider.seekTo(seekDuration);
+          },
+          onVerticalDragEnd: (details) {
+            _isDragging = false;
+            _startHideTimer();
+          },
+          onVerticalDragCancel: () {
+            _isDragging = false;
+            _startHideTimer();
+          },
           child: Container(
-            height: 32,
+            height: 40,
             alignment: Alignment.center,
             child: Stack(
               alignment: Alignment.centerLeft,
@@ -686,30 +714,13 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
                   ),
                 ),
                 Positioned(
-                  left: (ratio.clamp(0.0, 1.0) * constraints.maxWidth) - 9,
+                  left: (ratio.clamp(0.0, 1.0) * constraints.maxWidth) - 6,
                   child: Container(
-                    width: 18,
-                    height: 18,
+                    width: 12,
+                    height: 12,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.2),
+                      color: accent,
                       shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: accent,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.6),
-                              blurRadius: 8,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ),
                 ),
