@@ -465,7 +465,7 @@ class _RotatingArtworkState extends State<_RotatingArtwork>
           fit: BoxFit.cover,
           width: size,
           height: size,
-          errorBuilder: (_, __, ___) => _buildFallbackIcon(size, fallbackColor),
+          errorBuilder: (_, _, _) => _buildFallbackIcon(size, fallbackColor),
         );
       }
       return Image.file(
@@ -475,7 +475,7 @@ class _RotatingArtworkState extends State<_RotatingArtwork>
         height: size,
         cacheWidth: 800,
         cacheHeight: 800,
-        errorBuilder: (_, __, ___) => _buildFallbackIcon(size, fallbackColor),
+        errorBuilder: (_, _, _) => _buildFallbackIcon(size, fallbackColor),
       );
     }
 
@@ -487,11 +487,6 @@ class _RotatingArtworkState extends State<_RotatingArtwork>
       width: size,
       height: size,
       color: color.withValues(alpha: 0.15),
-      child: Icon(
-        Icons.music_note_rounded,
-        size: size * 0.4,
-        color: color,
-      ),
     );
   }
 }
