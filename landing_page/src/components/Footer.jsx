@@ -16,8 +16,7 @@ export default function Footer() {
         <div className="footer-right">
           <div className="footer-links-col">
             <h4>Application</h4>
-            <a href="https://github.com/wadanegassa/softplayer/releases" id="footer-link-downloads" target="_blank" rel="noopener noreferrer">Downloads</a>
-            <a href="https://github.com/wadanegassa/softplayer" id="footer-link-github" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+            <a href="https://play.google.com/store/apps/details?id=com.wadanegassa.softplayer" id="footer-link-downloads" target="_blank" rel="noopener noreferrer">Google Play</a>
           </div>
           <div className="footer-links-col">
             <h4>Legal</h4>

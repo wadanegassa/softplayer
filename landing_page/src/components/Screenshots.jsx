@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 const shots = [
   { src: '/audioplayer.png', label: 'Now Playing', desc: 'Dynamic beat visualizer + rotating artwork' },
   { src: '/audio.png',       label: 'Audio Library', desc: 'Smart library with folder grouping' },
-  { src: '/music.png',       label: 'Music Browser', desc: 'Clean list view with album art' },
   { src: '/dark.png',        label: 'Dark Theme', desc: 'Deep dark OLED-friendly palette' },
   { src: '/light.png',       label: 'Light Theme', desc: 'Warm cream light mode' },
 ];
@@ -26,7 +25,7 @@ export default function Screenshots() {
           {/* Big preview */}
           <div className="screenshot-preview">
             <div className="preview-glow"></div>
-            <div className="preview-frame">
+            <div className="preview-frame phone-frame-container">
               <img
                 key={active}
                 src={shots[active].src}
