@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -279,7 +281,7 @@ class HomePlaylistCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     context.select<PlaylistProvider, String>((p) {
       final list = p
-          .getPlaylistMedia(playlistName)
+          .getPlaylistMedia(playlistName, audio: isAudio)
           .where((m) => m.isVideo == !isAudio)
           .toList();
       var ms = 0;
@@ -292,7 +294,8 @@ class HomePlaylistCard extends StatelessWidget {
       return b.toString();
     });
     final playlistProvider = context.read<PlaylistProvider>();
-    final mediaList = playlistProvider.getPlaylistMedia(playlistName);
+    final mediaList =
+        playlistProvider.getPlaylistMedia(playlistName, audio: isAudio);
     final validMedia = mediaList.where((m) => m.isVideo == !isAudio).toList();
     final realTrackCount = validMedia.length;
 
@@ -530,19 +533,44 @@ class HomePlaylistCard extends StatelessWidget {
               videoPath: media.path,
               artPath: media.artPath,
             )
-          : (int.tryParse(media.id) != null
-              ? QueryArtworkWidget(
-                  id: int.parse(media.id),
-                  type: ArtworkType.AUDIO,
-                  artworkWidth: 200,
-                  artworkHeight: 200,
-                  artworkFit: BoxFit.cover,
-                  artworkBorder: BorderRadius.circular(12),
-                  nullArtworkWidget: _buildPlaceholder(isAudio),
-                  keepOldArtwork: true,
-                )
-              : _buildPlaceholder(isAudio)),
+          : _buildAudioCover(media, isAudio),
     );
+  }
+
+  Widget _buildAudioCover(MediaModel media, bool isAudio) {
+    final id = int.tryParse(media.id);
+    if (id != null) {
+      return QueryArtworkWidget(
+        id: id,
+        type: ArtworkType.AUDIO,
+        artworkWidth: 200,
+        artworkHeight: 200,
+        artworkFit: BoxFit.cover,
+        artworkBorder: BorderRadius.zero,
+        nullArtworkWidget: _fileOrPlaceholder(media, isAudio),
+        keepOldArtwork: true,
+      );
+    }
+    return _fileOrPlaceholder(media, isAudio);
+  }
+
+  Widget _fileOrPlaceholder(MediaModel media, bool isAudio) {
+    final path = media.artPath;
+    if (path != null && path.isNotEmpty) {
+      if (path.startsWith('http://') || path.startsWith('https://')) {
+        return Image.network(
+          path,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _buildPlaceholder(isAudio),
+        );
+      }
+      return Image.file(
+        File(path),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _buildPlaceholder(isAudio),
+      );
+    }
+    return _buildPlaceholder(isAudio);
   }
 
   Widget _buildPlaceholder(bool isAudio) {
