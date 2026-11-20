@@ -10,7 +10,34 @@ import 'package:flutter/foundation.dart';
 import '../models/media_model.dart';
 import '../services/storage_service.dart';
 
-enum SortMode { alphabetical, recent, size, duration }
+enum SortMode { dateAdded, alphabetical, recent, size, duration }
+
+/// Resolve when a file was added/downloaded. Prefer existing value, then
+/// MediaStore / photo create time, then filesystem mtime, then now.
+int _resolveDateAddedMs({
+  required Map<String, dynamic>? existing,
+  required String path,
+  int? hintMs,
+}) {
+  final existingMs = existing?['dateAdded'];
+  if (existingMs is int && existingMs > 0) return existingMs;
+
+  if (hintMs != null && hintMs > 0) {
+    // MediaStore often uses seconds; normalize to ms.
+    return hintMs < 100000000000 ? hintMs * 1000 : hintMs;
+  }
+
+  try {
+    if (path.isNotEmpty) {
+      final file = File(path);
+      if (file.existsSync()) {
+        return file.lastModifiedSync().millisecondsSinceEpoch;
+      }
+    }
+  } catch (_) {}
+
+  return DateTime.now().millisecondsSinceEpoch;
+}
 
 // Background processor for audio media - Returns Maps for safe Isolate transfer
 List<Map<String, dynamic>> _processAudioBatch(Map<String, dynamic> args) {
@@ -36,6 +63,15 @@ List<Map<String, dynamic>> _processAudioBatch(Map<String, dynamic> args) {
       }
     } catch (_) {}
 
+    final rawDate = songMap['date_added'] ??
+        songMap['_date_added'] ??
+        songMap['DATE_ADDED'] ??
+        songMap['date_modified'] ??
+        songMap['_date_modified'];
+    final hint = rawDate is int
+        ? rawDate
+        : (rawDate != null ? int.tryParse('$rawDate') : null);
+
     return {
       'id': id,
       'title': songMap['title'] ?? 'Unknown',
@@ -47,8 +83,16 @@ List<Map<String, dynamic>> _processAudioBatch(Map<String, dynamic> args) {
       'isVideo': false,
       'isFavorite': existing?['isFavorite'] ?? false,
       'playCount': existing?['playCount'] ?? 0,
+      'lastPlayed': existing?['lastPlayed'] != null
+          ? DateTime.parse(existing!['lastPlayed']).millisecondsSinceEpoch
+          : null,
       'folder': folderName,
       'size': songMap['_size'] ?? songMap['size'] ?? 0,
+      'dateAdded': _resolveDateAddedMs(
+        existing: existing,
+        path: path,
+        hintMs: hint,
+      ),
     };
   }).toList();
 }
@@ -69,6 +113,10 @@ List<Map<String, dynamic>> _processVideoBatch(Map<String, dynamic> args) {
       artPath = thumbFile.path;
     }
 
+    final hint = videoMap['dateAddedMs'] is int
+        ? videoMap['dateAddedMs'] as int
+        : null;
+
     return {
       'id': id,
       'title': videoMap['title'] ?? 'Unknown Video',
@@ -80,9 +128,18 @@ List<Map<String, dynamic>> _processVideoBatch(Map<String, dynamic> args) {
       'isVideo': true,
       'isFavorite': existing?['isFavorite'] ?? false,
       'playCount': existing?['playCount'] ?? 0,
-      'lastPlayed': existing?['lastPlayed'] != null ? DateTime.parse(existing!['lastPlayed']).millisecondsSinceEpoch : null,
+      'lastPlayed': existing?['lastPlayed'] != null
+          ? (existing!['lastPlayed'] is int
+              ? existing['lastPlayed']
+              : DateTime.parse(existing['lastPlayed']).millisecondsSinceEpoch)
+          : null,
       'folder': videoMap['folder'] ?? 'Unknown',
       'size': videoMap['size'] ?? 0,
+      'dateAdded': _resolveDateAddedMs(
+        existing: existing,
+        path: path,
+        hintMs: hint,
+      ),
     };
   }).toList();
 }
@@ -107,12 +164,18 @@ List<Map<String, String>> _findMediaFiles(Map<String, dynamic> args) {
           final ext = filePath.split('.').last.toLowerCase();
           
           if (audioExtensions.contains(ext) || videoExtensions.contains(ext)) {
+            String modifiedMs = '0';
+            try {
+              modifiedMs =
+                  entity.lastModifiedSync().millisecondsSinceEpoch.toString();
+            } catch (_) {}
             results.add({
               'path': filePath,
               'ext': ext,
               'name': filePath.split('/').last,
               'folder': entity.parent.path.split('/').last,
               'size': entity.lengthSync().toString(),
+              'modifiedMs': modifiedMs,
             });
           }
         }
@@ -187,16 +250,24 @@ class PlaylistProvider with ChangeNotifier {
   List<String> get audioArtistNames => _audioArtistNames;
 
   bool get isScanning => _isScanning;
-  SortMode _sortMode = SortMode.alphabetical;
+  SortMode _sortMode = SortMode.dateAdded;
 
   SortMode get sortMode => _sortMode;
   set sortMode(SortMode mode) {
     if (_sortMode == mode) return;
     _sortMode = mode;
+    storageService.setSortMode(mode.name);
     _updateFilteredLists();
   }
 
   PlaylistProvider({required this.storageService}) {
+    final saved = storageService.getSortMode();
+    if (saved != null) {
+      _sortMode = SortMode.values.firstWhere(
+        (m) => m.name == saved,
+        orElse: () => SortMode.dateAdded,
+      );
+    }
     _loadFromStorage();
   }
 
@@ -207,7 +278,21 @@ class PlaylistProvider with ChangeNotifier {
     // Create a copy to sort
     List<MediaModel> sortedMedia = List.from(_allMedia);
     
-    if (_sortMode == SortMode.alphabetical) {
+    if (_sortMode == SortMode.dateAdded) {
+      // Newest downloads / newly indexed files first.
+      sortedMedia.sort((a, b) {
+        final aDate = a.dateAdded;
+        final bDate = b.dateAdded;
+        if (aDate == null && bDate == null) {
+          return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        }
+        if (aDate == null) return 1;
+        if (bDate == null) return -1;
+        final cmp = bDate.compareTo(aDate);
+        if (cmp != 0) return cmp;
+        return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      });
+    } else if (_sortMode == SortMode.alphabetical) {
       sortedMedia.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     } else if (_sortMode == SortMode.recent) {
       // Sort by lastPlayed if available, otherwise stay as is (already reversed sometimes)
@@ -308,8 +393,32 @@ class PlaylistProvider with ChangeNotifier {
     
     // Validate that files still exist on disk immediately after loading
     await _validateMediaExistence();
+    await _backfillDateAdded();
     
     await _updateFilteredLists();
+  }
+
+  /// Fill missing dateAdded from filesystem mtime so "Last Added" works
+  /// for libraries scanned before this field existed.
+  Future<void> _backfillDateAdded() async {
+    var changed = false;
+    for (var i = 0; i < _allMedia.length; i++) {
+      final media = _allMedia[i];
+      if (media.dateAdded != null) continue;
+      DateTime? added;
+      try {
+        final file = File(media.path);
+        if (await file.exists()) {
+          added = await file.lastModified();
+        }
+      } catch (_) {}
+      added ??= DateTime.fromMillisecondsSinceEpoch(0);
+      _allMedia[i] = media.copyWith(dateAdded: added);
+      changed = true;
+    }
+    if (changed) {
+      await storageService.saveAllMedia(_allMedia);
+    }
   }
 
   /// Removes media items from library and playlists if their files no longer exist on disk.
@@ -358,6 +467,45 @@ class PlaylistProvider with ChangeNotifier {
     }
   }
 
+  /// Returns true if media access is available. Prompts only when still denied.
+  Future<bool> _ensureMediaPermissions() async {
+    if (Platform.isAndroid) {
+      final sdkInt = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+      if (sdkInt >= 33) {
+        final audio = await Permission.audio.status;
+        final videos = await Permission.videos.status;
+        final photos = await Permission.photos.status;
+        if (audio.isGranted || videos.isGranted || photos.isGranted) {
+          return true;
+        }
+        if (audio.isPermanentlyDenied &&
+            videos.isPermanentlyDenied &&
+            photos.isPermanentlyDenied) {
+          return false;
+        }
+        final statuses = await [
+          Permission.audio,
+          Permission.videos,
+          Permission.photos,
+        ].request();
+        return statuses[Permission.audio]?.isGranted == true ||
+            statuses[Permission.videos]?.isGranted == true ||
+            statuses[Permission.photos]?.isGranted == true;
+      }
+
+      final storage = await Permission.storage.status;
+      if (storage.isGranted) return true;
+      if (storage.isPermanentlyDenied) return false;
+      return (await Permission.storage.request()).isGranted;
+    }
+
+    final photos = await Permission.photos.status;
+    if (photos.isGranted || photos.isLimited) return true;
+    if (photos.isPermanentlyDenied) return false;
+    final result = await Permission.photos.request();
+    return result.isGranted || result.isLimited;
+  }
+
   Future<void> scanMedia() async {
     if (_isScanning) return;
     _isScanning = true;
@@ -365,37 +513,9 @@ class PlaylistProvider with ChangeNotifier {
     debugPrint("Starting media scan...");
 
     try {
-      // 1. Permission Handling using permission_handler & device_info_plus
-      debugPrint("Checking and requesting permissions...");
-
-      bool permissionsGranted = false;
-      if (Platform.isAndroid) {
-        final androidInfo = await DeviceInfoPlugin().androidInfo;
-        final sdkInt = androidInfo.version.sdkInt;
-        debugPrint("Android SDK Int: $sdkInt");
-
-        if (sdkInt >= 33) {
-          // Android 13+ (API 33+) - request granular media permissions
-          final statuses = await [
-            Permission.audio,
-            Permission.videos,
-            Permission.photos,
-          ].request();
-          
-          permissionsGranted = statuses[Permission.audio]?.isGranted == true ||
-              statuses[Permission.videos]?.isGranted == true ||
-              statuses[Permission.photos]?.isGranted == true;
-        } else {
-          // Android 12 and below (API < 33) - request standard storage permission
-          final status = await Permission.storage.request();
-          permissionsGranted = status.isGranted;
-        }
-      } else {
-        // iOS or other platforms
-        final status = await Permission.photos.request();
-        permissionsGranted = status.isGranted;
-      }
-
+      // 1. Permissions — only prompt if not already granted (never nag every scan).
+      debugPrint("Checking media permissions...");
+      final permissionsGranted = await _ensureMediaPermissions();
       debugPrint("Permissions check complete. Granted: $permissionsGranted");
 
       // 2. Audio Query (on_audio_query)
@@ -423,6 +543,7 @@ class PlaylistProvider with ChangeNotifier {
               'isFavorite': m.isFavorite,
               'playCount': m.playCount,
               'lastPlayed': m.lastPlayed?.toIso8601String(),
+              'dateAdded': m.dateAdded?.millisecondsSinceEpoch,
             }
         };
 
@@ -445,9 +566,14 @@ class PlaylistProvider with ChangeNotifier {
 
       // 3. Video Query (photo_manager)
       try {
-        debugPrint("Requesting photo_manager permissions...");
-        final PermissionState ps = await PhotoManager.requestPermissionExtend();
-        
+        debugPrint("Checking photo_manager permissions...");
+        var ps = await PhotoManager.getPermissionState(
+          requestOption: const PermissionRequestOption(),
+        );
+        if (!ps.hasAccess) {
+          ps = await PhotoManager.requestPermissionExtend();
+        }
+
         if (ps.isAuth || ps == PermissionState.limited) {
           final filterOption = FilterOptionGroup(
             orders: [
@@ -499,6 +625,7 @@ class PlaylistProvider with ChangeNotifier {
                     'durationMs': video.duration * 1000,
                     'folder': folderName,
                     'size': await file.length(),
+                    'dateAddedMs': video.createDateTime.millisecondsSinceEpoch,
                   });
                 }
               }
@@ -609,8 +736,9 @@ class PlaylistProvider with ChangeNotifier {
     await _loadFromStorage();
   }
 
-  List<MediaModel> getPlaylistMedia(String name) =>
-      storageService.getPlaylistMedia(name);
+  List<MediaModel> getPlaylistMedia(String name, {bool audio = true}) {
+    return storageService.getPlaylistMedia(name);
+  }
 
   Duration getTotalDuration(String playlistName) {
     final media = getPlaylistMedia(playlistName);
@@ -720,6 +848,7 @@ class PlaylistProvider with ChangeNotifier {
         }
       }
 
+      final modifiedMs = int.tryParse(fileInfo['modifiedMs'] ?? '0') ?? 0;
       _allMedia.add(MediaModel(
         id: id,
         title: fileInfo['name']!,
@@ -734,6 +863,10 @@ class PlaylistProvider with ChangeNotifier {
         lastPlayed: existing?.lastPlayed,
         folder: fileInfo['folder'],
         size: int.tryParse(fileInfo['size'] ?? '0') ?? 0,
+        dateAdded: existing?.dateAdded ??
+            (modifiedMs > 0
+                ? DateTime.fromMillisecondsSinceEpoch(modifiedMs)
+                : DateTime.now()),
       ));
     }
   }
