@@ -111,7 +111,12 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   String _toFilePath(String id) {
-    if (id.startsWith('file://')) return id;
+    if (id.startsWith('file://') ||
+        id.startsWith('content://') ||
+        id.startsWith('http://') ||
+        id.startsWith('https://')) {
+      return id;
+    }
     return 'file://$id';
   }
 
@@ -139,6 +144,48 @@ class SoftAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     if (!_player.state.playing) {
       await _player.play();
+    }
+  }
+
+  Future<void> moveQueueItem(int oldIndex, int newIndex) async {
+    if (oldIndex < 0 ||
+        oldIndex >= _playlistItems.length ||
+        newIndex < 0 ||
+        newIndex >= _playlistItems.length ||
+        oldIndex == newIndex) {
+      return;
+    }
+    final item = _playlistItems.removeAt(oldIndex);
+    _playlistItems.insert(newIndex, item);
+    final q = List<MediaItem>.from(queue.value);
+    final moved = q.removeAt(oldIndex);
+    q.insert(newIndex, moved);
+    queue.add(q);
+    try {
+      await _player.move(oldIndex, newIndex);
+    } catch (e) {
+      debugPrint('moveQueueItem error: $e');
+      // Fallback: rebuild playlist at current position
+      final currentIndex = _player.state.playlist.index;
+      final medias = _playlistItems.map((m) => Media(_toFilePath(m.id))).toList();
+      final pos = _player.state.position;
+      final wasPlaying = _player.state.playing;
+      await _player.open(Playlist(medias, index: currentIndex.clamp(0, medias.length - 1)), play: false);
+      await _player.seek(pos);
+      if (wasPlaying) await _player.play();
+    }
+    _broadcastState();
+  }
+
+  Future<void> setGapless(bool enabled) async {
+    try {
+      final native = _player.platform;
+      await (native as dynamic).setProperty(
+        'gapless-audio',
+        enabled ? 'yes' : 'no',
+      );
+    } catch (e) {
+      debugPrint('setGapless error: $e');
     }
   }
 
