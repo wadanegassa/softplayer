@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:provider/provider.dart';
 import '../providers/video_player_provider.dart';
@@ -6,6 +9,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:get_thumbnail_video/index.dart';
+import 'package:get_thumbnail_video/video_thumbnail.dart';
 import '../providers/player_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../models/media_model.dart';
@@ -33,6 +38,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Timer? _leftIndicatorTimer;
   Timer? _rightIndicatorTimer;
   bool _isDragging = false;
+  Duration _scrubPreviewTime = Duration.zero;
+  Uint8List? _scrubThumb;
+  Timer? _scrubThumbTimer;
   late AnimationController _playPauseController;
 
   @override
@@ -78,6 +86,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _hudTimer?.cancel();
     _leftIndicatorTimer?.cancel();
     _rightIndicatorTimer?.cancel();
+    _scrubThumbTimer?.cancel();
     _playPauseController.dispose();
     SystemChrome.setPreferredOrientations([]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -244,6 +253,52 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               width: videoProvider.videoSize.width > 0 ? videoProvider.videoSize.width : 1920,
                               height: videoProvider.videoSize.height > 0 ? videoProvider.videoSize.height : 1080,
                               child: Video(controller: videoController, controls: null),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    // On-screen subtitles
+                    Positioned(
+                      left: 24,
+                      right: 24,
+                      bottom: 28,
+                      child: Selector<VideoPlayerProvider, List<String>>(
+                        selector: (_, p) => p.subtitleText,
+                        builder: (context, lines, _) {
+                          if (lines.isEmpty) return const SizedBox.shrink();
+                          return IgnorePointer(
+                            child: AnimatedOpacity(
+                              opacity: _showControls ? 0.35 : 1,
+                              duration: const Duration(milliseconds: 200),
+                              child: Column(
+                                children: lines
+                                    .where((l) => l.trim().isNotEmpty)
+                                    .map(
+                                      (line) => Container(
+                                        margin: const EdgeInsets.only(bottom: 4),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(alpha: 0.55),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          line,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.25,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
                             ),
                           );
                         },
@@ -506,56 +561,126 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              Selector<VideoPlayerProvider, bool>(
-                                selector: (_, p) => p.shuffleMode,
-                                builder: (context, shuffleMode, _) => _buildFeatureIcon(
-                                  icon: Icons.shuffle_rounded,
-                                  isActive: shuffleMode,
-                                  onPressed: videoProvider.toggleShuffle,
+                          const SizedBox(height: 12),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              return FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minWidth: constraints.maxWidth,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceEvenly,
+                                    children: [
+                                      Selector<VideoPlayerProvider, bool>(
+                                        selector: (_, p) => p.shuffleMode,
+                                        builder: (context, shuffleMode, _) =>
+                                            _buildFeatureIcon(
+                                          icon: Icons.shuffle_rounded,
+                                          isActive: shuffleMode,
+                                          onPressed:
+                                              videoProvider.toggleShuffle,
+                                        ),
+                                      ),
+                                      Selector<VideoPlayerProvider,
+                                          VideoRepeatMode>(
+                                        selector: (_, p) => p.repeatMode,
+                                        builder: (context, repeatMode, _) =>
+                                            _buildFeatureIcon(
+                                          icon: repeatMode ==
+                                                  VideoRepeatMode.one
+                                              ? Icons.repeat_one_rounded
+                                              : Icons.repeat_rounded,
+                                          isActive: repeatMode !=
+                                              VideoRepeatMode.none,
+                                          onPressed:
+                                              videoProvider.toggleRepeat,
+                                          badge: repeatMode ==
+                                                  VideoRepeatMode.one
+                                              ? '1'
+                                              : null,
+                                        ),
+                                      ),
+                                      Selector<VideoPlayerProvider, double>(
+                                        selector: (_, p) => p.speed,
+                                        builder: (context, speed, _) =>
+                                            _buildFeatureIcon(
+                                          icon: Icons.speed,
+                                          isActive: speed != 1.0,
+                                          onPressed: () =>
+                                              _showSpeedDialog(context),
+                                          badge: speed != 1.0
+                                              ? '${speed}x'
+                                              : null,
+                                        ),
+                                      ),
+                                      Selector<VideoPlayerProvider, int?>(
+                                        selector: (_, p) =>
+                                            p.sleepTimerMinutes,
+                                        builder:
+                                            (context, sleepTimerMinutes, _) =>
+                                                _buildFeatureIcon(
+                                          icon: Icons.timer_outlined,
+                                          isActive:
+                                              sleepTimerMinutes != null,
+                                          onPressed: () =>
+                                              _showSleepTimerDialog(
+                                                  context),
+                                        ),
+                                      ),
+                                      Selector<VideoPlayerProvider, BoxFit>(
+                                        selector: (_, p) => p.aspectRatio,
+                                        builder: (context, fit, _) =>
+                                            _buildFeatureIcon(
+                                          icon: Icons.aspect_ratio_rounded,
+                                          isActive: fit != BoxFit.contain,
+                                          onPressed: () =>
+                                              _showAspectRatioSheet(
+                                                  context),
+                                        ),
+                                      ),
+                                      _buildFeatureIcon(
+                                        icon: Icons.closed_caption_rounded,
+                                        isActive: false,
+                                        onPressed: () =>
+                                            _showSubtitleSheet(context),
+                                      ),
+                                      _buildFeatureIcon(
+                                        icon: Icons
+                                            .picture_in_picture_alt_rounded,
+                                        isActive: false,
+                                        onPressed: () async {
+                                          HapticFeedback.mediumImpact();
+                                          final entered =
+                                              await videoProvider
+                                                  .enterSystemPip(
+                                                      force: true);
+                                          if (!context.mounted) return;
+                                          videoProvider
+                                              .toggleMiniPlayer(true);
+                                          Navigator.pop(context);
+                                          if (!entered &&
+                                              context.mounted) {
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Picture-in-Picture unavailable on this device',
+                                                ),
+                                                duration:
+                                                    Duration(seconds: 2),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              Selector<VideoPlayerProvider, VideoRepeatMode>(
-                                selector: (_, p) => p.repeatMode,
-                                builder: (context, repeatMode, _) => _buildFeatureIcon(
-                                  icon: repeatMode == VideoRepeatMode.one
-                                      ? Icons.repeat_one_rounded
-                                      : Icons.repeat_rounded,
-                                  isActive: repeatMode != VideoRepeatMode.none,
-                                  onPressed: videoProvider.toggleRepeat,
-                                  badge: repeatMode == VideoRepeatMode.one ? '1' : null,
-                                ),
-                              ),
-                              Selector<VideoPlayerProvider, double>(
-                                selector: (_, p) => p.speed,
-                                builder: (context, speed, _) => _buildFeatureIcon(
-                                  icon: Icons.speed,
-                                  isActive: speed != 1.0,
-                                  onPressed: () => _showSpeedDialog(context),
-                                  badge: speed != 1.0 ? "${speed}x" : null,
-                                ),
-                              ),
-                              Selector<VideoPlayerProvider, int?>(
-                                selector: (_, p) => p.sleepTimerMinutes,
-                                builder: (context, sleepTimerMinutes, _) => _buildFeatureIcon(
-                                  icon: Icons.timer_outlined,
-                                  isActive: sleepTimerMinutes != null,
-                                  onPressed: () => _showSleepTimerDialog(context),
-                                ),
-                              ),
-                              _buildFeatureIcon(
-                                icon: Icons.picture_in_picture_alt_rounded,
-                                isActive: false,
-                                onPressed: () {
-                                  HapticFeedback.mediumImpact();
-                                  videoProvider.toggleMiniPlayer(true);
-                                  Navigator.pop(context);
-                                },
-                              ),
-                            ],
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -623,7 +748,28 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   );
 }
 
-Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
+void _updateScrubPreview(VideoPlayerProvider provider, Duration seekDuration) {
+    _scrubPreviewTime = seekDuration;
+    _scrubThumbTimer?.cancel();
+    final media = provider.currentMedia;
+    if (media == null) return;
+    _scrubThumbTimer = Timer(const Duration(milliseconds: 120), () async {
+      try {
+        final bytes = await VideoThumbnail.thumbnailData(
+          video: media.path,
+          imageFormat: ImageFormat.JPEG,
+          timeMs: seekDuration.inMilliseconds,
+          maxWidth: 220,
+          quality: 60,
+        );
+        if (mounted && _isDragging) {
+          setState(() => _scrubThumb = bytes);
+        }
+      } catch (_) {}
+    });
+  }
+
+  Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final duration = provider.duration;
@@ -631,66 +777,106 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
         final double ratio =
             duration > Duration.zero ? position.inMilliseconds / duration.inMilliseconds : 0.0;
 
+        void seekFromDx(double dx) {
+          final dragRatio = (dx / constraints.maxWidth).clamp(0.0, 1.0);
+          final seekDuration = Duration(
+            milliseconds: (duration.inMilliseconds * dragRatio)
+                .round()
+                .clamp(0, duration.inMilliseconds),
+          );
+          provider.seekTo(seekDuration);
+          _updateScrubPreview(provider, seekDuration);
+        }
+
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapUp: (details) {
-            final double tapRatio = details.localPosition.dx / constraints.maxWidth;
-            final seekDuration = Duration(
-              milliseconds: (duration.inMilliseconds * tapRatio).round().clamp(0, duration.inMilliseconds),
-            );
-            provider.seekTo(seekDuration);
+            seekFromDx(details.localPosition.dx);
             setState(() => _showControls = true);
             _startHideTimer();
           },
           onHorizontalDragStart: (details) {
             _isDragging = true;
-            final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
-            final seekDuration = Duration(
-              milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
-            );
-            provider.seekTo(seekDuration);
+            seekFromDx(details.localPosition.dx);
             setState(() => _showControls = true);
           },
           onHorizontalDragUpdate: (details) {
-            final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
-            final seekDuration = Duration(
-              milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
-            );
-            provider.seekTo(seekDuration);
+            seekFromDx(details.localPosition.dx);
+            setState(() {});
           },
           onHorizontalDragEnd: (details) {
             _isDragging = false;
+            _scrubThumb = null;
+            setState(() {});
             _startHideTimer();
           },
           onHorizontalDragCancel: () {
             _isDragging = false;
+            _scrubThumb = null;
+            setState(() {});
             _startHideTimer();
           },
           onVerticalDragStart: (details) {
             _isDragging = true;
-            final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
-            final seekDuration = Duration(
-              milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
-            );
-            provider.seekTo(seekDuration);
+            seekFromDx(details.localPosition.dx);
             setState(() => _showControls = true);
           },
           onVerticalDragUpdate: (details) {
-            final double dragRatio = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
-            final seekDuration = Duration(
-              milliseconds: (duration.inMilliseconds * dragRatio).round().clamp(0, duration.inMilliseconds),
-            );
-            provider.seekTo(seekDuration);
+            seekFromDx(details.localPosition.dx);
+            setState(() {});
           },
           onVerticalDragEnd: (details) {
             _isDragging = false;
+            _scrubThumb = null;
+            setState(() {});
             _startHideTimer();
           },
           onVerticalDragCancel: () {
             _isDragging = false;
+            _scrubThumb = null;
+            setState(() {});
             _startHideTimer();
           },
-          child: Container(
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.centerLeft,
+            children: [
+              if (_isDragging)
+                Positioned(
+                  left: (ratio * constraints.maxWidth - 60).clamp(0.0, constraints.maxWidth - 120),
+                  bottom: 44,
+                  child: Column(
+                    children: [
+                      if (_scrubThumb != null)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(
+                            _scrubThumb!,
+                            width: 120,
+                            height: 68,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black87,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          _formatDuration(_scrubPreviewTime),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Container(
             height: 40,
             alignment: Alignment.center,
             child: Stack(
@@ -727,6 +913,8 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
               ],
             ),
           ),
+            ],
+          ),
         );
       },
     );
@@ -749,25 +937,43 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
   Widget _buildFeatureIcon({required IconData icon, required bool isActive, required VoidCallback onPressed, String? badge}) {
     final primary = Theme.of(context).colorScheme.primary;
     return Stack(
+      clipBehavior: Clip.none,
       alignment: Alignment.topRight,
       children: [
         IconButton(
-          icon: Icon(icon, color: isActive ? primary : Colors.white70, size: 20),
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          icon: Icon(icon, color: isActive ? primary : Colors.white70, size: 22),
           onPressed: () {
             HapticFeedback.selectionClick();
             onPressed();
           },
           tooltip: badge,
-        ).animate(target: isActive ? 1 : 0).scale(duration: 200.ms, begin: const Offset(1, 1), end: const Offset(1.2, 1.2)),
+        ).animate(target: isActive ? 1 : 0).scale(
+              duration: 200.ms,
+              begin: const Offset(1, 1),
+              end: const Offset(1.15, 1.15),
+            ),
         if (badge != null)
           Positioned(
-            right: 8,
-            top: 8,
+            right: 2,
+            top: 2,
             child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(color: primary, shape: BoxShape.circle),
-              constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
-              child: Text(badge, style: const TextStyle(color: Colors.black, fontSize: 6, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+              decoration: BoxDecoration(
+                color: primary,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                badge,
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
             ),
           ).animate().fadeIn().scale(),
       ],
@@ -865,6 +1071,132 @@ Widget _buildVideoProgress(VideoPlayerProvider provider, Color accent) {
         ),
       ),
     ).animate().fadeIn(duration: 200.ms);
+  }
+
+  void _showAspectRatioSheet(BuildContext context) {
+    final videoProvider = context.read<VideoPlayerProvider>();
+    final options = <(String, BoxFit)>[
+      ('Fit', BoxFit.contain),
+      ('Fill', BoxFit.cover),
+      ('Stretch', BoxFit.fill),
+      ('Width', BoxFit.fitWidth),
+      ('Height', BoxFit.fitHeight),
+    ];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(title: Text('Aspect Ratio', style: TextStyle(fontWeight: FontWeight.bold))),
+              ...options.map((o) {
+                final selected = videoProvider.aspectRatio == o.$2;
+                return ListTile(
+                  title: Text(o.$1),
+                  trailing: selected ? Icon(Icons.check, color: Theme.of(ctx).colorScheme.primary) : null,
+                  onTap: () {
+                    videoProvider.setAspectRatio(o.$2);
+                    Navigator.pop(ctx);
+                  },
+                );
+              }),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showSubtitleSheet(BuildContext context) {
+    final videoProvider = context.read<VideoPlayerProvider>();
+    final media = videoProvider.currentMedia;
+    final sidecar = <File>[];
+    if (media != null) {
+      final dir = File(media.path).parent;
+      if (dir.existsSync()) {
+        sidecar.addAll(
+          dir
+              .listSync()
+              .whereType<File>()
+              .where((f) {
+                final lower = f.path.toLowerCase();
+                return lower.endsWith('.srt') ||
+                    lower.endsWith('.vtt') ||
+                    lower.endsWith('.ass');
+              }),
+        );
+      }
+    }
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const ListTile(
+                title: Text('Subtitles', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.subtitles_off_rounded),
+                title: const Text('Off'),
+                onTap: () {
+                  videoProvider.disableSubtitles();
+                  Navigator.pop(ctx);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.subtitles_rounded),
+                title: const Text('Auto / Embedded'),
+                onTap: () {
+                  videoProvider.setSubtitleTrack(SubtitleTrack.auto());
+                  Navigator.pop(ctx);
+                },
+              ),
+              ...videoProvider.subtitleTracks.map((track) {
+                final label = [
+                  if (track.title != null && track.title!.isNotEmpty) track.title!,
+                  if (track.language != null && track.language!.isNotEmpty) track.language!,
+                  track.id,
+                ].join(' · ');
+                return ListTile(
+                  leading: const Icon(Icons.closed_caption),
+                  title: Text(label),
+                  onTap: () {
+                    videoProvider.setSubtitleTrack(track);
+                    Navigator.pop(ctx);
+                  },
+                );
+              }),
+              ...sidecar.map((file) {
+                final name = file.path.split(Platform.pathSeparator).last;
+                return ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(name),
+                  subtitle: const Text('External file'),
+                  onTap: () {
+                    videoProvider.loadExternalSubtitle(file.path);
+                    Navigator.pop(ctx);
+                  },
+                );
+              }),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _showSpeedDialog(BuildContext context) {
