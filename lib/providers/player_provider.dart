@@ -69,9 +69,84 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
   static List<double> get eqFrequencies => SoftAudioHandler.eqFrequencies;
 
 
+  bool _crossfadeEnabled = false;
+  int _crossfadeSeconds = 3;
+  bool _gaplessEnabled = true;
+  bool _crossfadeArmed = false;
+  Timer? _positionSaveTimer;
+  bool _hasRestoredSession = false;
+
+  bool get crossfadeEnabled => _crossfadeEnabled;
+  int get crossfadeSeconds => _crossfadeSeconds;
+  bool get gaplessEnabled => _gaplessEnabled;
+
   PlayerProvider({required this.audioHandler, required this.storageService}) {
+    _crossfadeEnabled = storageService.getCrossfadeEnabled();
+    _crossfadeSeconds = storageService.getCrossfadeSeconds();
+    _gaplessEnabled = storageService.getGaplessEnabled();
     _init();
     WidgetsBinding.instance.addObserver(this);
+    _softAudioHandler.setGapless(_gaplessEnabled);
+    _positionSaveTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      _persistPosition();
+    });
+  }
+
+  void _persistPosition() {
+    final media = _currentMedia;
+    if (media == null || media.isVideo) return;
+    storageService.setLastMediaId(media.id);
+    storageService.setLastTimestamp(_position.inMilliseconds);
+    storageService.setLastPlayedWasVideo(false);
+  }
+
+  Future<void> setCrossfadeEnabled(bool enabled) async {
+    _crossfadeEnabled = enabled;
+    await storageService.setCrossfadeEnabled(enabled);
+    notifyListeners();
+  }
+
+  Future<void> setCrossfadeSeconds(int seconds) async {
+    _crossfadeSeconds = seconds.clamp(1, 12);
+    await storageService.setCrossfadeSeconds(_crossfadeSeconds);
+    notifyListeners();
+  }
+
+  Future<void> setGaplessEnabled(bool enabled) async {
+    _gaplessEnabled = enabled;
+    await storageService.setGaplessEnabled(enabled);
+    await _softAudioHandler.setGapless(enabled);
+    notifyListeners();
+  }
+
+  Future<void> moveQueueItem(int oldIndex, int newIndex) =>
+      _softAudioHandler.moveQueueItem(oldIndex, newIndex);
+
+  /// Restore last audio session once library is available.
+  Future<bool> restoreLastSession(List<MediaModel> library) async {
+    if (_hasRestoredSession) return false;
+    _hasRestoredSession = true;
+    if (storageService.getLastPlayedWasVideo()) return false;
+
+    final id = storageService.getLastMediaId();
+    if (id == null) return false;
+    final media = storageService.getMedia(id) ??
+        library.where((m) => m.id == id && !m.isVideo).firstOrNull;
+    if (media == null || media.isVideo) return false;
+
+    final playlist = library.where((m) => !m.isVideo).toList();
+    if (playlist.isEmpty) return false;
+    if (!playlist.any((m) => m.path == media.path)) {
+      playlist.insert(0, media);
+    }
+
+    await playMedia(media, playlist);
+    final stamp = storageService.getLastTimestamp();
+    if (stamp > 2000) {
+      await seek(Duration(milliseconds: stamp));
+      await pause();
+    }
+    return true;
   }
 
   void _init() {
@@ -86,6 +161,7 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
             durationMs: item.duration?.inMilliseconds ?? 0,
           );
         _duration = item.duration ?? Duration.zero;
+        _crossfadeArmed = false;
         notifyListeners();
       }
     });
@@ -123,6 +199,7 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
         if ((position.inMilliseconds - _position.inMilliseconds).abs() > 200) {
           _position = position;
           notifyListeners();
+          _handleCrossfade(position);
         }
       } else {
         if (position != _position) {
@@ -131,8 +208,23 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
         }
       }
     });
+  }
 
-
+  void _handleCrossfade(Duration position) {
+    if (!_crossfadeEnabled || _duration <= Duration.zero) return;
+    final remaining = _duration - position;
+    final window = Duration(seconds: _crossfadeSeconds);
+    if (remaining > window || remaining <= Duration.zero) {
+      if (_crossfadeArmed) {
+        _softAudioHandler.setVolume(_volume);
+        _crossfadeArmed = false;
+      }
+      return;
+    }
+    _crossfadeArmed = true;
+    final t = remaining.inMilliseconds / window.inMilliseconds;
+    final faded = (_volume * t.clamp(0.05, 1.0));
+    _softAudioHandler.setVolume(faded);
   }
 
 
@@ -262,14 +354,22 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sleepTimer?.cancel();
+    _positionSaveTimer?.cancel();
+    _persistPosition();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _persistPosition();
+    }
+    // Only persist on detach — do NOT stop playback here.
+    // Stopping would kill background audio / notification controls when the
+    // activity is reclaimed; AudioService owns the media session lifecycle.
     if (state == AppLifecycleState.detached) {
-      // User requested audio to stop when app "closes"
-      stop();
+      _persistPosition();
     }
   }
 
@@ -280,6 +380,8 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
     _position = Duration.zero;
     _duration = Duration(milliseconds: media.durationMs);
     _currentMedia = media;
+    _crossfadeArmed = false;
+    await _softAudioHandler.setVolume(_volume);
     notifyListeners();
 
     try {
@@ -291,6 +393,8 @@ class PlayerProvider with ChangeNotifier, WidgetsBindingObserver {
       if (index != -1) {
         await audioHandler.skipToQueueItem(index);
         await storageService.setLastMediaId(media.id);
+        await storageService.setLastPlayedWasVideo(false);
+        await storageService.setLastTimestamp(0);
         await storageService.addRecent(media.id);
       }
     } catch (e) {
