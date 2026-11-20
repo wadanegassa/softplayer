@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:on_audio_query/on_audio_query.dart';
 import 'package:provider/provider.dart';
 import '../core/layout/library_layout.dart';
 import '../providers/playlist_provider.dart';
@@ -10,7 +13,7 @@ import '../widgets/media_tile.dart';
 import '../widgets/media_grid_tile.dart';
 import '../widgets/pill_toggle.dart';
 import '../widgets/mini_player.dart';
-import 'dart:io';
+import '../widgets/lazy_video_thumbnail.dart';
 import '../widgets/home_media_card.dart';
 import 'video_player_screen.dart';
 
@@ -40,6 +43,7 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
       (p) => _isAudio ? p.audioPlaylists : p.videoPlaylists,
     );
     final playlistProvider = context.read<PlaylistProvider>();
+    final playlistNames = filteredPlaylists.keys.toList()..sort();
 
     return Column(
       children: [
@@ -63,12 +67,12 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
             builder: (context, isGridView, _) {
               return RefreshIndicator(
                 onRefresh: () => playlistProvider.scanMedia(),
-                child: filteredPlaylists.isEmpty
+                child: playlistNames.isEmpty
                     ? _buildEmptyPlaylists(colorScheme, subColor)
                     : isGridView
-                        ? _buildPlaylistGrid(context, filteredPlaylists,
+                        ? _buildPlaylistGrid(context, playlistNames,
                             theme, colorScheme, textColor, subColor)
-                        : _buildPlaylistList(context, filteredPlaylists,
+                        : _buildPlaylistList(context, playlistNames,
                             theme, colorScheme, textColor, subColor),
               );
             },
@@ -121,19 +125,19 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
 
   Widget _buildPlaylistGrid(
     BuildContext context,
-    Map<String, List<String>> filteredPlaylists,
+    List<String> playlistNames,
     ThemeData theme,
     ColorScheme colorScheme,
     Color textColor,
     Color subColor,
   ) {
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 120), // Increased padding to clear mini-player and FAB
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 120),
       physics: const AlwaysScrollableScrollPhysics(),
       gridDelegate: libraryPlaylistGridDelegate(context),
-      itemCount: filteredPlaylists.keys.length,
+      itemCount: playlistNames.length,
       itemBuilder: (context, index) {
-        final name = filteredPlaylists.keys.elementAt(index);
+        final name = playlistNames[index];
         return HomePlaylistCard(
           playlistName: name,
           isAudio: _isAudio,
@@ -145,22 +149,23 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
 
   Widget _buildPlaylistList(
     BuildContext context,
-    Map<String, List<String>> filteredPlaylists,
+    List<String> playlistNames,
     ThemeData theme,
     ColorScheme colorScheme,
     Color textColor,
     Color subColor,
   ) {
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 120), // Increased padding to clear mini-player and FAB
+      padding: const EdgeInsets.only(bottom: 120),
       physics: const AlwaysScrollableScrollPhysics(),
       cacheExtent: 400,
-      itemCount: filteredPlaylists.keys.length,
+      itemCount: playlistNames.length,
       itemBuilder: (context, index) {
-        final name = filteredPlaylists.keys.elementAt(index);
-        final items = filteredPlaylists[name] ?? [];
-        final duration = context.read<PlaylistProvider>().getTotalDuration(name);
-        
+        final name = playlistNames[index];
+        final playlistProv = context.read<PlaylistProvider>();
+        final media = playlistProv.getPlaylistMedia(name, audio: _isAudio);
+        final duration = playlistProv.getTotalDuration(name);
+
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: InkWell(
@@ -171,21 +176,22 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
               decoration: BoxDecoration(
                 color: colorScheme.surface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: colorScheme.onSurface.withValues(alpha: 0.05)),
+                border: Border.all(
+                  color: colorScheme.onSurface.withValues(alpha: 0.05),
+                ),
               ),
               child: Row(
                 children: [
-                  // Smaller Collage for list
                   Container(
-                    width: 70,
-                    height: 70,
+                    width: 72,
+                    height: 72,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       color: theme.primaryColor.withValues(alpha: 0.1),
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: _buildSmallCollage(context, name),
+                      child: _buildArtworkTemplate(context, media),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -204,7 +210,7 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${items.length} items • ${_formatDurationShort(duration)}',
+                          '${media.length} items • ${_formatDurationShort(duration)}',
                           style: TextStyle(color: subColor, fontSize: 13),
                         ),
                       ],
@@ -230,50 +236,90 @@ class _PlaylistLibraryScreenState extends State<PlaylistLibraryScreen>
     return h > 0 ? '${h}h ${m}m' : '${m}m';
   }
 
-  Widget _buildSmallCollage(BuildContext context, String playlistName) {
-    final provider = context.read<PlaylistProvider>();
-    final media = provider.getPlaylistMedia(playlistName).take(4).toList();
-    if (media.isEmpty) {
-      return Icon(
-        _isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
-        color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+  /// 2x2 collage of track artwork (QueryArtwork / file / video thumbs).
+  Widget _buildArtworkTemplate(BuildContext context, List<MediaModel> media) {
+    final primary = Theme.of(context).primaryColor;
+    final tiles = media.take(4).toList();
+    if (tiles.isEmpty) {
+      return Center(
+        child: Icon(
+          _isAudio ? Icons.queue_music_rounded : Icons.video_library_rounded,
+          color: primary.withValues(alpha: 0.35),
+          size: 28,
+        ),
       );
     }
+
+    if (tiles.length == 1) {
+      return _playlistCoverTile(tiles.first, primary);
+    }
+
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
+        mainAxisSpacing: 1,
+        crossAxisSpacing: 1,
       ),
       itemCount: 4,
       itemBuilder: (context, index) {
-        if (index >= media.length) return Container(color: Colors.transparent);
-        final item = media[index];
-        return item.artPath != null
-            ? (item.artPath!.startsWith('http://') || item.artPath!.startsWith('https://')
-                ? Image.network(
-                    item.artPath!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                      child: Icon(
-                        _isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
-                        color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
-                      ),
-                    ),
-                  )
-                : Image.file(
-                    File(item.artPath!),
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                      child: Icon(
-                        _isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
-                        color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
-                      ),
-                    ),
-                  ))
-            : Container(color: Theme.of(context).primaryColor.withValues(alpha: 0.05));
+        if (index >= tiles.length) {
+          return ColoredBox(color: primary.withValues(alpha: 0.06));
+        }
+        return _playlistCoverTile(tiles[index], primary);
       },
+    );
+  }
+
+  Widget _playlistCoverTile(MediaModel item, Color primary) {
+    if (item.isVideo) {
+      return LazyVideoThumbnail(
+        videoPath: item.path,
+        artPath: item.artPath,
+      );
+    }
+
+    final id = int.tryParse(item.id);
+    if (id != null) {
+      return QueryArtworkWidget(
+        id: id,
+        type: ArtworkType.AUDIO,
+        artworkWidth: 80,
+        artworkHeight: 80,
+        artworkFit: BoxFit.cover,
+        artworkBorder: BorderRadius.zero,
+        nullArtworkWidget: _coverFallback(primary),
+        keepOldArtwork: true,
+      );
+    }
+
+    if (item.artPath != null && item.artPath!.isNotEmpty) {
+      final path = item.artPath!;
+      if (path.startsWith('http://') || path.startsWith('https://')) {
+        return Image.network(
+          path,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _coverFallback(primary),
+        );
+      }
+      return Image.file(
+        File(path),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _coverFallback(primary),
+      );
+    }
+
+    return _coverFallback(primary);
+  }
+
+  Widget _coverFallback(Color primary) {
+    return ColoredBox(
+      color: primary.withValues(alpha: 0.12),
+      child: Icon(
+        _isAudio ? Icons.music_note_rounded : Icons.movie_rounded,
+        color: primary.withValues(alpha: 0.4),
+        size: 18,
+      ),
     );
   }
 
@@ -362,7 +408,10 @@ class PlaylistDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final playlist = context.select<PlaylistProvider, List<MediaModel>>(
-      (p) => p.getPlaylistMedia(playlistName).where((m) => m.isVideo == !isAudio).toList(),
+      (p) => p
+          .getPlaylistMedia(playlistName, audio: isAudio)
+          .where((m) => m.isVideo == !isAudio)
+          .toList(),
     );
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -377,7 +426,6 @@ class PlaylistDetailScreen extends StatelessWidget {
         title: Text(playlistName, style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
         iconTheme: IconThemeData(color: textColor),
         actions: [
-          // Play all button
           if (playlist.isNotEmpty)
             IconButton(
               icon: Icon(Icons.play_arrow_rounded, color: colorScheme.primary, size: 28),
