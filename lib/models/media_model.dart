@@ -43,6 +43,10 @@ class MediaModel extends HiveObject {
   @HiveField(12)
   final int size;
 
+  /// When the file was first added / downloaded (for "Last Added" sort).
+  @HiveField(13)
+  final DateTime? dateAdded;
+
   MediaModel({
     required this.id,
     required this.title,
@@ -57,6 +61,7 @@ class MediaModel extends HiveObject {
     this.isFavorite = false,
     this.folder,
     this.size = 0,
+    this.dateAdded,
   });
 
   Duration get duration => Duration(milliseconds: durationMs);
@@ -76,6 +81,9 @@ class MediaModel extends HiveObject {
       isFavorite: map['isFavorite'] as bool? ?? false,
       folder: map['folder'] as String?,
       size: map['size'] as int? ?? 0,
+      dateAdded: map['dateAdded'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(map['dateAdded'] as int)
+          : null,
     );
   }
 
@@ -94,6 +102,7 @@ class MediaModel extends HiveObject {
       'isFavorite': isFavorite,
       'folder': folder,
       'size': size,
+      'dateAdded': dateAdded?.millisecondsSinceEpoch,
     };
   }
   MediaModel copyWith({
@@ -110,6 +119,7 @@ class MediaModel extends HiveObject {
     bool? isFavorite,
     String? folder,
     int? size,
+    DateTime? dateAdded,
   }) {
     return MediaModel(
       id: id ?? this.id,
@@ -125,6 +135,7 @@ class MediaModel extends HiveObject {
       isFavorite: isFavorite ?? this.isFavorite,
       folder: folder ?? this.folder,
       size: size ?? this.size,
+      dateAdded: dateAdded ?? this.dateAdded,
     );
   }
 
