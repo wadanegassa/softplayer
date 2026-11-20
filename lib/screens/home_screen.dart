@@ -16,6 +16,7 @@ import 'audio_library_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../providers/selection_provider.dart';
 import '../models/media_model.dart';
+import '../services/open_media_service.dart';
 import 'video_library_screen.dart';
 import 'playlist_library_screen.dart';
 import 'favorite_library_screen.dart';
@@ -37,9 +38,19 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _selectedIndex);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<PlaylistProvider>().scanMedia();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final playlist = context.read<PlaylistProvider>();
+      final player = context.read<PlayerProvider>();
+      final video = context.read<VideoPlayerProvider>();
+      await playlist.scanMedia();
+      if (!mounted) return;
+      // Don't fight an external "Open with" launch.
+      if (OpenMediaService.instance.openedFromExternal) return;
+      final restoredVideo =
+          await video.restoreLastSession(playlist.allMedia, player);
+      if (!restoredVideo && mounted) {
+        await player.restoreLastSession(playlist.allMedia);
       }
     });
   }
@@ -112,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           builder: (context) {
                             return IconButton(
                               icon: Icon(
-                                Icons.sort,
+                                Icons.menu_rounded,
                                 color: colorScheme.onSurface,
                                 size: 28,
                               ),
@@ -174,6 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 builder: (context) {
                                   final currentSort = context.watch<PlaylistProvider>().sortMode;
                                   final modeLabels = {
+                                    SortMode.dateAdded: 'Last Added',
                                     SortMode.alphabetical: 'Alphabetical',
                                     SortMode.recent: 'Last Played',
                                     SortMode.size: 'File Size',
@@ -181,10 +193,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   };
                                   return PopupMenuButton<SortMode>(
                                     icon: Icon(
-                                      Icons.sort_rounded,
+                                      Icons.swap_vert_rounded,
                                       color: colorScheme.onSurface,
                                       size: 28,
                                     ),
+                                    tooltip: 'Sort',
                                     onSelected: (mode) =>
                                         context.read<PlaylistProvider>().sortMode = mode,
                                     itemBuilder: (context) =>
@@ -344,7 +357,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // Mini Player - Targeted Selector to avoid broad rebuilds
             Selector2<PlayerProvider, VideoPlayerProvider, bool>(
-              selector: (_, p, v) => (p.currentMedia != null || v.currentMedia != null) && !v.isMiniPlayer,
+              selector: (_, p, v) =>
+                  (p.currentMedia != null || v.currentMedia != null) &&
+                  !v.isMiniPlayer &&
+                  !v.isInSystemPip,
               builder: (context, isActive, child) {
                 if (!isActive) return const SizedBox.shrink();
                 return const Positioned(
@@ -718,7 +734,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Padding(
               padding: EdgeInsets.only(top: 8.0),
               child: Text(
-                'Ultra-Modern SoftPlayer v1.0.7',
+                'Ultra-Modern SoftPlayer v1.0.8',
                 style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic),
               ),
             ),
