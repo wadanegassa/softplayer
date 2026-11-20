@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/playlist_provider.dart';
+import '../providers/player_provider.dart';
 import '../widgets/glass_container.dart';
 import 'about_screen.dart';
 
@@ -167,6 +168,79 @@ class SettingsScreen extends StatelessWidget {
                       title: 'Media Folders',
                       subtitle: 'View scanned locations',
                       onTap: () => _showMediaFoldersDialog(context),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // ── Playback ─────────────────────────────────────────
+                    _buildSectionHeader('Playback', subColor),
+                    Selector<PlayerProvider, bool>(
+                      selector: (_, p) => p.gaplessEnabled,
+                      builder: (context, gapless, _) {
+                        return _buildSettingTile(
+                          context,
+                          isDark: isDark,
+                          icon: Icons.queue_music_rounded,
+                          title: 'Gapless Playback',
+                          subtitle: gapless
+                              ? 'Tracks transition without silence'
+                              : 'Disabled',
+                          onTap: () => context
+                              .read<PlayerProvider>()
+                              .setGaplessEnabled(!gapless),
+                          trailing: Switch(
+                            value: gapless,
+                            onChanged: (v) => context
+                                .read<PlayerProvider>()
+                                .setGaplessEnabled(v),
+                            activeThumbColor: colorScheme.primary,
+                          ),
+                        );
+                      },
+                    ),
+                    Selector<PlayerProvider, (bool, int)>(
+                      selector: (_, p) => (p.crossfadeEnabled, p.crossfadeSeconds),
+                      builder: (context, value, _) {
+                        final enabled = value.$1;
+                        final seconds = value.$2;
+                        return _buildSettingTile(
+                          context,
+                          isDark: isDark,
+                          icon: Icons.graphic_eq_rounded,
+                          title: 'Crossfade',
+                          subtitle: enabled
+                              ? 'Fade between tracks ($seconds sec)'
+                              : 'Disabled',
+                          onTap: () => context
+                              .read<PlayerProvider>()
+                              .setCrossfadeEnabled(!enabled),
+                          trailing: Switch(
+                            value: enabled,
+                            onChanged: (v) => context
+                                .read<PlayerProvider>()
+                                .setCrossfadeEnabled(v),
+                            activeThumbColor: colorScheme.primary,
+                          ),
+                        );
+                      },
+                    ),
+                    Selector<PlayerProvider, int>(
+                      selector: (_, p) => p.crossfadeSeconds,
+                      builder: (context, seconds, _) {
+                        return _buildSettingTile(
+                          context,
+                          isDark: isDark,
+                          icon: Icons.timelapse_rounded,
+                          title: 'Crossfade Length',
+                          subtitle: '$seconds seconds',
+                          onTap: () {
+                            final next = seconds >= 8 ? 2 : seconds + 1;
+                            context
+                                .read<PlayerProvider>()
+                                .setCrossfadeSeconds(next);
+                          },
+                        );
+                      },
                     ),
 
                     const SizedBox(height: 24),
