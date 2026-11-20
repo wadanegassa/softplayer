@@ -13,6 +13,7 @@ import '../widgets/audio_beat_animation.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/equalizer_sheet.dart';
 import '../models/media_model.dart';
+import '../services/lyrics_service.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 
 class NowPlayingScreen extends StatefulWidget {
@@ -163,6 +164,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
           onSelected: (value) {
             if (value == 0) {
               _showSpeedDialog(context);
+            } else if (value == 1) {
+              _showLyricsSheet(context, media);
             }
           },
           itemBuilder: (context) => [
@@ -170,9 +173,126 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               value: 0,
               child: _buildPopupItem(context, Icons.speed_rounded, 'Playback Speed', false),
             ),
+            PopupMenuItem(
+              value: 1,
+              child: _buildPopupItem(context, Icons.lyrics_rounded, 'Lyrics', false),
+            ),
           ],
         ),
       ],
+    );
+  }
+
+  Future<void> _showLyricsSheet(BuildContext context, MediaModel media) async {
+    final theme = Theme.of(context);
+    final result = await LyricsService.loadForPath(media.path);
+
+    if (!context.mounted) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) {
+        return SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.75,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Lyrics',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  result.isEmpty
+                      ? 'Add a .lrc or .txt file next to this track'
+                      : (result.isSynced ? 'Synced lyrics' : 'Plain lyrics'),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: result.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No lyrics found',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.4),
+                            ),
+                          ),
+                        )
+                      : result.isSynced
+                          ? StreamBuilder<Duration>(
+                              stream: AudioService.position,
+                              builder: (context, snap) {
+                                final pos = snap.data ?? Duration.zero;
+                                final active = LyricsService.activeIndex(
+                                  result.lines,
+                                  pos,
+                                );
+                                return ListView.builder(
+                                  itemCount: result.lines.length,
+                                  itemBuilder: (context, i) {
+                                    final line = result.lines[i];
+                                    final isActive = i == active;
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                      ),
+                                      child: Text(
+                                        line.text,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: isActive ? 20 : 16,
+                                          fontWeight: isActive
+                                              ? FontWeight.bold
+                                              : FontWeight.w500,
+                                          color: isActive
+                                              ? theme.colorScheme.primary
+                                              : theme.colorScheme.onSurface
+                                                  .withValues(alpha: 0.45),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            )
+                          : ListView.builder(
+                              itemCount: result.lines.length,
+                              itemBuilder: (context, i) {
+                                return Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 6),
+                                  child: Text(
+                                    result.lines[i].text,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.8),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -883,102 +1003,126 @@ void _showQueueBottomSheet(BuildContext context) {
 
   showModalBottomSheet(
     context: context,
+    isScrollControlled: true,
     backgroundColor: theme.scaffoldBackgroundColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
     ),
     builder: (context) {
-      return StreamBuilder<List<MediaItem>>(
-        stream: player.audioHandler.queue,
-        builder: (context, snapshot) {
-          final queue = snapshot.data ?? [];
-          return Container(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Up Next',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+      return SizedBox(
+        height: MediaQuery.of(context).size.height * 0.7,
+        child: StreamBuilder<List<MediaItem>>(
+          stream: player.audioHandler.queue,
+          builder: (context, snapshot) {
+            final queue = List<MediaItem>.from(snapshot.data ?? []);
+            return Container(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Up Next',
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${queue.length} Songs',
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.5),
+                      Text(
+                        '${queue.length} Songs · Drag to reorder',
+                        style: TextStyle(
+                          color: colorScheme.onSurface.withValues(alpha: 0.5),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: queue.length,
-                    itemBuilder: (context, index) {
-                      final item = queue[index];
-                      final isCurrent = index == player.audioHandler.playbackState.value.queueIndex;
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            color: colorScheme.surfaceContainerHighest,
-                          ),
-                          child: item.artUri != null
-                              ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Image.file(
-                                  File(item.artUri!.toFilePath()),
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 150,
-                                  cacheHeight: 150,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.music_note),
-                                ),
-                                )
-                              : const Icon(Icons.music_note),
-                        ),
-                        title: Text(
-                          item.title,
-                          style: TextStyle(
-                            color: isCurrent ? colorScheme.primary : colorScheme.onSurface,
-                            fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          item.artist ?? 'Unknown',
-                          style: TextStyle(
-                            color: colorScheme.onSurface.withValues(alpha: 0.5),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: isCurrent
-                            ? Icon(Icons.bar_chart, color: colorScheme.primary)
-                            : null,
-                        onTap: () {
-                          player.audioHandler.skipToQueueItem(index);
-                          Navigator.pop(context);
-                        },
-                      );
-                    },
+                    ],
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: ReorderableListView.builder(
+                      itemCount: queue.length,
+                      onReorder: (oldIndex, newIndex) {
+                        if (newIndex > oldIndex) newIndex -= 1;
+                        player.moveQueueItem(oldIndex, newIndex);
+                      },
+                      itemBuilder: (context, index) {
+                        final item = queue[index];
+                        final isCurrent = index ==
+                            player.audioHandler.playbackState.value.queueIndex;
+                        return ListTile(
+                          key: ValueKey('${item.id}_$index'),
+                          contentPadding: EdgeInsets.zero,
+                          leading: Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              color: colorScheme.surfaceContainerHighest,
+                            ),
+                            child: item.artUri != null
+                                ? ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.file(
+                                      File(item.artUri!.toFilePath()),
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 150,
+                                      cacheHeight: 150,
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              const Icon(Icons.music_note),
+                                    ),
+                                  )
+                                : const Icon(Icons.music_note),
+                          ),
+                          title: Text(
+                            item.title,
+                            style: TextStyle(
+                              color: isCurrent
+                                  ? colorScheme.primary
+                                  : colorScheme.onSurface,
+                              fontWeight: isCurrent
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            item.artist ?? 'Unknown',
+                            style: TextStyle(
+                              color:
+                                  colorScheme.onSurface.withValues(alpha: 0.5),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isCurrent)
+                                Icon(Icons.bar_chart,
+                                    color: colorScheme.primary),
+                              const SizedBox(width: 8),
+                              Icon(Icons.drag_handle_rounded,
+                                  color: colorScheme.onSurface
+                                      .withValues(alpha: 0.35)),
+                            ],
+                          ),
+                          onTap: () {
+                            player.audioHandler.skipToQueueItem(index);
+                            Navigator.pop(context);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       );
     },
   );
