@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../services/open_media_service.dart';
 import 'home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -15,18 +16,27 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    Future.delayed(const Duration(milliseconds: 2200), () {
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (_, _, _) => const HomeScreen(),
-            transitionsBuilder: (_, animation, _, child) =>
-                FadeTransition(opacity: animation, child: child),
-            transitionDuration: const Duration(milliseconds: 500),
+    // Skip the long splash when launched via Android "Open with".
+    final delay = OpenMediaService.instance.openedFromExternal
+        ? Duration.zero
+        : const Duration(milliseconds: 2200);
+    Future.delayed(delay, () {
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (_, _, _) => const HomeScreen(),
+          transitionsBuilder: (_, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
+          transitionDuration: Duration(
+            milliseconds: OpenMediaService.instance.openedFromExternal ? 0 : 500,
           ),
-        );
-      }
+        ),
+      ).then((_) {
+        OpenMediaService.instance.markUiReady();
+      });
+      // Also mark ready immediately — pushReplacement's future completes on pop.
+      OpenMediaService.instance.markUiReady();
     });
   }
 
