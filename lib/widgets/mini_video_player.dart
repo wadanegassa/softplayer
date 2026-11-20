@@ -8,8 +8,6 @@ import '../providers/video_player_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/player_provider.dart';
 import '../screens/video_player_screen.dart';
-import 'package:simple_pip_mode/simple_pip.dart';
-import 'package:simple_pip_mode/aspect_ratio.dart' as pip;
 
 class MiniVideoPlayer extends StatefulWidget {
   const MiniVideoPlayer({super.key});
@@ -18,22 +16,13 @@ class MiniVideoPlayer extends StatefulWidget {
   State<MiniVideoPlayer> createState() => _MiniVideoPlayerState();
 }
 
-class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingObserver {
-  Offset _position = const Offset(-20, -20);
-  bool _initialized = false;
+class _MiniVideoPlayerState extends State<MiniVideoPlayer> {
+  Offset? _position;
   bool _showMiniControls = true;
   Timer? _hideMiniControlsTimer;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _startHideTimer();
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _hideMiniControlsTimer?.cancel();
     super.dispose();
   }
@@ -41,83 +30,56 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
   void _startHideTimer() {
     _hideMiniControlsTimer?.cancel();
     _hideMiniControlsTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
       final videoProvider = context.read<VideoPlayerProvider>();
-      if (mounted && videoProvider.isPlaying) {
+      if (videoProvider.isPlaying) {
         setState(() => _showMiniControls = false);
       }
     });
   }
 
   void _toggleMiniControls() {
-    setState(() {
-      _showMiniControls = !_showMiniControls;
-    });
-    if (_showMiniControls) {
-      _startHideTimer();
-    }
+    setState(() => _showMiniControls = !_showMiniControls);
+    if (_showMiniControls) _startHideTimer();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final videoProvider = context.read<VideoPlayerProvider>();
-    if (state == AppLifecycleState.paused && videoProvider.isPlaying) {
-      if (!videoProvider.isMiniPlayer) {
-        videoProvider.toggleMiniPlayer(true);
-      }
-      final aspectRatio = videoProvider.videoAspectRatio;
-      pip.AspectRatio pipRatio = (16, 9);
-      if (aspectRatio > 1.2) {
-        pipRatio = (16, 9);
-      } else if (aspectRatio < 0.8) {
-        pipRatio = (9, 16);
-      } else {
-        pipRatio = (1, 1);
-      }
-
-      SimplePip().enterPipMode(
-        aspectRatio: pipRatio,
-      );
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_initialized) {
-      final size = MediaQuery.of(context).size;
-      final bottomPadding = MediaQuery.of(context).padding.bottom + 80;
-      _position = Offset(size.width - 170, size.height - 170 - bottomPadding);
-      _initialized = true;
-    }
+  Offset _defaultPosition(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final bottomPadding = MediaQuery.of(context).padding.bottom + 80;
+    return Offset(size.width - 170, size.height - 170 - bottomPadding);
   }
 
   @override
   Widget build(BuildContext context) {
     return Consumer2<VideoPlayerProvider, PlayerProvider>(
       builder: (context, videoProvider, playerProvider, child) {
-        if (!videoProvider.isMiniPlayer || videoProvider.videoController == null) {
+        // Hide while in system PiP — PipWidget owns the surface then.
+        if (!videoProvider.isMiniPlayer ||
+            videoProvider.isInSystemPip ||
+            videoProvider.videoController == null) {
           return const SizedBox.shrink();
         }
 
         final videoController = videoProvider.videoController!;
-        final primaryColor = context.select<ThemeProvider, Color>((t) => t.primaryColor);
-
-        if (!videoProvider.isPlaying) {
-          _showMiniControls = true;
-        }
+        final primaryColor =
+            context.select<ThemeProvider, Color>((t) => t.primaryColor);
+        final pos = _position ?? _defaultPosition(context);
+        final showControls =
+            _showMiniControls || !videoProvider.isPlaying;
 
         return Positioned(
-          left: _position.dx,
-          top: _position.dy,
+          left: pos.dx,
+          top: pos.dy,
           child: GestureDetector(
             onPanUpdate: (details) {
               setState(() {
-                _position += details.delta;
                 final size = MediaQuery.of(context).size;
-                final bottomNavHeight = MediaQuery.of(context).padding.bottom + 65;
+                final bottomNavHeight =
+                    MediaQuery.of(context).padding.bottom + 65;
+                final next = (_position ?? pos) + details.delta;
                 _position = Offset(
-                  _position.dx.clamp(0.0, size.width - 150),
-                  _position.dy.clamp(0.0, size.height - 150 - bottomNavHeight),
+                  next.dx.clamp(0.0, size.width - 150),
+                  next.dy.clamp(0.0, size.height - 150 - bottomNavHeight),
                 );
               });
             },
@@ -149,7 +111,10 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                         aspectRatio: videoProvider.videoAspectRatio > 0
                             ? videoProvider.videoAspectRatio
                             : 1.0,
-                        child: Video(controller: videoController, controls: null),
+                        child: Video(
+                          controller: videoController,
+                          controls: null,
+                        ),
                       ),
                     ),
                     if (videoProvider.isBuffering)
@@ -160,10 +125,10 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                         ),
                       ),
                     AnimatedOpacity(
-                      opacity: _showMiniControls ? 1.0 : 0.0,
+                      opacity: showControls ? 1.0 : 0.0,
                       duration: const Duration(milliseconds: 250),
                       child: IgnorePointer(
-                        ignoring: !_showMiniControls,
+                        ignoring: !showControls,
                         child: Stack(
                           children: [
                             Container(
@@ -171,7 +136,11 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                                 gradient: LinearGradient(
                                   begin: Alignment.bottomCenter,
                                   end: Alignment.topCenter,
-                                  colors: [Colors.black87, Colors.black26, Colors.transparent],
+                                  colors: [
+                                    Colors.black87,
+                                    Colors.black26,
+                                    Colors.transparent,
+                                  ],
                                 ),
                               ),
                             ),
@@ -179,7 +148,11 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                               top: 4,
                               right: 4,
                               child: IconButton(
-                                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
                                 onPressed: () => videoProvider.stop(),
@@ -189,14 +162,21 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                               top: 4,
                               left: 4,
                               child: IconButton(
-                                icon: const Icon(Icons.fullscreen_rounded, color: Colors.white, size: 20),
+                                icon: const Icon(
+                                  Icons.fullscreen_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
                                 onPressed: () {
                                   videoProvider.toggleMiniPlayer(false);
                                   Navigator.push(
                                     context,
-                                    MaterialPageRoute(builder: (_) => const VideoPlayerScreen()),
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const VideoPlayerScreen(),
+                                    ),
                                   );
                                 },
                               ),
@@ -206,20 +186,30 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                               left: 0,
                               right: 0,
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceEvenly,
                                 children: [
                                   IconButton(
-                                    icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 22),
+                                    icon: const Icon(
+                                      Icons.skip_previous_rounded,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(),
                                     onPressed: () {
                                       HapticFeedback.lightImpact();
-                                      videoProvider.skipToPrevious(playerProvider);
+                                      videoProvider
+                                          .skipToPrevious(playerProvider);
                                     },
                                   ),
                                   _buildMiniPlayPause(videoProvider),
                                   IconButton(
-                                    icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 22),
+                                    icon: const Icon(
+                                      Icons.skip_next_rounded,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(),
                                     onPressed: () {
@@ -234,7 +224,10 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                               bottom: 0,
                               left: 0,
                               right: 0,
-                              child: _buildMiniProgress(videoProvider, primaryColor),
+                              child: _buildMiniProgress(
+                                videoProvider,
+                                primaryColor,
+                              ),
                             ),
                           ],
                         ),
@@ -243,7 +236,10 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
                   ],
                 ),
               ),
-            ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
+            ).animate().scale(
+                  duration: 400.ms,
+                  curve: Curves.easeOutBack,
+                ),
           ),
         );
       },
@@ -253,18 +249,15 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
   Widget _buildMiniProgress(VideoPlayerProvider provider, Color color) {
     final duration = provider.duration;
     final position = provider.position;
-    final double ratio =
-        duration > Duration.zero ? position.inMilliseconds / duration.inMilliseconds : 0.0;
+    final double ratio = duration > Duration.zero
+        ? position.inMilliseconds / duration.inMilliseconds
+        : 0.0;
 
     return SizedBox(
       height: 3,
       child: FractionallySizedBox(
         widthFactor: ratio.clamp(0.0, 1.0),
-        child: Container(
-          decoration: BoxDecoration(
-            color: color,
-          ),
-        ),
+        child: Container(decoration: BoxDecoration(color: color)),
       ),
     );
   }
@@ -278,7 +271,9 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
       padding: const EdgeInsets.all(2),
       child: IconButton(
         icon: Icon(
-          provider.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+          provider.isPlaying
+              ? Icons.pause_rounded
+              : Icons.play_arrow_rounded,
           color: Colors.white,
           size: 14,
         ),
@@ -286,10 +281,20 @@ class _MiniVideoPlayerState extends State<MiniVideoPlayer> with WidgetsBindingOb
         constraints: const BoxConstraints(),
         onPressed: () {
           HapticFeedback.mediumImpact();
-          provider.isPlaying ? provider.pause() : provider.play();
+          if (provider.isPlaying) {
+            provider.pause();
+          } else {
+            provider.play();
+          }
+          _startHideTimer();
         },
       ),
-    ).animate(target: provider.isPlaying ? 1 : 0)
-     .scale(begin: const Offset(0.9, 0.9), end: const Offset(1.1, 1.1), duration: 200.ms);
+    )
+        .animate(target: provider.isPlaying ? 1 : 0)
+        .scale(
+          begin: const Offset(0.9, 0.9),
+          end: const Offset(1.1, 1.1),
+          duration: 200.ms,
+        );
   }
 }
