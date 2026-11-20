@@ -51,6 +51,39 @@ class StorageService {
       await _settingsBox.put('lastTimestamp', ms);
   int getLastTimestamp() => _settingsBox.get('lastTimestamp', defaultValue: 0);
 
+  Future<void> setLastVideoId(String id) async =>
+      await _settingsBox.put('lastVideoId', id);
+  String? getLastVideoId() => _settingsBox.get('lastVideoId');
+
+  Future<void> setLastVideoTimestamp(int ms) async =>
+      await _settingsBox.put('lastVideoTimestamp', ms);
+  int getLastVideoTimestamp() =>
+      _settingsBox.get('lastVideoTimestamp', defaultValue: 0);
+
+  Future<void> setLastPlayedWasVideo(bool isVideo) async =>
+      await _settingsBox.put('lastPlayedWasVideo', isVideo);
+  bool getLastPlayedWasVideo() =>
+      _settingsBox.get('lastPlayedWasVideo', defaultValue: false);
+
+  Future<void> setCrossfadeEnabled(bool enabled) async =>
+      await _settingsBox.put('crossfadeEnabled', enabled);
+  bool getCrossfadeEnabled() =>
+      _settingsBox.get('crossfadeEnabled', defaultValue: false);
+
+  Future<void> setCrossfadeSeconds(int seconds) async =>
+      await _settingsBox.put('crossfadeSeconds', seconds);
+  int getCrossfadeSeconds() =>
+      _settingsBox.get('crossfadeSeconds', defaultValue: 3);
+
+  Future<void> setGaplessEnabled(bool enabled) async =>
+      await _settingsBox.put('gaplessEnabled', enabled);
+  bool getGaplessEnabled() =>
+      _settingsBox.get('gaplessEnabled', defaultValue: true);
+
+  Future<void> setSortMode(String mode) async =>
+      await _settingsBox.put('sortMode', mode);
+  String? getSortMode() => _settingsBox.get('sortMode');
+
   Future<void> setPrimaryColor(int colorValue) async =>
       await _settingsBox.put('primaryColor', colorValue);
   int? getPrimaryColor() => _settingsBox.get('primaryColor');
