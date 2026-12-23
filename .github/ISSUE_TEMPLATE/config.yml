@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a security vulnerability
+    url: https://github.com/wadanegassa/softplayer/security/advisories/new
+    about: Please report security issues privately, not as a public issue.
+  - name: 📱 SoftPlayer on Google Play
+    url: https://play.google.com/store/apps/details?id=com.wadanegassa.softplayer
+    about: Download the app or leave a review.
+  - name: 🌐 SoftPlayer website
+    url: https://softplayerlandingpage.vercel.app
+    about: Learn more about SoftPlayer's features.

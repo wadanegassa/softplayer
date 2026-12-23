@@ -1,0 +1,46 @@
+name: ✨ Feature request
+description: Suggest an idea or an improvement for SoftPlayer.
+title: "[Feature]: "
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping SoftPlayer grow! SoftPlayer is **offline first** and
+        **privacy focused** (no accounts, ads or tracking), so ideas that keep
+        those principles are the easiest to accept.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation or frustration behind the idea.
+      placeholder: I listen to long audiobooks and lose my place when I switch tracks...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How would you like it to work? Mock-ups and sketches are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered
+      description: Other approaches, workarounds, or apps that do this well.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - Landing page (website)
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to work on this feature myself.

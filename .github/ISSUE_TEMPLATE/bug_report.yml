@@ -1,0 +1,89 @@
+name: 🐞 Bug report
+description: Something in SoftPlayer doesn't work as expected.
+title: "[Bug]: "
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please search
+        [existing issues](https://github.com/wadanegassa/softplayer/issues) first
+        to avoid duplicates. Do not attach personal media files.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+      placeholder: When I open a FLAC file from the file manager, playback starts but...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we make the bug happen?
+      placeholder: |
+        1. Open the Audio tab
+        2. Long-press a song and choose "Add to playlist"
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area of the app
+      options:
+        - Audio playback
+        - Video player
+        - Library / scanning
+        - Playlists / favorites
+        - Equalizer / effects
+        - Lyrics / subtitles
+        - Home screen widget
+        - Settings / themes
+        - Landing page (website)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Shown in Settings → About SoftPlayer, or the commit hash if you built from source.
+      placeholder: 1.0.8
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS version
+      placeholder: Pixel 7, Android 14
+    validations:
+      required: true
+  - type: input
+    id: media
+    attributes:
+      label: Media format (if relevant)
+      description: File type, codec, resolution or bitrate. Please don't upload the file itself.
+      placeholder: MKV, H.265, 1080p, with SRT subtitles
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, screenshots or recordings
+      description: Output of `flutter logs` or `adb logcat`, or screenshots. Logs are formatted as code automatically.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I can reproduce this on the latest version.
