@@ -50,3 +50,20 @@ app.*.map.json
 .fvm/release
 .fvm/version
 .fvm/versions/
+# Android signing & local machine config (never commit these)
+**/android/key.properties
+**/android/local.properties
+*.jks
+*.keystore
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Node / landing page artifacts
+node_modules/
+landing_page/dist/
+
+# Coverage & test output
+lcov.info
