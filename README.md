@@ -1,140 +1,371 @@
+<div align="center">
+
+<img src="assets/app_icon.png" alt="SoftPlayer logo" width="140" height="140" />
+
 # SoftPlayer
 
-**SoftPlayer** is an aesthetics-first, high-fidelity local media player for Android and iOS devices. Built using Flutter and React, it is designed from the ground up to deliver a premium, fluid, and completely offline-first listening and viewing experience.
+**An offline-first music & video player that paints itself with your artwork.**
+
+Beautiful, private and ad-free. Built with Flutter.
+
+<a href="https://play.google.com/store/apps/details?id=com.wadanegassa.softplayer">
+  <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="72" />
+</a>
+
+<br />
+
+[![Flutter CI](https://github.com/wadanegassa/softplayer/actions/workflows/flutter-ci.yml/badge.svg)](https://github.com/wadanegassa/softplayer/actions/workflows/flutter-ci.yml)
+[![License: MIT](https://img.shields.io/github/license/wadanegassa/softplayer?color=E53935)](LICENSE)
+[![Google Play](https://img.shields.io/badge/Google_Play-SoftPlayer-414141?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.wadanegassa.softplayer)
+[![Website](https://img.shields.io/badge/website-softplayer-E53935?logo=vercel&logoColor=white)](https://softplayerlandingpage.vercel.app)
+
+[![GitHub stars](https://img.shields.io/github/stars/wadanegassa/softplayer?style=flat&logo=github)](https://github.com/wadanegassa/softplayer/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/wadanegassa/softplayer?style=flat&logo=github)](https://github.com/wadanegassa/softplayer/network/members)
+[![GitHub issues](https://img.shields.io/github/issues/wadanegassa/softplayer)](https://github.com/wadanegassa/softplayer/issues)
+[![GitHub pull requests](https://img.shields.io/github/issues-pr/wadanegassa/softplayer)](https://github.com/wadanegassa/softplayer/pulls)
+[![Contributors](https://img.shields.io/github/contributors/wadanegassa/softplayer)](https://github.com/wadanegassa/softplayer/graphs/contributors)
+[![Last commit](https://img.shields.io/github/last-commit/wadanegassa/softplayer)](https://github.com/wadanegassa/softplayer/commits/main)
+[![Repo size](https://img.shields.io/github/repo-size/wadanegassa/softplayer)](https://github.com/wadanegassa/softplayer)
+
+[![Flutter](https://img.shields.io/badge/Flutter-3.35.7-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-%3E%3D3.9-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-3DDC84)](#-getting-started)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+[**Download**](https://play.google.com/store/apps/details?id=com.wadanegassa.softplayer) ·
+[**Website**](https://softplayerlandingpage.vercel.app) ·
+[**Report a bug**](https://github.com/wadanegassa/softplayer/issues/new?template=bug_report.yml) ·
+[**Request a feature**](https://github.com/wadanegassa/softplayer/issues/new?template=feature_request.yml) ·
+[**Contribute**](CONTRIBUTING.md)
+
+</div>
 
 ---
 
-## 🛠 Technology Stack
+## 📖 Table of contents
 
-### Mobile App (Flutter)
-- **Framework**: [Flutter](https://flutter.dev/) (SDK `>=3.9.0 <4.0.0`)
-- **Language**: [Dart](https://dart.dev/)
-- **Core Playback Engine**: [media_kit](https://pub.dev/packages/media_kit) & [media_kit_video](https://pub.dev/packages/media_kit_video) (unified player engine for both audio and video playback, featuring hardware acceleration and platform-native decoders)
-- **Background Playback Integration**: [audio_service](https://pub.dev/packages/audio_service) (system media controls, status notifications, and lock-screen integration)
-- **State Management**: [provider](https://pub.dev/packages/provider) (modular ChangeNotifiers)
-- **Local Storage / DB**: [hive](https://pub.dev/packages/hive) & [hive_flutter](https://pub.dev/packages/hive_flutter) (high-performance, key-value storage engine)
-- **UI & Animations**: [flutter_animate](https://pub.dev/packages/flutter_animate) (micro-animations, shimmers, and smooth transitions) & [palette_generator](https://pub.dev/packages/palette_generator) (artwork-driven ambient background color derivation)
-- **System Handlers**: [permission_handler](https://pub.dev/packages/permission_handler), [screen_brightness](https://pub.dev/packages/screen_brightness), [share_plus](https://pub.dev/packages/share_plus), [simple_pip_mode](https://pub.dev/packages/simple_pip_mode)
+- [About](#-about)
+- [Screenshots](#-screenshots)
+- [Features](#-features)
+- [Supported formats](#-supported-formats)
+- [Tech stack](#-tech-stack)
+- [Architecture](#-architecture)
+- [Project structure](#-project-structure)
+- [Getting started](#-getting-started)
+- [Building for release](#-building-for-release)
+- [Landing page](#-landing-page)
+- [Permissions](#-permissions)
+- [Privacy](#-privacy)
+- [Contributing](#-contributing)
+- [Community and support](#-community-and-support)
+- [Acknowledgements](#-acknowledgements)
+- [License](#-license)
 
-### Web Landing Page (React)
-- **Build Tool**: [Vite](https://vite.dev/)
-- **Framework**: [React](https://react.dev/)
-- **Styling**: Vanilla CSS (highly-optimized layout styling and responsiveness)
-- **Interactive Simulator**: Features a mock device simulator that previews the Now Playing screen (with dynamic album-art theme extraction), equalizer adjustments, and gestures.
+## 🎧 About
 
----
+**SoftPlayer** turns the music and videos already on your phone into a polished,
+personal experience, without an internet connection, ads, accounts or tracking.
 
-## 📐 Project Architecture & Codebase Map
+Every song and video paints the interface with its own colors: SoftPlayer pulls a
+palette from the artwork or thumbnail and uses it for gradients, accents and the
+glass-like surfaces across the app. Under the hood, a native playback engine
+handles almost any audio or video file, keeps playing in the background, and
+gives you an equalizer, a sleep timer, lyrics, subtitles and Picture-in-Picture.
 
-The project separates concerns cleanly across logic, state, services, and high-fidelity layouts:
+SoftPlayer is **free and open source** under the [MIT License](LICENSE), and it is
+available now on [Google Play](https://play.google.com/store/apps/details?id=com.wadanegassa.softplayer).
+
+<p align="center">
+  <img src="docs/assets/play-store-feature-graphic.png" alt="SoftPlayer feature graphic" width="720" />
+</p>
+
+## 📱 Screenshots
+
+<div align="center">
+
+| Home (dark) | Home (light) | Audio library | Now playing |
+| :---: | :---: | :---: | :---: |
+| <img src="landing_page/public/dark.png" alt="Home screen in dark mode" width="200" /> | <img src="landing_page/public/light.png" alt="Home screen in light mode" width="200" /> | <img src="landing_page/public/audio.png" alt="Audio library with mini player" width="200" /> | <img src="landing_page/public/audioplayer.png" alt="Now playing screen" width="200" /> |
+
+</div>
+
+## ✨ Features
+
+### 🎨 Artwork-driven design
+- **Dynamic themes**: colors are extracted from the current album art or video
+  thumbnail and applied to backgrounds, accents and controls in real time.
+- **Glassmorphic UI** with smooth micro-animations, a rotating artwork disc and a
+  beat-style visualizer on the Now Playing screen.
+- **Light and dark modes**, a choice of accent colors, and grid or list layouts
+  for the libraries.
+
+### 🎵 Audio player
+- Background playback with **notification and lock-screen controls**.
+- **10-band equalizer** with presets (Flat, Pop, Rock, Jazz, Classical, Bass Boost)
+  and custom curves.
+- **Sleep timer**, playback **speed** control, **shuffle** and **repeat** modes.
+- **Gapless playback** and **crossfade** with an adjustable length.
+- **Lyrics** from synced `.lrc` files or plain `.txt` files stored next to the song.
+- Browse by **songs, albums, artists and folders**.
+
+### 🎬 Video player
+- **Gesture controls**: swipe for volume and brightness, double-tap to seek.
+- **Aspect ratio** modes and a **screen lock** to prevent accidental taps.
+- **Subtitles** and a **scrub preview** while seeking.
+- **Picture-in-Picture** and a mini player so you can keep watching while you browse.
+
+### 📚 Smart library
+- **Automatic scanning** of the audio and video on your device.
+- **Playlists, favorites and recently played**, plus play counts.
+- **Instant search** across your whole library.
+- **Batch actions**: select many items to add to a playlist, favorite, share or delete.
+
+### 📲 System integration
+- **Open with SoftPlayer** from your file manager or other apps.
+- **Android home screen widget** showing what's playing.
+
+### 🔒 Private by design
+- Works **100% offline**. No ads, no analytics, no accounts.
+- Your library, playlists and settings stay on your device.
+
+## 🎞 Supported formats
+
+Playback is powered by [media_kit](https://pub.dev/packages/media_kit) (libmpv and
+FFmpeg), so SoftPlayer handles a very wide range of files. The library scanner
+looks for these extensions:
+
+| Type | Extensions |
+| --- | --- |
+| **Audio** | `mp3`, `m4a`, `aac`, `flac`, `wav`, `ogg`, `opus`, `wma`, `aiff`, `amr` |
+| **Video** | `mp4`, `mkv`, `webm`, `mov`, `avi`, `wmv`, `flv`, `3gp`, `ts`, `m2ts`, `mpeg`, `vob` and many more |
+
+## 🛠 Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Framework | [Flutter](https://flutter.dev) 3.35.7 (pinned with [FVM](https://fvm.app/)), [Dart](https://dart.dev) `>=3.9.0 <4.0.0` |
+| Playback engine | [media_kit](https://pub.dev/packages/media_kit), [media_kit_video](https://pub.dev/packages/media_kit_video), [media_kit_libs_video](https://pub.dev/packages/media_kit_libs_video) |
+| Background audio | [audio_service](https://pub.dev/packages/audio_service) |
+| State management | [provider](https://pub.dev/packages/provider) |
+| Local storage | [hive](https://pub.dev/packages/hive), [hive_flutter](https://pub.dev/packages/hive_flutter) |
+| Media discovery | [on_audio_query](https://pub.dev/packages/on_audio_query), [photo_manager](https://pub.dev/packages/photo_manager), [get_thumbnail_video](https://pub.dev/packages/get_thumbnail_video) |
+| Design & motion | [palette_generator](https://pub.dev/packages/palette_generator), [flutter_animate](https://pub.dev/packages/flutter_animate), [google_fonts](https://pub.dev/packages/google_fonts), [shimmer](https://pub.dev/packages/shimmer) |
+| System features | [simple_pip_mode](https://pub.dev/packages/simple_pip_mode), [home_widget](https://pub.dev/packages/home_widget), [screen_brightness](https://pub.dev/packages/screen_brightness), [share_plus](https://pub.dev/packages/share_plus), [permission_handler](https://pub.dev/packages/permission_handler) |
+| Landing page | [React 18](https://react.dev) + [Vite 5](https://vite.dev), hosted on [Vercel](https://vercel.com) |
+| CI | GitHub Actions (analyze + test, landing page lint + build), Dependabot |
+
+## 🧩 Architecture
+
+SoftPlayer follows a simple layered structure: **screens and widgets** read state
+from **providers**, and providers delegate device work to **services**.
+
+```mermaid
+flowchart LR
+    UI["Screens & widgets"] --> P["Providers<br/>(player, video, playlist, theme, selection)"]
+    P --> S["Services<br/>(audio handler, storage, lyrics, open-with, home widget)"]
+    S --> D["Device<br/>(media files, Hive, notification, PiP, widget)"]
+```
+
+The full walkthrough, including the start-up sequence and what each provider and
+service does, is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+## 🗂 Project structure
 
 ```
 softplayer/
-├── android/                   # Native Android configuration
-├── ios/                       # Native iOS configuration
-├── assets/                    # Graphic elements and app logo
-├── landing_page/              # React + Vite web source and build configs
-│   ├── src/
-│   │   ├── components/        # React interface components
-│   │   │   ├── AppShowcase.jsx # Interactive mobile player simulator
-│   │   │   ├── Features.jsx    # Core value proposition list
-│   │   │   ├── Hero.jsx        # Call to action and branding
-│   │   │   └── Screenshots.jsx # Mock layout preview carousel
-│   │   └── index.css          # Core CSS styling rules
-│   └── package.json
-├── lib/                       # Flutter Mobile source code
-│   ├── core/                  # Shared style tokens, utilities, and helper models
-│   ├── models/                # Database/Hive serialization structures
-│   │   └── media_model.dart   # Main MediaModel class
-│   ├── providers/             # UI State management files
-│   │   ├── player_provider.dart    # Manages audio player events, timers, & settings
-│   │   ├── playlist_provider.dart  # Handles library scanning, indexing, & favorites
-│   │   ├── theme_provider.dart     # Dynamic theme colors generation
-│   │   └── video_player_provider.dart # Manages video media controller and aspect-ratio state
-│   ├── screens/               # High-fidelity screens and modal sheets
-│   │   ├── home_screen.dart        # Main hub (tabs for Audio, Video, Playlists)
-│   │   ├── now_playing_screen.dart # Core audio interface with circular rotating covers
-│   │   ├── video_player_screen.dart# Fullscreen gestures-based video screen
-│   │   └── splash_screen.dart      # Flutter Animate shimmer launch sequence
-│   ├── services/              # API and hardware integration layers
-│   │   ├── audio_handler.dart      # Custom BaseAudioHandler wrapping media_kit player
-│   │   ├── storage_service.dart    # Hive boxes controller and read/write caches
-│   │   └── video_service.dart      # Individual video player instantiator
-│   └── main.dart              # Service registry, Providers initialisation & Root App entry
-└── pubspec.yaml               # Flutter package configuration dependencies
+├── .github/                 # Issue & PR templates, CI workflows, Dependabot
+├── android/                 # Android host app (incl. home screen widget)
+├── ios/                     # iOS host app
+├── assets/
+│   └── app_icon.png         # App logo, used in-app and for launcher icons
+├── docs/
+│   ├── ARCHITECTURE.md      # How the app is put together
+│   ├── assets/              # Images used by the docs / store listing
+│   └── store-listing/       # Google Play listing copy
+├── landing_page/            # React + Vite marketing website
+├── lib/
+│   ├── core/                # Theme, layout helpers, scroll behaviour
+│   ├── models/              # Hive models (MediaModel + generated adapter)
+│   ├── providers/           # App state (ChangeNotifiers)
+│   ├── screens/             # Full-screen pages
+│   ├── services/            # Playback, storage, lyrics, open-with, widget
+│   ├── widgets/             # Reusable UI components
+│   └── main.dart            # Entry point and provider wiring
+├── test/                    # Automated tests
+├── tool/probes/             # Manual, device-only developer scripts
+├── web/privacy.html         # Hosted privacy policy
+├── linux/ macos/ windows/   # Desktop host projects generated by Flutter
+├── flutter_launcher_icons.yaml
+├── pubspec.yaml
+├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · LICENSE
+└── README.md
 ```
 
----
+## 🚀 Getting started
 
-## 🎨 Visual Design & UI Experience
+### Prerequisites
 
-SoftPlayer is designed to feel alive, modern, and premium, utilizing cutting-edge mobile UI paradigms:
+| Tool | Version |
+| --- | --- |
+| [Flutter](https://docs.flutter.dev/get-started/install) | **3.35.7** stable (see `.fvm/fvm_config.json`) |
+| [FVM](https://fvm.app/) | Recommended, to use the pinned Flutter version |
+| Android Studio + Android SDK | For Android builds |
+| Xcode (macOS only) | For iOS builds |
 
-- **Dynamic Glassmorphism**: Cards, controllers, and dialog overlays dynamically adjust their opacity and drop shadows based on light or dark modes. This creates clear spatial depth without visual clutter.
-- **Artwork-Driven Contextual Themes**: The app extracts dominant color palettes from active album art/video thumbnails in real-time, automatically updating the ambient background gradients and accent highlights to match the current media's vibe.
-- **Fluid Micro-Animations**: Interactivity is heightened with responsive spring physical properties, sliding navigation bars, pulsing track progress, and rotating record cover graphics that pause/spin in sync with playback states.
-- **Contrast-Aware Logo Branding**: The circular app logo card dynamically shifts colors (`Color(0xFF15151A)` dark slate in dark mode, `Color(0xFFE5DFD5)` warm grey in light mode) with custom adaptive borders, ensuring the white, silver, and red elements of the branding are perfectly visible and pop in all lighting environments.
+### 1. Clone the repository
 
----
+```bash
+git clone https://github.com/wadanegassa/softplayer.git
+cd softplayer
+```
 
-## 🚀 Key Functional Modules
+### 2. Install Flutter and dependencies
 
-### 1. High-Performance Audio Engine
-- **Powered by `media_kit` and `audio_service`**, supporting low-latency playback of diverse formats (`MP3`, `M4A`, `FLAC`, `WAV`, etc.).
-- Operates in an OS-level foreground service, ensuring persistent audio streams even when the screen is locked or another application is active.
-- Integrated system notification controls, media center buttons, and lock screen commands.
+```bash
+fvm install              # installs Flutter 3.35.7
+fvm flutter pub get
+```
 
-### 2. Multi-Band Equalizer & Effects
-- Uses native FFmpeg audio filters (`af` property) inside `media_kit` to achieve hardware-level signal adjustments.
-- Features a built-in 10-band interactive frequency equalizer with custom Bezier curve visual painting (`CustomPainter`).
-- Supports standard presets (Flat, Pop, Rock, Jazz, Classical, Bass Boost) and custom drag-based adjustments.
+> Not using FVM? Make sure `flutter --version` shows 3.35.x and drop the `fvm`
+> prefix from the commands in this README.
 
-### 3. Integrated Video Player
-- Supports high-performance video rendering with dynamic aspect ratio fitting (e.g., fit, stretch, fill, crop).
-- Integrated on-screen swipe gestures for real-time volume adjustment (right-side vertical swipe) and brightness control (left-side vertical swipe).
-- Double-tap forward/rewind (10-second seek increments) and screen-lock options to prevent accidental taps during playback.
-- Features a Picture-in-Picture (PiP) mini-overlay.
+### 3. Run the app
 
-### 4. Smart Playlist & Library System
-- Automatically indexes offline directories. Audio indexing is handled by `on_audio_query` metadata scanners; Video catalogs are indexed via `photo_manager` with asynchronous thumbnail rendering using `get_thumbnail_video`.
-- Supports custom playlists, smart statistics logging (total listen count, library summaries, last played timestamps), and deep-search filters.
-- Quick batch operations (batch add to playlists, batch favorite, or batch delete files) for efficient library management.
+SoftPlayer reads media from the device, so use a real phone or an emulator that
+has some audio and video files on it.
 
-### 5. Onboarding Fallback
-- When the app is opened for the first time without any local media files, SoftPlayer automatically populates the home screen with high-quality remote template media (3 streaming audio tracks and 2 video files) to instantly demonstrate playback capabilities.
+```bash
+fvm flutter devices      # list available devices
+fvm flutter run          # debug build on the selected device
+```
 
----
+### Useful commands
 
-## 🔒 Privacy & Security Model (Offline First)
+| Task | Command |
+| --- | --- |
+| Static analysis | `fvm flutter analyze` |
+| Run tests | `fvm flutter test` |
+| Format code | `fvm dart format lib test tool` |
+| Regenerate Hive adapters | `fvm dart run build_runner build --delete-conflicting-outputs` |
+| Regenerate launcher icons | `fvm dart run flutter_launcher_icons` |
 
-SoftPlayer is designed under a **Zero-Telemetry, Offline-First** philosophy:
+## 📦 Building for release
 
-- **Strict Local Processing**: No audio tracks, video clips, or search queries are transmitted to external servers. All operations—including metadata parsing, equalizer processing, and thumbnail rendering—occur locally on the device's CPU/GPU.
-- **No User Analytics**: The application contains no advertising SDKs, tracking pixels, or behavior monitoring tools.
-- **Isolated Preferences Database**: User configurations, playlists, and settings are saved securely within the app sandbox using Hive (a high-performance, key-value storage engine). Cache databases (e.g., video thumbnails) are stored privately and can be manually cleared inside the settings screen.
+### Android
 
----
+Create your own upload keystore and an `android/key.properties` file as described
+in the [Flutter Android deployment guide](https://docs.flutter.dev/deployment/android).
+Both are git-ignored and must **never** be committed.
 
-## 📋 Permissions Specification & Justification
+```bash
+fvm flutter build appbundle --release   # .aab for Google Play
+fvm flutter build apk --release         # .apk for direct installs
+```
 
-To provide seamless media indexing and playback, SoftPlayer requests specific system permissions during runtime. Each permission is critical for publishing review compliance:
+### iOS
 
-### 🤖 Android Permissions
-- `android.permission.READ_MEDIA_AUDIO` / `android.permission.READ_MEDIA_VIDEO` / `android.permission.READ_MEDIA_IMAGES` *(Android 13+)*:
-  - **Justification**: Permits the app to read, scan, and extract tags (title, artist, album, duration) and embedded cover images of local audio/video media files stored on the device.
-- `android.permission.READ_EXTERNAL_STORAGE` / `android.permission.WRITE_EXTERNAL_STORAGE` *(Android 12 and below)*:
-  - **Justification**: Enables older Android versions to scan local folders for music and support physical file deletion commands initiated by the user.
-- `android.permission.FOREGROUND_SERVICE` & `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK` *(Android 14+)*:
-  - **Justification**: Mandatory to run the audio player engine as a background service with a persistent playback notification controller.
-- `android.permission.WAKE_LOCK`:
-  - **Justification**: Prevents the operating system from entering deep sleep mode and cutting off background music streams.
-- `android.permission.INTERNET`:
-  - **Justification**: Solely used to let users stream remote URL links that they manually input. The app does not perform background analytic connections.
+Open `ios/Runner.xcworkspace` in Xcode, set your signing team, then:
 
-### 🍎 iOS Permissions
-- `NSAppleMusicUsageDescription` *(Media Library)*:
-  - **Justification**: Allows the application to scan, query, and play local audio files stored in your Apple Music or Local Library folders.
-- `NSPhotoLibraryUsageDescription` *(Photo Library)*:
-  - **Justification**: Enables the app to load and play local video files recorded or saved in the Camera Roll.
+```bash
+fvm flutter build ipa --release
+```
 
+See the [Flutter iOS deployment guide](https://docs.flutter.dev/deployment/ios)
+for details.
 
+## 🌐 Landing page
+
+The marketing site at [softplayerlandingpage.vercel.app](https://softplayerlandingpage.vercel.app)
+lives in [`landing_page/`](landing_page/):
+
+```bash
+cd landing_page
+npm ci
+npm run dev
+```
+
+More details in [landing_page/README.md](landing_page/README.md).
+
+## 🔐 Permissions
+
+SoftPlayer only asks for what it needs to find and play your media.
+
+**Android**
+
+| Permission | Why |
+| --- | --- |
+| `READ_MEDIA_AUDIO`, `READ_MEDIA_VIDEO`, `READ_MEDIA_IMAGES` (Android 13+) | Find your audio and video files and read their embedded artwork. |
+| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` (Android 12 and below) | Scan media folders and delete files when you ask to. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Keep playing in the background with a media notification. |
+| `WAKE_LOCK` | Stop playback from cutting out while the screen is off. |
+| `INTERNET` | Only to play media from a link you open. Nothing is uploaded. |
+
+**iOS**
+
+| Key | Why |
+| --- | --- |
+| `NSAppleMusicUsageDescription` | Access your media library to play audio files. |
+| `NSPhotoLibraryUsageDescription` | Access your photo library to play video files. |
+
+## 🛡 Privacy
+
+SoftPlayer has **no analytics, no ads, no trackers and no accounts**. Media
+scanning, thumbnails, the equalizer and your preferences are all handled on the
+device, and your library data is stored locally with Hive. Read the full
+[privacy policy](web/privacy.html).
+
+## 🤝 Contributing
+
+Contributions of all kinds are welcome: bug reports, ideas, docs and code. 💙
+
+1. Read the **[contribution guide](CONTRIBUTING.md)** and our
+   **[code of conduct](CODE_OF_CONDUCT.md)**.
+2. Look for issues labelled
+   [`good first issue`](https://github.com/wadanegassa/softplayer/labels/good%20first%20issue)
+   or [`help wanted`](https://github.com/wadanegassa/softplayer/labels/help%20wanted),
+   or open a new one to discuss your idea.
+3. Fork the repo, create a branch, make your change, and open a pull request.
+
+Found a security issue? Please follow the **[security policy](SECURITY.md)**
+instead of opening a public issue.
+
+### Contributors
+
+Thanks to everyone who has helped build SoftPlayer!
+
+<a href="https://github.com/wadanegassa/softplayer/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=wadanegassa/softplayer" alt="SoftPlayer contributors" />
+</a>
+
+## 💬 Community and support
+
+- 🐞 **Bugs and feature requests**: [GitHub Issues](https://github.com/wadanegassa/softplayer/issues)
+- ⭐ **Like SoftPlayer?** Star the repo and leave a review on
+  [Google Play](https://play.google.com/store/apps/details?id=com.wadanegassa.softplayer).
+
+### Star history
+
+<a href="https://star-history.com/#wadanegassa/softplayer&Date">
+  <img src="https://api.star-history.com/svg?repos=wadanegassa/softplayer&type=Date" alt="Star history chart" width="600" />
+</a>
+
+## 🙏 Acknowledgements
+
+SoftPlayer stands on the shoulders of great open-source work, especially
+[Flutter](https://flutter.dev), [media_kit](https://github.com/media-kit/media-kit),
+[audio_service](https://github.com/ryanheise/audio_service),
+[Hive](https://github.com/isar/hive), [provider](https://github.com/rrousselGit/provider)
+and every other package listed in [`pubspec.yaml`](pubspec.yaml).
+
+## 📄 License
+
+SoftPlayer is released under the **[MIT License](LICENSE)**.
+Copyright © 2026 Wada Negassa and SoftPlayer contributors.
+
+<div align="center">
+
+Made with ❤️ and Flutter by [@wadanegassa](https://github.com/wadanegassa) and contributors.
+
+[⬆ Back to top](#softplayer)
+
+</div>
